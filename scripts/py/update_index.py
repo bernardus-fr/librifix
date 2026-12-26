@@ -154,6 +154,9 @@ def update_toc(file_name, title_text, file_id):
     root = tree.getroot()
     remove_specific_namespaces(root)
 
+    # Seul xml:lang est autorisé en NCX: retirer la copie "lang" sans préfixe
+    root.attrib.pop("lang", None)
+
     # Vérifier et réinsérer Namespace
     ncx_ns = "http://www.daisy.org/z3986/2005/ncx/"
     if not root.get("xmlns"):

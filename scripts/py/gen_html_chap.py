@@ -1,6 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
+# Librifix - Open Source Software
+# Copyright (C) 2025 Bernard Langlet
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+# without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+# See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with this program.
+# If not, see <http://www.gnu.org/licenses/>.
+
 import sys
 import os
 import re
@@ -34,9 +49,19 @@ def is_image_path(line):
     
     return False
 
+def find_epub_image(image_path):
+    """
+    Renvoie le nom final de l'image dans l'ePub, ou None si elle n'y est pas.
+    Ce nom est enregistré dans images_map.json par traitement_images.sh.
+    """
+    images_map = "temp/images_map.json"
+    if not os.path.exists(images_map):
+        return None
+    return utils.check_json_value(images_map, Path(image_path).name)
+
 def validate_image_file(image_path):
     """
-    Valide l'existence du fichier image dans le dossier de travail Librifix
+    Valide l'existence du fichier image dans la structure ePub (images déjà traitées)
     Gère le cas où image_path peut contenir une description
     """
     try:
@@ -46,14 +71,13 @@ def validate_image_file(image_path):
         else:
             actual_path = image_path
             
-        # Construction du chemin complet dans le dossier de travail Librifix
-        full_path = Path("temp/workdir") / actual_path
-        
-        if full_path.exists() and full_path.is_file():
-            utils.log_message("DEBUG", f"Image trouvée: {full_path}")
+        epub_image = find_epub_image(actual_path)
+
+        if epub_image:
+            utils.log_message("DEBUG", f"Image trouvée: {epub_image}")
             return True
         else:
-            utils.log_message("ERROR", f"Fichier image introuvable dans temp/workdir/: {actual_path}")
+            utils.log_message("ERROR", f"Fichier image introuvable dans l'ePub: {actual_path}")
             return False
     except Exception as e:
         utils.log_message("ERROR", f"Erreur lors de la validation du chemin image {image_path}: {str(e)}")
@@ -74,8 +98,8 @@ def generate_image_html(image_line, image_counter):
             image_path = image_line.strip()
             description = None
         
-        # Extraction du nom de fichier
-        filename = Path(image_path).name
+        # Nom du fichier final dans l'ePub (l'extension a pu changer)
+        filename = find_epub_image(image_path)
         
         # Chemin relatif dans la structure ePub
         epub_image_path = f"../Images/{filename}"

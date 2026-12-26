@@ -46,6 +46,38 @@ fi
 
 "$LOG" add DEBUG "│ Traitement de l'image : $image_file"
 
+# Séparer le nom et l'extension: seul le dernier point compte (ex: vue.v2.png)
+image_basename="${image_file%.*}"
+
+# Choisir le nom final de l'image dans l'EPUB et l'enregistrer dans images_map.json, que
+# gen_html_chap.py utilise pour retrouver l'image. Si le nom est déjà pris par une autre
+# image (sans tenir compte de la casse), un numéro est ajouté: photo.jpg, photo_2.jpg...
+# Utilisation: set_final_name <extension>
+set_final_name() {
+    local extension="${1,,}"
+    local source_name="$image_file"
+    # Espaces et caractères spéciaux sont interdits dans les liens et les id de l'EPUB
+    local clean_name="${image_basename//[^[:alnum:]._-]/_}"
+    local final_name="$clean_name.$extension"
+    local number=2
+
+    [[ -f "$IMAGES_MAP" ]] || echo '{}' > "$IMAGES_MAP"
+
+    # Les couvertures gardent toujours leur nom
+    if [[ "$image_basename" != "cover" && "$image_basename" != "4cover" ]]; then
+        while jq -e --arg src "$source_name" --arg name "$final_name" \
+            'any(to_entries[]; .key != $src and (.value | ascii_downcase) == ($name | ascii_downcase))' \
+            "$IMAGES_MAP" > /dev/null; do
+            final_name="${clean_name}_${number}.$extension"
+            number=$((number + 1))
+        done
+    fi
+
+    jq --arg src "$source_name" --arg name "$final_name" '. + {($src): $name}' \
+        "$IMAGES_MAP" > "$IMAGES_MAP.tmp" && mv "$IMAGES_MAP.tmp" "$IMAGES_MAP"
+    image_file="$final_name"  # Modifier la variable globale
+}
+
 # Fonction de vérification et traitement des caractéristiques de l'image
 process_image() {
     # Utiliser directement les variables globales (pas de local)
@@ -88,13 +120,15 @@ process_image() {
     fi
     
     # Convertir en JPG si ce n'est pas déjà le cas
-    if [[ ! "$image_file" =~ \.jpg$ ]]; then
+    # La conversion passe par un fichier temporaire pour ne pas écraser une autre image
+    local final_extension="${image_file##*.}"
+    local temp_jpg="${image_path}.tmp.jpg"
+    if [[ ! "${image_file,,}" =~ \.jpg$ ]]; then
         # Pour les images 1-bit, évaluer si la conversion JPG est pertinente
         if [[ "$is_1bit" == true ]]; then
             "$LOG" add DEBUG "│ Image 1-bit détectée - évaluation de la pertinence de conversion JPG."
             
             # Tester la conversion JPG pour comparaison
-            local temp_jpg="${image_path%.*}_temp.jpg"
             local original_size=$(stat -c%s "$image_path")
             
             # Conversion JPG de test
@@ -103,10 +137,8 @@ process_image() {
             
             if (( jpg_size < original_size )); then
                 "$LOG" add DEBUG "│ Conversion JPG bénéfique pour image 1-bit (${jpg_size} vs ${original_size} octets)."
-                rm "$image_path"
-                mv "$temp_jpg" "${image_path%.*}.jpg"
-                image_path="${image_path%.*}.jpg"
-                image_file="$(basename "$image_path")"
+                image_path="$temp_jpg"  # Modifier la variable globale
+                final_extension="jpg"
             else
                 "$LOG" add DEBUG "│ Format original plus léger pour image 1-bit (${original_size} vs ${jpg_size} octets)."
                 rm "$temp_jpg"
@@ -114,38 +146,35 @@ process_image() {
         else
             # Traitement normal pour les images couleur
             "$LOG" add DEBUG "│ Conversion de l'image en format JPG."
-            local new_image_path="${image_path%.*}.jpg"
-            
+
             # Sauvegarder la taille du fichier original
             local original_size=$(stat -c%s "$image_path")
             
             # Effectuer la conversion
-            distr_magick_convert "$image_path" "$new_image_path"
-            
+            distr_magick_convert "$image_path" "$temp_jpg"
+
             # Comparer les tailles et garder le plus léger
-            local converted_size=$(stat -c%s "$new_image_path")
+            local converted_size=$(stat -c%s "$temp_jpg")
             
             if (( converted_size < original_size )); then
                 "$LOG" add DEBUG "│ Fichier converti plus léger (${converted_size} vs ${original_size} octets), conservation de la version JPG."
-                rm "$image_path"  # Supprimer l'original
-                image_path="$new_image_path"  # Modifier la variable globale
-                image_file="$(basename "$new_image_path")"  # Modifier la variable globale
+                image_path="$temp_jpg"  # Modifier la variable globale
+                final_extension="jpg"
             else
                 "$LOG" add DEBUG "│ Fichier original plus léger (${original_size} vs ${converted_size} octets), conservation de l'original."
-                rm "$new_image_path"  # Supprimer la version convertie
+                rm "$temp_jpg"  # Supprimer la version convertie
             fi
         fi
     fi
     
     # Copier l'image finale dans le dossier EPUB
     mkdir -p "$IMG_DIR"
+    set_final_name "$final_extension"
     local final_image_path="$IMG_DIR/$image_file"
     cp "$image_path" "$final_image_path"
+    rm -f "$temp_jpg"
     "$LOG" add DEBUG "│ Image finalisée copiée dans : $final_image_path"
 }
-
-# Extraire le basename pour gérer les noms de fichiers sans extension
-image_basename=$(basename "$image_file" | cut -d. -f1)
 
 # Vérifier si l'image est cover ou 4cover
 if [[ "$image_basename" == "cover" || "$image_basename" == "4cover" ]]; then
@@ -180,11 +209,8 @@ else
     # Traitement générique pour les autres images
     process_image  # Pas de paramètres, utilise les variables globales
     
-    # Récupérer l'extension finale après traitement
-    final_extension="${image_file##*.}"
-    
     "$LOG" add DEBUG "│ Mise à jour du manifest pour une image générique."
-    distr_python "$PY_DIR/update_manifest.py" "Images/${image_basename}.$final_extension"
+    distr_python "$PY_DIR/update_manifest.py" "Images/$image_file"
 fi
 
 "$LOG" add DEBUG "│ Traitement terminé pour l'image : $image_file"

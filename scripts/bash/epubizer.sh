@@ -56,6 +56,8 @@ EPUB_FILE="livre.epub"
 # Vérification de la conformité avec les normes epub.
 if [[ ! -f "$CHECK" ]]; then
     "$LOG" add WARNING "│ EPUBCHECK n'a pas été trouvé, Impossible de vérifier la conformité epub."
+elif ! command -v java &> /dev/null; then
+    "$LOG" add WARNING "│ Java n'est pas installé, Impossible de vérifier la conformité epub."
 else
     "$LOG" add DEBUG "│ Vérification de conformité avec EPUBCHECK..."
     java -jar "$CHECK" "$EPUB_FILE"

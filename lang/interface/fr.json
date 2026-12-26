@@ -37,7 +37,8 @@
     "error_workdir": "Erreur de traitement des dossier de travail.",
     "error_insert_files": "Erreur de traitement des fichiers lors de l'insertion dans la structure epub.",
     "error_epubizer": "Erreur dans la compliation de l'archive epub.",
-    "error_depend_distro": "Impossible de vérifier les dépendances sur votre système! Veuillez les vérifier manuellement. Il se peut que le programme rencontre quelques erreurs."
+    "error_depend_distro": "Impossible de vérifier les dépendances sur votre système! Veuillez les vérifier manuellement. Il se peut que le programme rencontre quelques erreurs.",
+    "error_depend_missing": "Dépendances manquantes, veuillez les installer (voir README.md) :"
   },
   "entry": {
     "title": "Titre",

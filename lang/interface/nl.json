@@ -37,7 +37,8 @@
     "error_workdir": "Fout bij het verwerken van de werkmap.",
     "error_insert_files": "Fout bij het verwerken van bestanden bij invoegen in epub-structuur.",
     "error_epubizer": "Fout bij het samenstellen van het epub-archief.",
-    "error_depend_distro": "Kan afhankelijkheden niet controleren op uw systeem! Controleer ze handmatig. Het programma kan enkele fouten tegenkomen."
+    "error_depend_distro": "Kan afhankelijkheden niet controleren op uw systeem! Controleer ze handmatig. Het programma kan enkele fouten tegenkomen.",
+    "error_depend_missing": "Ontbrekende afhankelijkheden, installeer ze (zie README.md):"
   },
   "entry": {
     "title": "Titel",

@@ -37,7 +37,8 @@
     "error_workdir": "Error processing working directory.",
     "error_insert_files": "Error processing files when inserting them into the epub structure.",
     "error_epubizer": "Error compiling the epub archive.",
-    "error_depend_distro": "Unable to check dependencies on your system! Please check them manually. The program may encounter some errors."
+    "error_depend_distro": "Unable to check dependencies on your system! Please check them manually. The program may encounter some errors.",
+    "error_depend_missing": "Missing dependencies, please install them (see README.md):"
   },
   "entry": {
     "title": "Title",

@@ -69,6 +69,7 @@ UPDATE_INDEX="$PY_DIR/update_index.py"
 CURRENT_LOG="$LOG_DIR/current.log"
 METADATA_FILE="$TEMP_DIR/metadata.json"
 USER_FILES_JSON="$TEMP_DIR/user_files.json"
+IMAGES_MAP="$TEMP_DIR/images_map.json"
 CONFIG_FILE="config.ini"
 ISO_LANG="./lang/iso_code_lang.json"
 
@@ -76,6 +77,7 @@ ISO_LANG="./lang/iso_code_lang.json"
 TEMP_STATUS=0   # 0 = pas de dossier temp, 1 = temp existant
 
 # Détecter la distribution
+unset ID ID_LIKE
 if [ -f /etc/os-release ]; then
     . /etc/os-release
     DISTRO=$ID
@@ -87,28 +89,43 @@ else
     echo "Impossible de détecter la distribution."
 fi
 
-# Définition des alias selon la distribution
-case "$DISTRO" in
-    ubuntu|debian|linuxmint)
-        distr_python() { python3 "$@"; }
-        distr_magick_convert() { convert "$@"; }
-        ;;
-    fedora|centos|rhel)
-        distr_python() { python3 "$@"; }
-        distr_magick_convert() { magick "$@"; }
-        ;;
-    opensuse*)
-        distr_python() { python3.12 "$@"; }
-        distr_magick_convert() { magick "$@"; }
-        ;;
-    arch|cachyos)
-        distr_magick_convert() { magick convert "$@"; }
-        distr_python() { python3.13 "$@"; }
-        ;;
-    *)
-        echo "Distribution non supportée. Certaines commandes peuvent ne pas fonctionner."
-        ;;
+# Famille de la distribution: ID_LIKE permet de reconnaître aussi les dérivées
+case " ${DISTRO,,} ${ID_LIKE,,} " in
+    *debian*|*ubuntu*|*linuxmint*)  DISTRO_FAMILY="debian" ;;
+    *fedora*|*rhel*|*centos*)       DISTRO_FAMILY="fedora" ;;
+    *suse*)                         DISTRO_FAMILY="suse" ;;
+    *" arch "*|*cachyos*)           DISTRO_FAMILY="arch" ;;
+    *)                              DISTRO_FAMILY="" ;;
 esac
+
+# Trouver un Python 3.12 ou plus récent, de préférence avec BeautifulSoup (bs4)
+find_python() {
+    local candidate fallback=""
+    for candidate in "$LIBRIFIX_PYTHON" ./.venv/bin/python3 python3 python3.14 python3.13 python3.12; do
+        "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 12))' &>/dev/null || continue
+        if "$candidate" -c 'import bs4' &>/dev/null; then
+            echo "$candidate"
+            return
+        fi
+        [[ -z "$fallback" ]] && fallback="$candidate"
+    done
+    echo "$fallback"
+}
+
+# Exporté pour que les scripts enfants ne refassent pas la recherche
+if [[ -z "$LIBRIFIX_PYTHON" ]]; then
+    export LIBRIFIX_PYTHON="$(find_python)"
+fi
+distr_python() { "${LIBRIFIX_PYTHON:-python3}" "$@"; }
+
+# ImageMagick 7 fournit "magick", ImageMagick 6 seulement "convert"
+distr_magick_convert() {
+    if command -v magick &>/dev/null; then
+        magick "$@"
+    else
+        convert "$@"
+    fi
+}
 
 # Configuration des variables de traduction
 # Traduction de l'interface
@@ -129,4 +146,7 @@ if [[ ! -f "$EPUB_LANGS_FILE" ]]; then
 fi
 
 # Définition des variables provenant du lang.json e.g. LANG_TITLE_ERROR...
-eval "$(jq -r 'paths(scalars) as $p | "LANG_" + ($p | map(ascii_upcase) | join("_")) + "=\"" + getpath($p) + "\""' "$LANG_FILE")"
+# (jq peut manquer au premier lancement: ce fichier est relu après son installation)
+if command -v jq &>/dev/null; then
+    eval "$(jq -r 'paths(scalars) as $p | "LANG_" + ($p | map(ascii_upcase) | join("_")) + "=\"" + getpath($p) + "\""' "$LANG_FILE")"
+fi

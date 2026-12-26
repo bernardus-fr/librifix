@@ -26,6 +26,12 @@ afficher_message() {
     local status="$1"
     local message="$2"
 
+    # Sans zenity (premier lancement), afficher le message dans le terminal
+    if ! command -v zenity &>/dev/null; then
+        echo "[$status] $message" >&2
+        return
+    fi
+
     case "$status" in
         info )
             zenity --info --title="$LANG_TITLE_INFO" --text="$message"
@@ -76,125 +82,138 @@ EOL
     "$LOG" add DEBUG "Fichier de configuration initialisé : $CONFIG_FILE"
 }
 
-# Fonction de vérification et installation des dépendances system du programme
-check_and_install_system_dependencies() {
-    # Liste des dépendances système
-    
-    DISTRO=$(grep "^distrib=" "$CONFIG_FILE" | cut -d '=' -f2)
-    
-    # Vérifications et installation en fonction de la distribution linux.
-    case $DISTRO in
-        ubuntu|debian|linuxmint) # Distribution Basée sur apt et dpgk
-            "$LOG" add DEBUG "Vérification des dépendances système pour $DISTRO..."
-            local dependencies=("zenity" "zip" "imagemagick" "jq" "default-jre" "python3" "python3-pip" "python3-bs4")
-            for pkg in "${dependencies[@]}"; do
-                if ! dpkg -s "$pkg" &>/dev/null; then
-                    "$LOG" add DEBUG "$pkg non trouvé. Installation en cours..."
-                    sudo apt-get install -y "$pkg"
-                else
-                    "$LOG" add DEBUG "$pkg : [OK]"
-                fi
-            done
-            ;;
-        fedora|centos|rhel) # Distribution basée sur dnf ou yum
-            "$LOG" add DEBUG "Vérification des dépendances système pour $DISTRO..."
-            local dependencies=("zenity" "zip" "ImageMagick" "jq" "java-latest-openjdk" "python3" "python3-pip")
-            for pkg in "${dependencies[@]}"; do
-                if command -v dnf &>/dev/null; then # Distribution basée sur dnf
-                    if ! dnf list installed "$pkg" &>/dev/null; then
-                        "$LOG" add DEBUG "$pkg non trouvé. Installation en cours..."
-                        sudo dnf install -y "$pkg"
-                    else
-                        "$LOG" add DEBUG "$pkg : [OK]"
-                    fi
-                elif command -v yum &>/dev/null; then # Distribution basée sur yum
-                    if ! yum list installed "$pkg" &>/dev/null; then
-                        "$LOG" add DEBUG "$pkg non trouvé. Installation en cours..."
-                        sudo yum install -y "$pkg"
-                    else
-                        "$LOG" add DEBUG "$pkg : [OK]"
-                    fi
-                else
-                    echo "Aucun gestionnaire de paquets trouvé (ni dnf ni yum)."
-                fi
-            done
-            ;;
-        opensuse) # Pour openSUSE avec zypper
-            "$LOG" add DEBUG "Vérification des dépendances système pour $DISTRO..."
-            local dependencies=("zenity" "zip" "ImageMagick" "jq" "java-21-openjdk" "python312" "python312-pip" "python312-bs4")
-            for pkg in "${dependencies[@]}"; do
-                if ! zypper se --installed-only "$pkg" &>/dev/null; then
-                    "$LOG" add DEBUG "$pkg non trouvé. Installation en cours..."
-                    sudo zypper install -y "$pkg"
-                else
-                    "$LOG" add DEBUG "$pkg : [OK]"
-                fi
-            done
-            ;;
-        arch|cachyos) # Pour Arch Linux avec pacman
-            "$LOG" add DEBUG "Vérification des dépendances système pour $DISTRO..."
-            local dependencies=("zenity" "zip" "imagemagick" "jq" "jre-openjdk" "python" "python-pip" "python-virtualenv" "python-pipenv" "python-beautifulsoup4" "calibre")
-            for pkg in "${dependencies[@]}"; do
-                if ! pacman -Q "$pkg" &>/dev/null; then
-                    "$LOG" add DEBUG "$pkg non trouvé. Installation en cours..."
-                    sudo pacman -S --noconfirm "$pkg"
-                else
-                    "$LOG" add DEBUG "$pkg : [OK]"
-                fi
-            done
-            ;;
-        *)
-            "$LOG" add WARNING "Gestionnaire de paquets inconnu pour la distribution $DISTRO..."
-            afficher_message error "$LANG_TEXT_ERROR_DEPEND_DISTRO"
-            ;;
-    esac
-
-    
-    "$LOG" add DEBUG "Vérification des dépendances système terminée."
+# Exécuter une commande en administrateur
+run_as_root() {
+    if [[ $EUID -eq 0 ]]; then
+        "$@"
+    else
+        sudo "$@"
+    fi
 }
 
-# Fonction de vérification et installation des dépendances python du programme
-check_and_install_python_dependencies() {
-    # Liste des modules Python
-    local modules=("bs4" "os" "json" "pathlib" "subprocess" "re" "sys" "xml.etree.ElementTree" "datetime" "time" "uuid")
+# Installer un paquet avec le gestionnaire de la distribution
+install_package() {
+    local pkg="$1"
 
-    "$LOG" add DEBUG "Vérification des dépendances python..."
-
-    case "$DISTRO" in
-        ubuntu|debian|linuxmint|fedora|centos|rhel)
-            for module in "${modules[@]}"; do
-                if ! python3 -c "import $module" &>/dev/null; then
-                    "$LOG" add DEBUG "Le module $module est manquant. Installation en cours..."
-                    pip3 install "$module"
-                else
-                    "$LOG" add DEBUG "$module [OK]]"
-                fi
-            done
+    "$LOG" add INFO "Installation de $pkg..."
+    case "$DISTRO_FAMILY" in
+        debian) run_as_root apt-get install -y "$pkg" ;;
+        fedora)
+            if command -v dnf &>/dev/null; then
+                run_as_root dnf install -y "$pkg"
+            else
+                run_as_root yum install -y "$pkg"
+            fi
             ;;
-        opensuse*)
-            for module in "${modules[@]}"; do
-                if ! python3.12 -c "import $module" &>/dev/null; then
-                    "$LOG" add DEBUG "Le module $module est manquant. Installation en cours..."
-                    pip3.12 install "$module"
-                else
-                    "$LOG" add DEBUG "$module [OK]]"
-                fi
-            done
+        suse)   run_as_root zypper --non-interactive install "$pkg" ;;
+        arch)   run_as_root pacman -S --needed --noconfirm "$pkg" ;;
+        *)      return 1 ;;
+    esac || "$LOG" add WARNING "L'installation de $pkg a échoué."
+}
+
+# Vérifier que BeautifulSoup est disponible pour le Python choisi
+has_bs4() {
+    [[ -n "$LIBRIFIX_PYTHON" ]] && "$LIBRIFIX_PYTHON" -c "import bs4" &>/dev/null
+}
+
+# Fonction de vérification et installation des dépendances du programme.
+# Les commandes elles-mêmes sont recherchées, et non les paquets: une dépendance
+# installée autrement est donc acceptée. Retourne 1 s'il manque une dépendance obligatoire.
+check_and_install_dependencies() {
+    # Dépendances au format commande:paquet
+    local dependencies=() python_pkg="" bs4_pkg="" entry cmd missing=()
+
+    "$LOG" add DEBUG "Vérification des dépendances pour $DISTRO (famille : ${DISTRO_FAMILY:-inconnue})..."
+
+    case "$DISTRO_FAMILY" in
+        debian)
+            dependencies=("zenity:zenity" "zip:zip" "jq:jq" "identify:imagemagick" "ps:procps" "java:default-jre")
+            python_pkg="python3"
+            bs4_pkg="python3-bs4"
+            ;;
+        fedora)
+            dependencies=("zenity:zenity" "zip:zip" "jq:jq" "identify:ImageMagick" "ps:procps-ng" "java:java-headless")
+            python_pkg="python3.12"
+            bs4_pkg="python3-beautifulsoup4"
+            ;;
+        suse)
+            dependencies=("zenity:zenity" "zip:zip" "jq:jq" "identify:ImageMagick" "ps:procps" "java:java-21-openjdk")
+            python_pkg="python312"
             ;;
         arch)
-            for module in "${modules[@]}"; do
-                if ! python -c "import $module" &>/dev/null; then
-                    "$LOG" add DEBUG "Le module $module est manquant. Installation en cours..."
-                    pip install "$module"
-                else
-                    "$LOG" add DEBUG "$module [OK]]"
-                fi
-            done
+            dependencies=("zenity:zenity" "zip:zip" "jq:jq" "identify:imagemagick" "ps:procps-ng" "java:jre-openjdk")
+            python_pkg="python"
+            bs4_pkg="python-beautifulsoup4"
+            ;;
+        *)
+            "$LOG" add WARNING "Distribution $DISTRO non reconnue : pas d'installation automatique."
+            afficher_message warning "${LANG_TEXT_ERROR_DEPEND_DISTRO:-Unable to check dependencies on your system! Please check them manually.}"
             ;;
     esac
 
+    # Commandes système
+    local apt_updated=false
+    for entry in "${dependencies[@]}"; do
+        cmd="${entry%%:*}"
+        if command -v "$cmd" &>/dev/null; then
+            "$LOG" add DEBUG "$cmd : [OK]"
+        else
+            "$LOG" add DEBUG "$cmd non trouvé."
+            if [[ "$DISTRO_FAMILY" == "debian" && "$apt_updated" == false ]]; then
+                run_as_root apt-get update
+                apt_updated=true
+            fi
+            install_package "${entry#*:}"
+        fi
+    done
 
-    "$LOG" add DEBUG "Vérification des dépendances python terminée."
+    # Python 3.12 ou plus récent
+    LIBRIFIX_PYTHON="$(find_python)"
+    if [[ -z "$LIBRIFIX_PYTHON" && -n "$python_pkg" ]]; then
+        "$LOG" add DEBUG "Python 3.12 ou plus récent non trouvé."
+        install_package "$python_pkg"
+        LIBRIFIX_PYTHON="$(find_python)"
+    fi
+
+    # BeautifulSoup: paquet de la distribution, sinon environnement virtuel .venv
+    if [[ -n "$LIBRIFIX_PYTHON" ]] && ! has_bs4; then
+        "$LOG" add DEBUG "BeautifulSoup non trouvé pour $LIBRIFIX_PYTHON."
+        if [[ "$DISTRO_FAMILY" == "suse" ]]; then
+            # openSUSE a un paquet par version de Python
+            bs4_pkg="$("$LIBRIFIX_PYTHON" -c 'import sys; print("python%d%d-beautifulsoup4" % sys.version_info[:2])')"
+        fi
+        [[ -n "$bs4_pkg" ]] && install_package "$bs4_pkg"
+        LIBRIFIX_PYTHON="$(find_python)"
+        if ! has_bs4; then
+            "$LOG" add DEBUG "Installation de BeautifulSoup dans .venv"
+            "$LIBRIFIX_PYTHON" -m venv .venv && ./.venv/bin/python3 -m pip install beautifulsoup4
+            LIBRIFIX_PYTHON="$(find_python)"
+        fi
+    fi
+    export LIBRIFIX_PYTHON
+
+    # Relire les variables: les textes de l'interface dépendent de jq
+    source scripts/bash/utils_variables.sh
+
+    # Contrôle final
+    for cmd in zenity zip jq identify; do
+        command -v "$cmd" &>/dev/null || missing+=("$cmd")
+    done
+    [[ -n "$LIBRIFIX_PYTHON" ]] || missing+=("python >= 3.12")
+    has_bs4 || missing+=("python: bs4 (BeautifulSoup)")
+
+    # Facultatifs: seules la vérification et l'ouverture de l'EPUB en dépendent
+    command -v java &>/dev/null || "$LOG" add WARNING "java absent : l'EPUB ne sera pas vérifié par EPUBCheck."
+    command -v ebook-viewer &>/dev/null || "$LOG" add INFO "Calibre absent : l'EPUB ne sera pas ouvert automatiquement."
+
+    if (( ${#missing[@]} > 0 )); then
+        local list
+        list="$(printf '%s, ' "${missing[@]}")"
+        "$LOG" add ERROR "Dépendances manquantes : ${list%, }"
+        afficher_message error "${LANG_TEXT_ERROR_DEPEND_MISSING:-Missing dependencies, please install them (see README.md):} ${list%, }"
+        return 1
+    fi
+    "$LOG" add DEBUG "Toutes les dépendances obligatoires sont présentes (Python : $LIBRIFIX_PYTHON)."
 }
 
 # Fonction de vérification de l'intégrité du programme

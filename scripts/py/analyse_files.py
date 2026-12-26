@@ -48,6 +48,8 @@ FILE_ORDER_BY_EXTENSION = {
     "ttf": 2,
 }
 
+IMAGE_EXTENSIONS = ("jpg", "jpeg", "png", "gif")
+
 # Fonction pour catégoriser un fichier
 def categorize_file(filename):
     if filename.lower() in ["cover.jpg", "cover.png", "cover.jpeg"]:
@@ -84,6 +86,11 @@ def sort_key(file):
         if base_name.startswith(prefix):
             prefix_priority = i
             break
+
+    # Les images passent avant les textes: leur extension peut changer au traitement,
+    # et le html des chapitres doit pointer vers le fichier final
+    if extension in IMAGE_EXTENSIONS and not base_name.startswith(("cover", "4cover")):
+        prefix_priority = FILE_ORDER_BY_PREFIX.index("4cover") + 0.5
 
     # Extraire le numéro pour les fichiers avec un numéro
     number = float("inf")  # Par défaut, pas de numéro

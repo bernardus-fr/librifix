@@ -37,7 +37,8 @@
     "error_workdir": "Fejl under behandling af arbejdsmappe.",
     "error_insert_files": "Fejl ved behandling af filer under indsættelse i epub-struktur.",
     "error_epubizer": "Fejl under oprettelse af epub-arkivet.",
-    "error_depend_distro": "Kunne ikke kontrollere afhængigheder på dit system! Tjek dem manuelt. Programmet kan støde på nogle fejl."
+    "error_depend_distro": "Kunne ikke kontrollere afhængigheder på dit system! Tjek dem manuelt. Programmet kan støde på nogle fejl.",
+    "error_depend_missing": "Manglende afhængigheder, installer dem venligst (se README.md):"
   },
   "entry": {
     "title": "Titel",

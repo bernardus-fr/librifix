@@ -72,8 +72,8 @@ while true; do
     "$LOG" add DEBUG "│ Extension du fichier détectée : $file_extension"
 
     case "$file_extension" in
-        # Traitement des images
-        jpg|jpeg|png|gif)
+        # Traitement des images (extension en minuscules ou majuscules)
+        [jJ][pP][gG]|[jJ][pP][eE][gG]|[pP][nN][gG]|[gG][iI][fF])
             "$LOG" add DEBUG "│ Fichier Image détecté."
             ./scripts/bash/traitement_images.sh "$next_file"
             update_json "$next_file"

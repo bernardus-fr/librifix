@@ -124,6 +124,12 @@ fi
 
 IFS="|" read -r identifier date publisher contributor subject source rights description <<< "$output"
 
+# Éditeur par défaut si le champ est resté vide
+if [[ -z "${publisher//[[:space:]]/}" ]]; then
+  publisher="Librifix"
+  "$LOG" add DEBUG "│ Éditeur non renseigné, valeur par défaut : $publisher"
+fi
+
 #    -----------------
 
 # b - Ajout des données facultatives si elles existent

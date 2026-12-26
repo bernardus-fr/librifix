@@ -37,7 +37,8 @@
     "error_workdir": "Błąd podczas przetwarzania folderu roboczego.",
     "error_insert_files": "Błąd podczas przetwarzania plików przy ich wstawianiu do struktury epub.",
     "error_epubizer": "Błąd kompilacji archiwum epub.",
-    "error_depend_distro": "Nie można sprawdzić zależności w Twoim systemie! Sprawdź je ręcznie. Program może napotkać pewne błędy."
+    "error_depend_distro": "Nie można sprawdzić zależności w Twoim systemie! Sprawdź je ręcznie. Program może napotkać pewne błędy.",
+    "error_depend_missing": "Brakujące zależności, proszę je zainstalować (zobacz README.md):"
   },
   "entry": {
     "title": "Tytuł",

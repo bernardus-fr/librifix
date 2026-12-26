@@ -123,7 +123,8 @@ def update_toc_ncx(metadata):
     text_elem.text = metadata["title"]
     utils.log_message("DEBUG", f"│ Titre ajouté: {metadata["title"]}")
 
-    for text in root.findall(f".//{{{ncx_ns}}}text"):
+    # Traduire uniquement les entrées de <navMap> (le <docTitle> n'est pas une clé de traduction)
+    for text in root.findall(f".//{{{ncx_ns}}}navMap//{{{ncx_ns}}}text"):
         text.text = utils.check_json_value(fichier_langue, text.text)
 
     # Supprimer les préfixes des espaces de noms

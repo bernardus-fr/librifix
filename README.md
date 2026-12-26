@@ -23,51 +23,56 @@ Librifix primarily handles EPUB file structuring. Once the EPUB is generated, ma
 
 ### Prerequisites
 
-Librifix runs with **Bash** and **Python**.
+Librifix runs on Linux with **Bash** and **Python**.
 
-- **Bash**: Requires `Zenity` and `json` libraries.
-- **Python**: WARNING Requires **Python 3.12** and the following libraries:
-  - `bs4` (BeautifulSoup)
-  - `uuid`
-  - `os`
-  - `json`
-  - `pathlib`
-  - `subprocess`
-  - `re`
-  - `sys`
-  - `xml.etree.ElementTree`
-  - `datetime`
-  - `time`
-- **ImageMagick**: Required for image processing.
-- **Zip**: Required for EPUB archive creation.
-- **Rcommended Installations** :
-  - `Calibre` : Required to run the epub with `ebook-viewer` or modificate with E-Book Editor
-  - `Java` : Required to run **EPUBCheck**, which is included in the software.
+**Required:**
+
+- **Python 3.12 or later**, with `bs4` (BeautifulSoup 4). The other Python modules used are part of the standard library.
+- **Zenity**: Displays the dialog windows.
+- **jq**: Reads and writes JSON files.
+- **ImageMagick**: Processes images (version 6 or 7).
+- **Zip**: Creates the EPUB archive.
+
+**Recommended:**
+
+- **Java**: Runs **EPUBCheck**, which is included in the software. Without Java, the EPUB is created but not validated.
+- **Calibre**: Opens the finished EPUB with `ebook-viewer`, and lets you edit it with the E-Book Editor. It is not installed automatically.
+
+### Automatic Dependency Check
+
+On first launch, and after a run that ended with an error, Librifix looks for these dependencies and installs the missing ones, except Calibre, with your distribution's package manager (`sudo` may ask for your password). If your distribution has no BeautifulSoup package for the Python version in use, Librifix installs it in a local `.venv` folder.
+
+Supported distributions, including those based on them:
+
+- Debian, Ubuntu, Linux Mint
+- Fedora, CentOS, RHEL (on CentOS and RHEL, ImageMagick requires the EPEL repository)
+- openSUSE
+- Arch Linux, CachyOS
+
+If a required dependency is still missing, Librifix lists it and stops. On other distributions, install the dependencies yourself.
+
+To use a specific Python interpreter, set `LIBRIFIX_PYTHON`, for example `LIBRIFIX_PYTHON=python3.13 ./librifix.sh`.
 
 ### Installation Steps
 
-1. Install the required dependencies:
-   - **ubuntu|debian|linuxmint**:
+1. Optional: install the dependencies yourself instead of leaving it to the first launch:
+   - **Debian | Ubuntu | Linux Mint** (check that your release provides Python 3.12 or later):
      ```sh
-     sudo apt install zenity jq imagemagick zip default-jre python3 python3-pip python3-bs4 calibre
-     pip3 install bs4 ; pip3 install uuid ; pip3 install os ; pip3 install json ; pip3 install pathlib ; pip3 install subprocess ; pip3 install re ; pip3 install sys xml.etree.ElementTree ; pip3 install datetime ; pip3 install time
+     sudo apt install zenity jq imagemagick zip procps default-jre python3 python3-bs4 calibre
      ```
-   - **fedora|centos|rhel**:
+   - **Fedora**:
      ```sh
-     sudo dnf install zenity jq ImageMagick zip java-latest-openjdk python3 python3-pip
-     pip3 install bs4 ; pip3 install uuid ; pip3 install os ; pip3 install json ; pip3 install pathlib ; pip3 install subprocess ; pip3 install re ; pip3 install sys xml.etree.ElementTree ; pip3 install datetime ; pip3 install time
+     sudo dnf install zenity jq ImageMagick zip procps-ng java-headless python3 python3-beautifulsoup4 calibre
      ```
-   - **opensuse**:
+   - **openSUSE**:
      ```sh
-     sudo zypper install zenity jq ImageMagick zip java-17-openjdk python312 python312-pip python312-bs4
-     pip3.12 install bs4 ; pip3.12 install uuid ; pip3.12 install os ; pip3.12 install json ; pip3.12 install pathlib ; pip3.12 install subprocess ; pip3.12 install re ; pip3.12 install sys xml.etree.ElementTree ; pip3.12 install datetime ; pip3.12 install time
+     sudo zypper install zenity jq ImageMagick zip procps java-21-openjdk python312 python312-beautifulsoup4 calibre
      ```
-   - **Arch|CachyOS**:
+   - **Arch | CachyOS**:
      ```sh
-     sudo pacman -S zenity jq imagemagick zip jre-openjdk python-virtualenv python-pip python-pipenv python-beautifulsoup4 calibre
+     sudo pacman -S zenity jq imagemagick zip procps-ng jre-openjdk python python-beautifulsoup4 calibre
      ```
-     
-  
+
 2. Clone the repository:
    ```sh
    git clone https://github.com/bernardus-fr/librifix.git
@@ -89,7 +94,8 @@ The user must organize files within a dedicated folder using a well-defined stru
 - **Images**:
   - Cover image: `cover.[jpg|jpeg|png]`
   - Back cover: `4cover.[jpg|jpeg|png]`
-  - Others images: `other_image.[jpg|jpeg|png]`
+  - Other images: `other_image.[jpg|jpeg|png|gif]`, inserted in the text as described below
+  - Extensions may be in upper or lower case. Images may be converted to JPG and renamed in the EPUB (spaces and special characters become `_`); always use the original file name in your text files.
 - **Text files**:
   - Title page: `page_de_garde.xhtml`
   - Preface: `preface.txt`
@@ -107,13 +113,19 @@ The user must organize files within a dedicated folder using a well-defined stru
   - **Fonts** must be provided with pre-defined stylesheets.
   - If the user provides **TXT files**, stylesheets should be named `style-[garde|global|index|notes]`.
   - If **chapters are already formatted in XHTML**, they can have different names.
-  - **Additional images** and **media** for book content are not yet supported.
+  - Other **media** (audio, video) are not yet supported.
 
 ### Text File Formatting Rules
 
 - The first line of the file must be the chapter title.
 - Footnote references within a chapter should be formatted as numbers in parentheses: `(1)`, `(2)`, `(X)`, etc.
 - In footnote files, each note should start with a number followed by a closing parenthesis: `1)`, `2)`, `X)`, etc.
+- To insert an image, write its file name alone on a line, optionally followed by a colon and a description: `photo.png: Description of the photo`.
+- In chapters with footnotes, avoid image names containing a number in parentheses, such as `photo (1).png`: the number is read as a footnote reference.
+
+### Metadata
+
+Title, author, and language are required. If the publisher is left empty, `Librifix` is used.
 
 ### Running the Software
 
@@ -125,7 +137,7 @@ From the root directory of the program, execute the following command:
 
 ### Result
 
-Find the final file '**livre.epub**' in the '**temp**' folder of the program.
+Find the final file '**livre.epub**' in the root folder of the program. It is replaced each time Librifix runs, so move or rename it to keep it.
 
 ## Version History
 
@@ -133,7 +145,8 @@ Find the final file '**livre.epub**' in the '**temp**' folder of the program.
 
 - v1.0: Initial functional version of the project.
 - v1.1: 2025-02-06 Minor update - small improvements
-- v1.2.6: 2025-07-11 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
+- v1.2.6: 2025-07-11 Image support
+- v1.2.7-claude: 2026-12-26 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
 
 ### Beta Version 2.0 (Upcoming)
 
@@ -149,6 +162,8 @@ Find the final file '**livre.epub**' in the '**temp**' folder of the program.
 
 ### Project License
 
+Copyright (C) 2025 Bernard Langlet
+
 Librifix is distributed under the **GNU General Public License v3 (GPL v3)**. See the [LICENSE](LICENSE) file for more details.
 
 Librifix is free software; you may redistribute and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License or (at your option) any later version.
@@ -157,10 +172,10 @@ This program is distributed in the hope that it will be useful, but **WITHOUT AN
 
 ### Third-Party Licenses
 
-This project includes the following third-party libraries:
+This project uses the following third-party software:
 
-- **BeautifulSoup 4** (MIT License)
-- **EPUBCheck** (Apache 2.0 License)
+- **BeautifulSoup 4** (MIT License), installed separately
+- **EPUBCheck 5.2.0** (BSD 3-Clause License), included in `utils/epubcheck-5.2.0`
 
-Please see the [third\_party\_licenses.md](third_party_licenses.md) file for more information on these libraries and their licenses.
+Please see the [third\_party\_licenses.md](third_party_licenses.md) file for more information on this software and its licenses.
 

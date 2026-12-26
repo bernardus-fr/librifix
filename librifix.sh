@@ -86,6 +86,16 @@ fi
 "$LOG" add DEBUG "Logs activés - Initialisaton du programme"
 #    -----------------
 
+# Arrêt sans passer par exit.sh, qui supprimerait un projet en cours dans temp/.
+# last_exit reste à "run": les dépendances seront revérifiées au prochain lancement.
+install_dependencies_or_exit() {
+    if ! check_and_install_dependencies; then
+        "$LOG" close error
+        exit 1
+    fi
+    "$LOG" add DEBUG "Dépendances [OK]"
+}
+
 #   B) Initilisation du programme
 if [[ ! -f "$CONFIG_FILE" ]]; then
     # Premier lancement du programme
@@ -99,10 +109,7 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
     "$LOG" add DEBUG "Analyse de l'intégrité du programme [OK]"
 
     "$LOG" add DEBUG "Analyse de la présence des dépendances"
-    check_and_install_system_dependencies
-    "$LOG" add DEBUG "Dépendances system [OK]"
-    check_and_install_python_dependencies
-    "$LOG" add DEBUG "Dépendances python [OK]"
+    install_dependencies_or_exit
 else
     # Vérifier le dernier exit du programme
     check_last_exit_status
@@ -115,10 +122,7 @@ else
         "$LOG" add DEBUG "Analyse de l'intégrité du programme [OK]"
 
         "$LOG" add DEBUG "Analyse de la présence des dépendances..."
-        check_and_install_system_dependencies
-        "$LOG" add DEBUG "Dépendances system [OK]"
-        check_and_install_python_dependencies
-        "$LOG" add DEBUG "Dépendances python [OK]"
+        install_dependencies_or_exit
     else
         "$LOG" add DEBUG "Dernier exit : [OK]"
     fi

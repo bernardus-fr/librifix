@@ -37,7 +37,8 @@
     "error_workdir": "Hiba a munkamappa feldolgozásakor.",
     "error_insert_files": "Hiba a fájlok epub szerkezetbe történő beszúrásakor.",
     "error_epubizer": "Hiba az epub fájl összeállításakor.",
-    "error_depend_distro": "Nem sikerült ellenőrizni a függőségeket a rendszeren! Kérjük, ellenőrizze manuálisan. A program hibákba ütközhet."
+    "error_depend_distro": "Nem sikerült ellenőrizni a függőségeket a rendszeren! Kérjük, ellenőrizze manuálisan. A program hibákba ütközhet.",
+    "error_depend_missing": "Hiányzó függőségek, kérjük, telepítse őket (lásd README.md):"
   },
   "entry": {
     "title": "Cím",

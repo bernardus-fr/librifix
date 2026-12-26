@@ -165,7 +165,11 @@ def update_manifest_and_spine(file_path):
         item_id = os.path.splitext(file_name)[0]
         if item_id == "4cover":
             item_id = "cover4"
-        SubElement(manifest, "item", {
+        elif media_type.startswith("image/") and item_id != "cover":
+            # L'extension rend l'id unique (photo.png / photo.jpg), et le préfixe évite
+            # un conflit avec un texte du même nom (chapitre1.png / chapitre1.xhtml)
+            item_id = f"img_{file_name}"
+        new_item = SubElement(manifest, "item", {
             "id": item_id,
             "href": file_path,
             "media-type": media_type
@@ -173,12 +177,14 @@ def update_manifest_and_spine(file_path):
         utils.log_message("DEBUG", f"│ Fichier ajouté à <manifest> : {file_name}")
 
         # Image de couverture
-        if item_id == "cover":
-            # Ajout aux métadonnées
+        if item_id == "cover" and media_type.startswith("image/"):
+            # EPUB 3: propriété cover-image sur l'item du manifest
+            new_item.set("properties", "cover-image")
+            # EPUB 2: meta cover, dont le contenu est l'id de l'item (et non son chemin)
             existing_cover_meta = metadata_elem.find(".//meta[@name='cover']")
             if existing_cover_meta is None:
-                existing_cover_meta = SubElement(metadata_elem, "meta", {"name": "cover", "content": file_path})
-                utils.log_message("DEBUG", f"│ Couverture ajouté à la section <metadata>: {file_path}")
+                existing_cover_meta = SubElement(metadata_elem, "meta", {"name": "cover", "content": item_id})
+                utils.log_message("DEBUG", f"│ Couverture ajouté à la section <metadata>: {item_id}")
             else:
                 utils.log_message("INFO", f"│ Le fichier {file_name} est déjà présent dans <metadata>.")
 
