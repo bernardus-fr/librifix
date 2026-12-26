@@ -1,0 +1,25 @@
+Annexe E : Exemples d'images
+
+Chaque image affiche le nom de son fichier d'origine. Ce nom doit correspondre à celui de sa description.
+
+photo.png: photo.png - PNG converti en JPG, car plus léger
+
+photo.jpg: photo.jpg - JPG du même nom que l'image précédente
+
+photo.jpeg: photo.jpeg - JPEG du même nom que les deux précédentes
+
+logo.png: logo.png - PNG conservé, car plus léger que le JPG
+
+trait.png: trait.png - Image en noir et blanc 1 bit
+
+version.v2.png: version.v2.png - Point dans le nom
+
+MAJUSCULES.JPG: MAJUSCULES.JPG - Extension en majuscules
+
+mon image.png: mon image.png - Espace dans le nom
+
+été à l'école #1 & 2.jpg: été à l'école #1 & 2.jpg - Caractères spéciaux dans le nom
+
+figure (1).png: figure (1).png - Numéro entre parenthèses, dans un texte sans notes
+
+complement5.png: complement5.png - Même nom que le fichier texte de cette annexe

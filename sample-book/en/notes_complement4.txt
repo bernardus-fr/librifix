@@ -1,0 +1,204 @@
+Annex D Footnotes
+
+[1] The characters & and < must remain readable: R&D, Smith & Sons, 3 < 5. The form &amp; is kept when already written, and so are "quotation marks".
+
+[2] This footnote contains <em>italic</em> and <strong>bold</strong> text.
+
+[3] First paragraph, which mentions footnote 12) without starting a new one.
+Second paragraph of the same footnote.
+
+[4] This footnote is referenced from an image description.
+
+[5] Test footnote number 5.
+
+[6] Test footnote number 6.
+
+[7] Test footnote number 7.
+
+[8] Test footnote number 8.
+
+[9] Test footnote number 9.
+
+[10] Test footnote number 10.
+
+[11] Test footnote number 11.
+
+[12] Test footnote number 12.
+
+[13] Test footnote number 13.
+
+[14] Test footnote number 14.
+
+[15] Test footnote number 15.
+
+[16] Test footnote number 16.
+
+[17] Test footnote number 17.
+
+[18] Test footnote number 18.
+
+[19] Test footnote number 19.
+
+[20] Test footnote number 20.
+
+[21] Test footnote number 21.
+
+[22] Test footnote number 22.
+
+[23] Test footnote number 23.
+
+[24] Test footnote number 24.
+
+[25] Test footnote number 25.
+
+[26] Test footnote number 26.
+
+[27] Test footnote number 27.
+
+[28] Test footnote number 28.
+
+[29] Test footnote number 29.
+
+[30] Test footnote number 30.
+
+[31] Test footnote number 31.
+
+[32] Test footnote number 32.
+
+[33] Test footnote number 33.
+
+[34] Test footnote number 34.
+
+[35] Test footnote number 35.
+
+[36] Test footnote number 36.
+
+[37] Test footnote number 37.
+
+[38] Test footnote number 38.
+
+[39] Test footnote number 39.
+
+[40] Test footnote number 40.
+
+[41] Test footnote number 41.
+
+[42] Test footnote number 42.
+
+[43] Test footnote number 43.
+
+[44] Test footnote number 44.
+
+[45] Test footnote number 45.
+
+[46] Test footnote number 46.
+
+[47] Test footnote number 47.
+
+[48] Test footnote number 48.
+
+[49] Test footnote number 49.
+
+[50] Test footnote number 50.
+
+[51] Test footnote number 51.
+
+[52] Test footnote number 52.
+
+[53] Test footnote number 53.
+
+[54] Test footnote number 54.
+
+[55] Test footnote number 55.
+
+[56] Test footnote number 56.
+
+[57] Test footnote number 57.
+
+[58] Test footnote number 58.
+
+[59] Test footnote number 59.
+
+[60] Test footnote number 60.
+
+[61] Test footnote number 61.
+
+[62] Test footnote number 62.
+
+[63] Test footnote number 63.
+
+[64] Test footnote number 64.
+
+[65] Test footnote number 65.
+
+[66] Test footnote number 66.
+
+[67] Test footnote number 67.
+
+[68] Test footnote number 68.
+
+[69] Test footnote number 69.
+
+[70] Test footnote number 70.
+
+[71] Test footnote number 71.
+
+[72] Test footnote number 72.
+
+[73] Test footnote number 73.
+
+[74] Test footnote number 74.
+
+[75] Test footnote number 75.
+
+[76] Test footnote number 76.
+
+[77] Test footnote number 77.
+
+[78] Test footnote number 78.
+
+[79] Test footnote number 79.
+
+[80] Test footnote number 80.
+
+[81] Test footnote number 81.
+
+[82] Test footnote number 82.
+
+[83] Test footnote number 83.
+
+[84] Test footnote number 84.
+
+[85] Test footnote number 85.
+
+[86] Test footnote number 86.
+
+[87] Test footnote number 87.
+
+[88] Test footnote number 88.
+
+[89] Test footnote number 89.
+
+[90] Test footnote number 90.
+
+[91] Test footnote number 91.
+
+[92] Test footnote number 92.
+
+[93] Test footnote number 93.
+
+[94] Test footnote number 94.
+
+[95] Test footnote number 95.
+
+[96] Test footnote number 96.
+
+[97] Test footnote number 97.
+
+[98] Test footnote number 98.
+
+[99] Test footnote number 99.
+
+[100] This footnote must be separate from footnote 99.
+
+[101] Test footnote number 101.

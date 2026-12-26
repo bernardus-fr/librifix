@@ -1,0 +1,31 @@
+Annex D: Examples of "Footnotes" & Special Cases
+
+This annex and the next one are used to check Librifix: they gather cases that caused problems in previous versions.
+
+A footnote may contain reserved XHTML characters [1], tags [2] or several paragraphs [3]. The same footnote may also be referenced twice [1].
+
+An image may be placed in a text with footnotes, with a footnote reference in its description.
+
+schema.png: Diagram with the characters & and < and a footnote reference [4]
+
+The following footnotes check that numbering continues correctly beyond 99.
+
+More footnote references: [5] [6] [7] [8] [9] [10] [11] [12] [13] [14]
+
+More footnote references: [15] [16] [17] [18] [19] [20] [21] [22] [23] [24]
+
+More footnote references: [25] [26] [27] [28] [29] [30] [31] [32] [33] [34]
+
+More footnote references: [35] [36] [37] [38] [39] [40] [41] [42] [43] [44]
+
+More footnote references: [45] [46] [47] [48] [49] [50] [51] [52] [53] [54]
+
+More footnote references: [55] [56] [57] [58] [59] [60] [61] [62] [63] [64]
+
+More footnote references: [65] [66] [67] [68] [69] [70] [71] [72] [73] [74]
+
+More footnote references: [75] [76] [77] [78] [79] [80] [81] [82] [83] [84]
+
+More footnote references: [85] [86] [87] [88] [89] [90] [91] [92] [93] [94]
+
+More footnote references: [95] [96] [97] [98] [99] [100] [101]

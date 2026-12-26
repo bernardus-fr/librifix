@@ -37,6 +37,7 @@
     "error_workdir": "Fejl under behandling af arbejdsmappe.",
     "error_insert_files": "Fejl ved behandling af filer under indsættelse i epub-struktur.",
     "error_epubizer": "Fejl under oprettelse af epub-arkivet.",
+    "error_epubcheck": "Filen livre.epub blev oprettet, men EPUBCheck fandt fejl i den. Se den seneste log i logs/errors.",
     "error_depend_distro": "Kunne ikke kontrollere afhængigheder på dit system! Tjek dem manuelt. Programmet kan støde på nogle fejl.",
     "error_depend_missing": "Manglende afhængigheder, installer dem venligst (se README.md):"
   },

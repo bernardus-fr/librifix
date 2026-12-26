@@ -220,7 +220,14 @@ fi
 #   F) Compilation de l'EPUB et vérification de conformité
 "$LOG" add DEBUG "├---- Exécution epubizer.sh ----"
 "$EPUBIZER"
-if [ $? -ne 0 ]; then
+EPUBIZER_STATUS=$?
+if [ $EPUBIZER_STATUS -eq 2 ]; then
+    # L'EPUB existe mais n'est pas conforme: il est conservé, sans annoncer un succès
+    "$LOG" add ERROR "EPUB créé mais non conforme selon EPUBCHECK"
+    afficher_message error "$LANG_TEXT_ERROR_EPUBCHECK"
+    "$EXIT_SCRIPT" "error"
+    exit 1
+elif [ $EPUBIZER_STATUS -ne 0 ]; then
     "$LOG" add ERROR "Erreur de traitement du script epubizer.sh"
     afficher_message error "$LANG_TEXT_ERROR_EPUBIZER $LANG_MESSAGE_EXIT"
     "$EXIT_SCRIPT" "error"

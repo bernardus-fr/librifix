@@ -16,13 +16,12 @@
 
 #       FONCTION DU SCRIPT:
 #  Synchronisation du nombre de notes dans le fichiers de notes pour correspondre exactement
-# aux références du chapitre dans le cadre de références multiples: (3) itéré 5 fois dans le
-# chapitre dupliquera la note 3) dans le fichiers note pour avoir 5 itérations par exemple.
+# aux références du chapitre dans le cadre de références multiples: [3] itéré 5 fois dans le
+# chapitre dupliquera la note [3] dans le fichiers note pour avoir 5 itérations par exemple.
 
 
-import re
 import sys
-from LibFix import utils
+from LibFix import utils, appels_notes
 
 # Vérifier les arguments
 if len(sys.argv) != 4:
@@ -44,30 +43,24 @@ with open(fichier_notes, "r", encoding="utf-8") as f:
 
 # Synchronisation
 def synchroniser_notes(chapitre, notes):
-    pattern_chapitre = r"\((\d{1,2}|1[0-4]\d|150)\)"
-    occurrences = {}
-
     # Trouver toutes les occurrences de chaque note dans le chapitre
-    for match in re.findall(pattern_chapitre, chapitre):
-        occurrences[match] = occurrences.get(match, 0) + 1
+    occurrences = appels_notes.compter_appels(chapitre, appels_notes.numeros_notes(notes))
 
-    pattern_notes = r"^(\d+)\)\s*(.*)"
     lignes = notes.splitlines()
     notes_modifiees = []
     
     i = 0
     while i < len(lignes):
         ligne = lignes[i].strip()
-        match = re.match(pattern_notes, ligne)
+        debut_note = appels_notes.lire_debut_note(ligne)
 
-        if match:
-            num_note = match.group(1)
-            texte_note = match.group(2)
-            note_complete = [f"{num_note}) {texte_note}"]
+        if debut_note:
+            num_note, texte_note = debut_note
+            note_complete = [f"[{num_note}] {texte_note}"]
 
             # Récupérer les paragraphes suivants qui appartiennent à la même note
             i += 1
-            while i < len(lignes) and not re.match(pattern_notes, lignes[i]):
+            while i < len(lignes) and not appels_notes.lire_debut_note(lignes[i]):
                 note_complete.append(lignes[i].strip())
                 i += 1
 

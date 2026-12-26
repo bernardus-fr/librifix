@@ -23,32 +23,6 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 from LibFix import utils
 
-def is_image_path(line):
-    """
-    Vérifie si une ligne correspond à un chemin d'image supporté
-    Gère aussi le cas avec description (chemin:description)
-    """
-    line = line.strip()
-    if not line:
-        return False
-    
-    # Extensions supportées (ajoutables facilement)
-    supported_extensions = ['.jpg', '.jpeg', '.png', '.gif']
-    
-    # Si la ligne contient ':', vérifier la partie avant les ':'
-    if ':' in line:
-        potential_path = line.split(':', 1)[0].strip()
-    else:
-        potential_path = line
-    
-    # Vérification si le chemin se termine par une extension supportée
-    potential_path_lower = potential_path.lower()
-    for ext in supported_extensions:
-        if potential_path_lower.endswith(ext):
-            return True
-    
-    return False
-
 def find_epub_image(image_path):
     """
     Renvoie le nom final de l'image dans l'ePub, ou None si elle n'y est pas.
@@ -125,7 +99,8 @@ def generate_image_html(image_line, image_counter):
         if description:
             p_tag = BeautifulSoup('<p></p>', 'html.parser').p
             p_tag['class'] = "txt-image"
-            p_tag.string = description
+            # Préservation des balises HTML existantes (notes, etc.)
+            p_tag.append(BeautifulSoup(description, 'html.parser'))
             div_tag.append(p_tag)
             utils.log_message("INFO", f"Image {filename} ajoutée avec classe {css_class}, chemin {epub_image_path} et description")
         else:
@@ -188,7 +163,7 @@ def process_chapter_file(book_name, input_file, output_file):
                 utils.log_message("DEBUG", f"Titre du chapitre ajouté avec ID toc_1: {line}")
             
             # Vérification si c'est un chemin d'image
-            elif is_image_path(line):
+            elif utils.is_image_path(line):
                 if validate_image_file(line):
                     image_count += 1
                     image_html = generate_image_html(line, image_count)

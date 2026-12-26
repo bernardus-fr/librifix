@@ -118,10 +118,20 @@ The user must organize files within a dedicated folder using a well-defined stru
 ### Text File Formatting Rules
 
 - The first line of the file must be the chapter title.
-- Footnote references within a chapter should be formatted as numbers in parentheses: `(1)`, `(2)`, `(X)`, etc.
-- In footnote files, each note should start with a number followed by a closing parenthesis: `1)`, `2)`, `X)`, etc.
+- Footnote references within a chapter should be formatted as numbers in square brackets: `[1]`, `[2]`, `[X]`, etc. The number of footnotes is not limited.
+- In footnote files, each note should start on a new line with its number in square brackets: `[1]`, `[2]`, `[X]`, etc.
+- A number in square brackets becomes a link only if this note exists in the footnote file of the chapter. Otherwise it is left as is, for example `[1978]`. Numbers in parentheses, such as `(1978)`, are never read as footnote references.
 - To insert an image, write its file name alone on a line, optionally followed by a colon and a description: `photo.png: Description of the photo`.
-- In chapters with footnotes, avoid image names containing a number in parentheses, such as `photo (1).png`: the number is read as a footnote reference.
+
+### Converting Older Books
+
+Up to version 1.2.7-claude, footnotes were written `(1)` in chapters and `1)` in footnote files. To convert a book, run this command from the root directory of the program:
+
+```bash
+python3 scripts/py/convertir_notes.py path/to/my_book
+```
+
+The converted book is created next to the original, in `my_book_converti`; the original is never modified. To choose another location, add it at the end of the command. Unclear cases are listed so you can check them: years such as `(1978)`, numbers without a matching note, duplicate or out-of-sequence notes, and notes never referenced in the text.
 
 ### Metadata
 
@@ -135,6 +145,10 @@ From the root directory of the program, execute the following command:
 ./librifix.sh
 ```
 
+### Sample Books
+
+The `sample-book/en` and `sample-book/fr` folders contain a complete example. Their last two annexes gather special cases (images, footnotes, special characters) used to check Librifix. To also check the title, enter one with special characters, such as `The "great" book & more`.
+
 ### Result
 
 Find the final file '**livre.epub**' in the root folder of the program. It is replaced each time Librifix runs, so move or rename it to keep it.
@@ -146,7 +160,8 @@ Find the final file '**livre.epub**' in the root folder of the program. It is re
 - v1.0: Initial functional version of the project.
 - v1.1: 2025-02-06 Minor update - small improvements
 - v1.2.6: 2025-07-11 Image support
-- v1.2.7-claude: 2026-12-26 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
+- v1.2.7-claude: 2026-12-26 EPUB compliance, image and dependency fixes
+- v1.2.8-claude: 2026-12-27 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
 
 ### Beta Version 2.0 (Upcoming)
 

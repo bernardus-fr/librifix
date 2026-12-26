@@ -28,6 +28,33 @@ def check_json_value(fichier, valeur):
     with open(fichier, "r", encoding="utf-8") as file:
         return json.load(file).get(valeur)
 
+# Détection des lignes d'image dans les textes
+def is_image_path(line):
+    """
+    Vérifie si une ligne correspond à un chemin d'image supporté
+    Gère aussi le cas avec description (chemin:description)
+    """
+    line = line.strip()
+    if not line:
+        return False
+    
+    # Extensions supportées (ajoutables facilement)
+    supported_extensions = ['.jpg', '.jpeg', '.png', '.gif']
+    
+    # Si la ligne contient ':', vérifier la partie avant les ':'
+    if ':' in line:
+        potential_path = line.split(':', 1)[0].strip()
+    else:
+        potential_path = line
+    
+    # Vérification si le chemin se termine par une extension supportée
+    potential_path_lower = potential_path.lower()
+    for ext in supported_extensions:
+        if potential_path_lower.endswith(ext):
+            return True
+    
+    return False
+
 # Rechercher code iso d'une langue
 def get_lang_iso_code(language):
     # Fichier de conversion:

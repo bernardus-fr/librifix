@@ -1,0 +1,204 @@
+Notes de l'Annexe D
+
+[1] Les caractères & et < doivent rester lisibles : R&D, Dupont & Fils, 3 < 5. La forme &amp; déjà écrite est conservée, tout comme les "guillemets".
+
+[2] Cette note contient du texte en <em>italique</em> et en <strong>gras</strong>.
+
+[3] Premier paragraphe, qui cite la note 12) sans en commencer une nouvelle.
+Second paragraphe de la même note.
+
+[4] Cette note est appelée depuis la description d'une image.
+
+[5] Note de test numéro 5.
+
+[6] Note de test numéro 6.
+
+[7] Note de test numéro 7.
+
+[8] Note de test numéro 8.
+
+[9] Note de test numéro 9.
+
+[10] Note de test numéro 10.
+
+[11] Note de test numéro 11.
+
+[12] Note de test numéro 12.
+
+[13] Note de test numéro 13.
+
+[14] Note de test numéro 14.
+
+[15] Note de test numéro 15.
+
+[16] Note de test numéro 16.
+
+[17] Note de test numéro 17.
+
+[18] Note de test numéro 18.
+
+[19] Note de test numéro 19.
+
+[20] Note de test numéro 20.
+
+[21] Note de test numéro 21.
+
+[22] Note de test numéro 22.
+
+[23] Note de test numéro 23.
+
+[24] Note de test numéro 24.
+
+[25] Note de test numéro 25.
+
+[26] Note de test numéro 26.
+
+[27] Note de test numéro 27.
+
+[28] Note de test numéro 28.
+
+[29] Note de test numéro 29.
+
+[30] Note de test numéro 30.
+
+[31] Note de test numéro 31.
+
+[32] Note de test numéro 32.
+
+[33] Note de test numéro 33.
+
+[34] Note de test numéro 34.
+
+[35] Note de test numéro 35.
+
+[36] Note de test numéro 36.
+
+[37] Note de test numéro 37.
+
+[38] Note de test numéro 38.
+
+[39] Note de test numéro 39.
+
+[40] Note de test numéro 40.
+
+[41] Note de test numéro 41.
+
+[42] Note de test numéro 42.
+
+[43] Note de test numéro 43.
+
+[44] Note de test numéro 44.
+
+[45] Note de test numéro 45.
+
+[46] Note de test numéro 46.
+
+[47] Note de test numéro 47.
+
+[48] Note de test numéro 48.
+
+[49] Note de test numéro 49.
+
+[50] Note de test numéro 50.
+
+[51] Note de test numéro 51.
+
+[52] Note de test numéro 52.
+
+[53] Note de test numéro 53.
+
+[54] Note de test numéro 54.
+
+[55] Note de test numéro 55.
+
+[56] Note de test numéro 56.
+
+[57] Note de test numéro 57.
+
+[58] Note de test numéro 58.
+
+[59] Note de test numéro 59.
+
+[60] Note de test numéro 60.
+
+[61] Note de test numéro 61.
+
+[62] Note de test numéro 62.
+
+[63] Note de test numéro 63.
+
+[64] Note de test numéro 64.
+
+[65] Note de test numéro 65.
+
+[66] Note de test numéro 66.
+
+[67] Note de test numéro 67.
+
+[68] Note de test numéro 68.
+
+[69] Note de test numéro 69.
+
+[70] Note de test numéro 70.
+
+[71] Note de test numéro 71.
+
+[72] Note de test numéro 72.
+
+[73] Note de test numéro 73.
+
+[74] Note de test numéro 74.
+
+[75] Note de test numéro 75.
+
+[76] Note de test numéro 76.
+
+[77] Note de test numéro 77.
+
+[78] Note de test numéro 78.
+
+[79] Note de test numéro 79.
+
+[80] Note de test numéro 80.
+
+[81] Note de test numéro 81.
+
+[82] Note de test numéro 82.
+
+[83] Note de test numéro 83.
+
+[84] Note de test numéro 84.
+
+[85] Note de test numéro 85.
+
+[86] Note de test numéro 86.
+
+[87] Note de test numéro 87.
+
+[88] Note de test numéro 88.
+
+[89] Note de test numéro 89.
+
+[90] Note de test numéro 90.
+
+[91] Note de test numéro 91.
+
+[92] Note de test numéro 92.
+
+[93] Note de test numéro 93.
+
+[94] Note de test numéro 94.
+
+[95] Note de test numéro 95.
+
+[96] Note de test numéro 96.
+
+[97] Note de test numéro 97.
+
+[98] Note de test numéro 98.
+
+[99] Note de test numéro 99.
+
+[100] Cette note doit être séparée de la note 99.
+
+[101] Note de test numéro 101.

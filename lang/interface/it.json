@@ -37,6 +37,7 @@
     "error_workdir": "Errore nell'elaborazione della cartella di lavoro.",
     "error_insert_files": "Errore nell'inserimento dei file nella struttura epub.",
     "error_epubizer": "Errore nella compilazione dell'archivio epub.",
+    "error_epubcheck": "Il file livre.epub è stato creato, ma EPUBCheck ha trovato degli errori. Vedere l'ultimo log in logs/errors.",
     "error_depend_distro": "Impossibile verificare le dipendenze sul tuo sistema! Si prega di controllarle manualmente. Il programma potrebbe incontrare alcuni errori.",
     "error_depend_missing": "Dipendenze mancanti, si prega di installarle (vedere README.md):"
   },

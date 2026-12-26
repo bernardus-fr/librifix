@@ -37,6 +37,7 @@
     "error_workdir": "Erro ao processar a pasta de trabalho.",
     "error_insert_files": "Erro ao processar os arquivos ao inseri-los na estrutura epub.",
     "error_epubizer": "Erro na compilação do arquivo epub.",
+    "error_epubcheck": "O ficheiro livre.epub foi criado, mas o EPUBCheck encontrou erros. Consulte o registo mais recente em logs/errors.",
     "error_depend_distro": "Não foi possível verificar as dependências no seu sistema! Verifique-as manualmente. O programa pode encontrar alguns erros.",
     "error_depend_missing": "Dependências em falta, instale-as (consulte README.md):"
   },

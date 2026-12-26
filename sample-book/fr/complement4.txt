@@ -1,0 +1,31 @@
+Annexe D : Exemples de "notes" & cas particuliers
+
+Cette annexe et la suivante servent à vérifier Librifix : elles rassemblent des cas qui posaient problème dans les versions précédentes.
+
+Une note peut contenir des caractères réservés du XHTML [1], des balises [2] ou plusieurs paragraphes [3]. Une même note peut aussi être appelée deux fois [1].
+
+Une image peut se trouver dans un texte qui a des notes, avec un appel de note dans sa description.
+
+schema.png: Schéma avec les caractères & et < et un appel de note [4]
+
+Les notes suivantes vérifient que la numérotation continue correctement au-delà de 99.
+
+Suite des appels de note : [5] [6] [7] [8] [9] [10] [11] [12] [13] [14]
+
+Suite des appels de note : [15] [16] [17] [18] [19] [20] [21] [22] [23] [24]
+
+Suite des appels de note : [25] [26] [27] [28] [29] [30] [31] [32] [33] [34]
+
+Suite des appels de note : [35] [36] [37] [38] [39] [40] [41] [42] [43] [44]
+
+Suite des appels de note : [45] [46] [47] [48] [49] [50] [51] [52] [53] [54]
+
+Suite des appels de note : [55] [56] [57] [58] [59] [60] [61] [62] [63] [64]
+
+Suite des appels de note : [65] [66] [67] [68] [69] [70] [71] [72] [73] [74]
+
+Suite des appels de note : [75] [76] [77] [78] [79] [80] [81] [82] [83] [84]
+
+Suite des appels de note : [85] [86] [87] [88] [89] [90] [91] [92] [93] [94]
+
+Suite des appels de note : [95] [96] [97] [98] [99] [100] [101]

@@ -85,13 +85,12 @@ done
 #    -----------------
 
 # b - Enregistrement des données obligatoires dans metadata.json
-cat > "$METADATA_FILE" <<EOF
-{
-  "title": "$title",
-  "creator": "$creator",
-  "language": "$EPUB_LANG"
-}
-EOF
+# (jq échappe les caractères spéciaux comme les guillemets)
+jq -n \
+  --arg title "$title" \
+  --arg creator "$creator" \
+  --arg language "$EPUB_LANG" \
+  '{title: $title, creator: $creator, language: $language}' > "$METADATA_FILE"
 # Entrée log
 "$LOG" add DEBUG "│ Données obligatoires enregistrées dans $METADATA_FILE."
 

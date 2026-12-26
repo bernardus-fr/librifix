@@ -1,0 +1,25 @@
+Annex E: Image Examples
+
+Each image shows the name of its original file. This name must match the one in its description.
+
+photo.png: photo.png - PNG converted to JPG because it is lighter
+
+photo.jpg: photo.jpg - JPG with the same name as the previous image
+
+photo.jpeg: photo.jpeg - JPEG with the same name as the previous two
+
+logo.png: logo.png - PNG kept because it is lighter than the JPG
+
+line.png: line.png - 1-bit black and white image
+
+version.v2.png: version.v2.png - Dot in the name
+
+UPPERCASE.JPG: UPPERCASE.JPG - Upper-case extension
+
+my image.png: my image.png - Space in the name
+
+café at Turing's #1 & 2.jpg: café at Turing's #1 & 2.jpg - Special characters in the name
+
+figure (1).png: figure (1).png - Number in parentheses, in a text without footnotes
+
+complement5.png: complement5.png - Same name as the text file of this annex

@@ -79,7 +79,7 @@ treat_with_notes() {
     "$LOG" add DEBUG "│ Synchronisation réussie pour $texte et $notes : $notes_sync"
 
     # Étape 2 : Traitement des notes synchronisées
-    distr_python "$TRAIT_NOTES_REF" "$notes_sync" "$texte_xhtml" "$notes_modif"
+    distr_python "$TRAIT_NOTES_REF" "$notes_sync" "$texte" "$texte_xhtml" "$notes_modif"
     if [[ $? -ne 0 ]]; then
     	"$LOG" add ERROR "│ Erreur lors du traitement de : $notes_sync"
         exit 1
@@ -92,7 +92,7 @@ treat_with_notes() {
     "$LOG" add DEBUG "│ Traitement des notes Terminé: $notes_xhtml"
 
     # Étape 3 : Traitement du chapitre
-    distr_python "$TRAIT_CHAP_REF" "$texte" "$notes_xhtml" "$texte_modif"
+    distr_python "$TRAIT_CHAP_REF" "$texte" "$notes" "$notes_xhtml" "$texte_modif"
     if [[ $? -ne 0 ]]; then
     	"$LOG" add ERROR "│ Erreur lors du traitement de : $texte"
         exit 1

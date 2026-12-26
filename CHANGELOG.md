@@ -1,5 +1,27 @@
 # 📢 Librifix - Changelog
 
+# Alpha - V 1.2.8-claude (2026-12-27)
+
+## ⚠️ Breaking Change: Footnote Format
+- Footnote references are now written `[1]` instead of `(1)`, and notes in footnote files start with `[1]` instead of `1)`. The resulting EPUB looks the same
+- Older books must be converted with the new script `scripts/py/convertir_notes.py`: it works on a copy and lists unclear cases, such as years (see [README.md](README.md))
+- A reference becomes a link only if the note exists in the footnote file; otherwise the text is left as is, for example `[1978]`
+- Numbers in parentheses are never interpreted anymore: `(1978)` and `photo (1).png` are left as is
+- The number of footnotes is no longer limited to 150
+
+## 🐛 Bug Fixes
+- Straight quotes (`"`) or backslashes in the title or author no longer prevent the EPUB from being created
+- Footnote files containing `&` or `<` no longer produce an invalid page; HTML tags in footnotes are kept
+- Footnotes numbered 100 and above are no longer merged into footnote 99
+- Footnote references in image descriptions now work instead of being displayed as raw HTML code
+- Footnotes never referenced in the text no longer cause an EPUBCheck error: they are kept, without a return link
+- Librifix no longer reports a success when EPUBCheck finds errors: a message is displayed, and the EPUB is kept so it can be examined
+
+## 🚀 Improvements
+- The EPUBCheck report is now saved in the log, in `logs/errors` when errors are found
+- Sample books: two new annexes gather the image, footnote and special character cases fixed in versions 1.2.7-claude and 1.2.8-claude
+- Sample books: converted to the new footnote format
+
 # Alpha - V 1.2.7-claude (2026-12-26)
 
 ## 🐛 Bug Fixes

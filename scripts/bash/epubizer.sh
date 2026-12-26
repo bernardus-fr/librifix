@@ -18,6 +18,7 @@
 
 #       FONCTION DU SCRIPT:
 #  Création de l'archive epub et vérification de conformité
+# Codes de sortie: 0 = succès, 1 = epub non créé, 2 = epub créé mais non conforme
 
 
 # Définir les variables de répertoires et de fichiers
@@ -26,7 +27,9 @@ EPUB_FILE="temp/livre.epub"
 META_INF_DIR="$EPUB_DIR/META-INF"
 OEBPS_DIR="$EPUB_DIR/OEBPS"
 LOG="./scripts/bash/log_manager.sh"
+CURRENT_LOG="logs/current.log"
 CHECK="utils/epubcheck-5.2.0/epubcheck.jar"
+EXIT_CODE=0
 
 # Vérifier que le répertoire temp/epub_temp existe
 if [ ! -d "$EPUB_DIR" ]; then
@@ -60,7 +63,12 @@ elif ! command -v java &> /dev/null; then
     "$LOG" add WARNING "│ Java n'est pas installé, Impossible de vérifier la conformité epub."
 else
     "$LOG" add DEBUG "│ Vérification de conformité avec EPUBCHECK..."
-    java -jar "$CHECK" "$EPUB_FILE"
+    # Le rapport est aussi ajouté au log; PIPESTATUS donne le résultat de java et non de tee
+    java -jar "$CHECK" "$EPUB_FILE" 2>&1 | tee -a "$CURRENT_LOG"
+    if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
+        "$LOG" add ERROR "│ EPUBCHECK a trouvé des erreurs dans $EPUB_FILE."
+        EXIT_CODE=2
+    fi
 fi
 
 # Exécution du livre dans ebook-viewer
@@ -69,4 +77,4 @@ if command -v ebook-viewer &> /dev/null; then
     ebook-viewer "$EPUB_FILE" &
 fi
 
-exit 0
+exit $EXIT_CODE

@@ -37,6 +37,7 @@
     "error_workdir": "Fehler bei der Verarbeitung des Arbeitsverzeichnisses.",
     "error_insert_files": "Fehler beim Einfügen der Dateien in die EPUB-Struktur.",
     "error_epubizer": "Fehler beim Kompilieren des EPUB-Archivs.",
+    "error_epubcheck": "Die Datei livre.epub wurde erstellt, aber EPUBCheck hat Fehler darin gefunden. Siehe das neueste Protokoll in logs/errors.",
     "error_depend_distro": "Abhängigkeitsprüfung auf Ihrem System nicht möglich! Bitte überprüfen Sie diese manuell. Das Programm kann auf einige Fehler stoßen.",
     "error_depend_missing": "Fehlende Abhängigkeiten, bitte installieren Sie diese (siehe README.md):"
   },
