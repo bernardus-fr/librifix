@@ -38,8 +38,9 @@ def est_annee(numero):
     return 1000 <= int(numero) <= 2100
 
 def lire(chemin):
-    # newline="" conserve les fins de ligne d'origine
-    with open(chemin, "r", encoding="utf-8", newline="") as f:
+    # newline="" conserve les fins de ligne d'origine. utf-8-sig retire un éventuel BOM,
+    # qui cacherait une note placée en première ligne
+    with open(chemin, "r", encoding="utf-8-sig", newline="") as f:
         return f.read()
 
 def ecrire(chemin, texte):

@@ -50,7 +50,9 @@
     "error_not_writable": "Dit bestand kan niet worden geschreven:\n%s\nKies een andere map of een andere naam.",
     "error_save": "De EPUB kon niet worden opgeslagen:\n%s\nKies een andere locatie.",
     "names_duplicate": "Meerdere bestanden komen overeen met dezelfde naam:\n%s\nHernoem ze of verwijder ze uit de werkmap en controleer daarna opnieuw.",
-    "names_unknown": "Deze tekstbestanden worden niet herkend:\n%s\nZe moeten een ondersteunde naam hebben, bijvoorbeeld hoofdstuk1.txt (zie README.md), en direct in de werkmap staan."
+    "names_unknown": "Deze tekstbestanden worden niet herkend:\n%s\nZe moeten een ondersteunde naam hebben, bijvoorbeeld hoofdstuk1.txt (zie README.md), en direct in de werkmap staan.",
+    "encoding_unknown": "Deze tekstbestanden zijn onleesbaar, hun codering wordt niet herkend:\n%s\nSla ze op als UTF-8 met een teksteditor en controleer daarna opnieuw.",
+    "error_zenity": "Zenity kon een venster niet weergeven. Zie het laatste logbestand in logs/errors."
   },
   "entry": {
     "title": "Titel",

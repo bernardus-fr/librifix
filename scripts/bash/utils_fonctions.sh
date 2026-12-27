@@ -35,15 +35,50 @@ afficher_message() {
     # --no-markup: un nom de fichier peut contenir & ou <
     case "$status" in
         info )
-            zenity --info --no-markup --title="$LANG_TITLE_INFO" --text="$message"
+            zenity_choix --info --no-markup --title="$LANG_TITLE_INFO" --text="$message"
             ;;
         warning )
-            zenity --warning --no-markup --title="$LANG_TITLE_WARNING" --text="$message"
+            zenity_choix --warning --no-markup --title="$LANG_TITLE_WARNING" --text="$message"
             ;;
         error )
-            zenity --error --no-markup --title="$LANG_TITLE_ERROR" --text="$message"
+            zenity_choix --error --no-markup --title="$LANG_TITLE_ERROR" --text="$message"
             ;;
     esac
+
+    # Fenêtre impossible à afficher: le message ne doit pas être perdu
+    if [[ $? -eq 2 ]]; then
+        echo "[$status] $message" >&2
+    fi
+}
+
+# Lance zenity en distinguant un clic d'une erreur. Codes de retour:
+#   0 = bouton principal, 1 = autre bouton ou fenêtre fermée, 2 = erreur de zenity
+# Le code 1 de zenity est ambigu: "Annuler", mais aussi un écran inaccessible. Les vrais clics
+# reçoivent donc leurs propres codes. Le texte d'un bouton supplémentaire est affiché sur stdout.
+zenity_choix() {
+    local code journal="$CURRENT_LOG"
+    # Le verrou est vérifié avant la création du log
+    [[ -f "$journal" ]] || journal="/dev/stderr"
+    ZENITY_OK=0 ZENITY_CANCEL=10 ZENITY_ESC=11 ZENITY_EXTRA=12 zenity "$@" 2>> "$journal"
+    code=$?
+    case $code in
+        0)        return 0 ;;
+        10|11|12) return 1 ;;
+    esac
+    # Sur stderr: la sortie standard contient la réponse de l'utilisateur
+    "$LOG" add ERROR "│ Erreur de zenity (code $code) : $1" >&2
+    return 2
+}
+
+# Arrêt du programme après une erreur de zenity. Un projet dont la saisie est complète est
+# conservé dans temp/, pour être repris au prochain lancement.
+arret_erreur_zenity() {
+    local garder=""
+    [[ -n "$(jq -r '.workdir // empty' "$METADATA_FILE" 2>/dev/null)" ]] && garder="garder"
+
+    afficher_message error "$LANG_TEXT_ERROR_ZENITY $LANG_MESSAGE_EXIT"
+    "$EXIT_SCRIPT" "error" "$garder"
+    exit 1
 }
 
 # Fonction d'initialisation du config.ini

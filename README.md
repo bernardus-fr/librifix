@@ -137,8 +137,10 @@ If two files match the same name, for example `chapter1.txt` and `chapitre01.txt
 
 ### Text File Formatting Rules
 
+- Save text files as UTF-8 if possible. UTF-16 files with a byte order mark and older Windows files are converted automatically in the working copy: Windows-1250 for books in Croatian, Czech, Hungarian, Polish and Romanian, Windows-1252 for the other languages except Esperanto. If a file cannot be read, Librifix names it before processing so you can correct it. An older encoding cannot always be detected with certainty: check the accented letters in the book.
 - The first line of the file must be the chapter title.
 - Footnote references within a chapter should be formatted as numbers in square brackets: `[1]`, `[2]`, `[X]`, etc. The number of footnotes is not limited.
+- The first line of a footnote file can be a title. It is optional: the file can start directly with `[1]`.
 - In footnote files, each note should start on a new line with its number in square brackets: `[1]`, `[2]`, `[X]`, etc.
 - A number in square brackets becomes a link only if this note exists in the footnote file of the chapter. Otherwise it is left as is, for example `[1978]`. Numbers in parentheses, such as `(1978)`, are never read as footnote references.
 - To insert an image, write its file name alone on a line, optionally followed by a colon and a description: `photo.png: Description of the photo`.
@@ -189,7 +191,8 @@ Processing then runs without further questions. If the EPUB cannot be saved at t
 - v1.2.6: 2025-07-11 Image support
 - v1.2.7-claude: 2026-12-26 EPUB compliance, image and dependency fixes
 - v1.2.8-claude: 2026-12-27 New footnote format, book converter
-- v1.2.9-claude: 2026-12-27 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
+- v1.2.9-claude: 2026-12-27 Choice of EPUB name and folder, multilingual file names
+- v1.2.10-claude: 2026-12-27 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
 
 ### Beta Version 2.0 (Upcoming)
 

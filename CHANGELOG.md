@@ -1,5 +1,15 @@
 # 📢 Librifix - Changelog
 
+# Alpha - V 1.2.10-claude (2026-12-27)
+
+## 🐛 Bug Fixes
+- The window shown when a `.txt` file is not recognized now opens: it used an option that does not exist in Zenity, and Librifix closed as if "Quit" had been clicked
+- A Zenity error is no longer mistaken for a click, in any window: Librifix displays a message and stops with an error. A project in progress is kept; before, an error in the window offering to resume it deleted it
+- Chapters and footnotes that are not in UTF-8 no longer disappear from the book: UTF-16 files with a byte order mark and older Windows files are converted in the working copy, according to the language of the book. If the encoding is not recognized, the file is named before processing (see [README.md](README.md))
+- Librifix no longer reports a success when a text could not be processed: it stops with an error
+- Footnote files without a title, starting directly with `[1]`, no longer produce an invalid page
+- UTF-8 files with a byte order mark (BOM) no longer lose footnote 1 when it is on the first line, also in `convertir_notes.py`
+
 # Alpha - V 1.2.9-claude (2026-12-27)
 
 ## 🚀 New Features

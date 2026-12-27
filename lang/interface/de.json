@@ -50,7 +50,9 @@
     "error_not_writable": "Diese Datei kann nicht geschrieben werden:\n%s\nBitte wählen Sie einen anderen Ordner oder einen anderen Namen.",
     "error_save": "Das EPUB konnte nicht gespeichert werden:\n%s\nBitte wählen Sie einen anderen Speicherort.",
     "names_duplicate": "Mehrere Dateien entsprechen demselben Namen:\n%s\nBenennen Sie sie um oder entfernen Sie sie aus dem Arbeitsverzeichnis und prüfen Sie dann erneut.",
-    "names_unknown": "Diese Textdateien werden nicht erkannt:\n%s\nSie müssen einen vorgesehenen Namen tragen, zum Beispiel kapitel1.txt (siehe README.md), und direkt im Arbeitsverzeichnis liegen."
+    "names_unknown": "Diese Textdateien werden nicht erkannt:\n%s\nSie müssen einen vorgesehenen Namen tragen, zum Beispiel kapitel1.txt (siehe README.md), und direkt im Arbeitsverzeichnis liegen.",
+    "encoding_unknown": "Diese Textdateien sind nicht lesbar, ihre Zeichenkodierung wird nicht erkannt:\n%s\nSpeichern Sie sie mit einem Texteditor als UTF-8 und prüfen Sie dann erneut.",
+    "error_zenity": "Zenity konnte ein Fenster nicht anzeigen. Siehe das letzte Protokoll in logs/errors."
   },
   "entry": {
     "title": "Titel",

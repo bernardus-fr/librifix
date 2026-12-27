@@ -35,7 +35,7 @@ lang_list=$(paste -sd "|" "$EPUB_LANGS_FILE")
 #   1) RÉCUPÉRATION DES DONNÉES OBLIGATOIRES titre - auteur - langue
 # a - Fenêtre pour les données obligatoires
 while true; do
-  output=$(zenity --forms \
+  output=$(zenity_choix --forms \
     --title="$LANG_TITLE_METADATA" \
     --text="$LANG_TEXT_DATA_BASE" \
     --add-entry="$LANG_ENTRY_TITLE" \
@@ -46,7 +46,9 @@ while true; do
     --cancel-label="$LANG_LABEL_CANCEL" \
     --separator="|" )
 
-  if [ $? -ne 0 ]; then
+  ZENITY_STATUS=$?
+  [ $ZENITY_STATUS -eq 2 ] && arret_erreur_zenity
+  if [ $ZENITY_STATUS -ne 0 ]; then
     # Entrée log
     "$LOG" add DEBUG "└-Annulation par l'utilisateur lors de la saisie des données obligatoires."
     "$EXIT_SCRIPT" "annulation"
@@ -100,7 +102,7 @@ jq -n \
 
 #   2) RÉCUPÉRATION DES DONNÉES FACULTATIVES
 # a - Fenêtre pour les données facultatives
-output=$(zenity --forms \
+output=$(zenity_choix --forms \
   --title="$LANG_TITLE_METADATA" \
   --text="$LANG_TEXT_DATA_OPT" \
   --add-entry="$LANG_ENTRY_IDENTIFIER" \
@@ -114,7 +116,9 @@ output=$(zenity --forms \
   --ok-label="$LANG_LABEL_NEXT" \
   --cancel-label="$LANG_LABEL_CANCEL")
 
-if [ $? -ne 0 ]; then
+ZENITY_STATUS=$?
+[ $ZENITY_STATUS -eq 2 ] && arret_erreur_zenity
+if [ $ZENITY_STATUS -ne 0 ]; then
   # Entrée log
   "$LOG" add DEBUG "│ Annulation par l'utilisateur lors de la saisie des données facultatives."
   "$EXIT_SCRIPT" "annulation"
@@ -155,9 +159,11 @@ fi
 #   2) RÉCUPÉRATION DU DOSSIER DE TRAVAIL
 # a - Fenêtre pour sélectionner le dossier de travail
 while true; do
-  workdir=$(zenity --file-selection --directory --title="$LANG_TITLE_BROWSE" --filename="$HOME/")
+  workdir=$(zenity_choix --file-selection --directory --title="$LANG_TITLE_BROWSE" --filename="$HOME/")
 
-  if [ $? -ne 0 ]; then
+  ZENITY_STATUS=$?
+  [ $ZENITY_STATUS -eq 2 ] && arret_erreur_zenity
+  if [ $ZENITY_STATUS -ne 0 ]; then
     # Entrée log
     "$LOG" add DEBUG "│ Annulation par l'utilisateur lors de la sélection du dossier de travail."
     "$EXIT_SCRIPT" "annulation"

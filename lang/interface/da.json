@@ -50,7 +50,9 @@
     "error_not_writable": "Der kan ikke skrives til denne fil:\n%s\nVælg en anden mappe eller et andet navn.",
     "error_save": "EPUB-filen kunne ikke gemmes:\n%s\nVælg en anden placering.",
     "names_duplicate": "Flere filer svarer til det samme navn:\n%s\nOmdøb dem, eller fjern dem fra arbejdsmappen, og kontrollér igen.",
-    "names_unknown": "Disse tekstfiler genkendes ikke:\n%s\nDe skal have et understøttet navn, for eksempel kapitel1.txt (se README.md), og ligge direkte i arbejdsmappen."
+    "names_unknown": "Disse tekstfiler genkendes ikke:\n%s\nDe skal have et understøttet navn, for eksempel kapitel1.txt (se README.md), og ligge direkte i arbejdsmappen.",
+    "encoding_unknown": "Disse tekstfiler kan ikke læses, deres tegnkodning genkendes ikke:\n%s\nGem dem som UTF-8 med et tekstredigeringsprogram, og kontrollér igen.",
+    "error_zenity": "Zenity kunne ikke vise et vindue. Se den seneste log i logs/errors."
   },
   "entry": {
     "title": "Titel",

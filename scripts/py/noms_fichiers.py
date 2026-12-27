@@ -17,7 +17,8 @@
 #  Reconnaissance des noms de fichiers de l'utilisateur dans toutes les langues prévues par
 # lang/files_name.json, et renommage vers les noms internes: chapter 01.txt -> chapitre1.txt.
 # Utilisation: noms_fichiers.py verifier <dossier>   Affiche les problèmes en JSON, sans rien modifier
-#              noms_fichiers.py renommer             Renomme les fichiers de temp/workdir
+#              noms_fichiers.py renommer             Convertit les textes de temp/workdir en UTF-8
+#                                                    et renomme les fichiers
 #  Tous les noms sont acceptés quelle que soit la langue du livre. Un nom doit correspondre
 # exactement à la liste, avec un seul numéro pour les chapitres et compléments: rien n'est deviné.
 
@@ -28,12 +29,13 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
-from LibFix import utils
+from LibFix import encodage, utils
 from LibFix.ordre import NUMEROTES
 
 NOMS_JSON = "lang/files_name.json"
 WORKDIR = "temp/workdir"
 COUVERTURES_JSON = "temp/couvertures.json"
+METADATA_JSON = "temp/metadata.json"
 
 IMAGES = (".jpg", ".jpeg", ".png", ".gif")
 COUVERTURES = ("cover", "4cover")
@@ -123,12 +125,33 @@ def analyser(dossier):
             renommages[fichiers[0][0]] = fichiers[0][1]
     return renommages, doublons, inconnus
 
+def est_texte(fichier):
+    return Path(fichier).suffix.lower() == ".txt"
+
 # Afficher les problèmes en JSON pour verif_noms.sh (pas de log ici: il s'affiche aussi sur stdout)
 def verifier(dossier):
-    _, doublons, inconnus = analyser(dossier)
-    print(json.dumps({"doublons": doublons, "inconnus": inconnus}, ensure_ascii=False))
+    renommages, doublons, inconnus = analyser(dossier)
+    langue = utils.check_json_value(METADATA_JSON, "language")
+    illisibles = [fichier for fichier in renommages if est_texte(fichier)
+                  and encodage.decoder((Path(dossier) / fichier).read_bytes(), langue) is None]
+    print(json.dumps({"doublons": doublons, "inconnus": inconnus, "illisibles": illisibles},
+                     ensure_ascii=False))
 
-# Renommer les fichiers de la copie de travail
+# Convertir les textes de la copie de travail en UTF-8 sans BOM
+def convertir_textes(dossier, fichiers):
+    langue = utils.check_json_value(METADATA_JSON, "language")
+    for fichier in filter(est_texte, fichiers):
+        octets = (dossier / fichier).read_bytes()
+        resultat = encodage.decoder(octets, langue)
+        if resultat is None:
+            utils.log_message("ERROR", f"│ Encodage non reconnu : {fichier}")
+            sys.exit(1)
+        texte, origine = resultat
+        if texte.encode("utf-8") != octets:
+            (dossier / fichier).write_bytes(texte.encode("utf-8"))
+            utils.log_message("INFO", f"│ Texte converti en UTF-8 : {fichier} ({origine})")
+
+# Convertir et renommer les fichiers de la copie de travail
 def renommer():
     dossier = Path(WORKDIR)
     renommages, doublons, inconnus = analyser(dossier)
@@ -145,6 +168,9 @@ def renommer():
     for fichier in dossier.rglob(".*"):
         if fichier.is_file():
             fichier.unlink()
+
+    # Avant le renommage, pour que le log cite les noms d'origine
+    convertir_textes(dossier, renommages)
 
     # En deux étapes: Chapitre1.txt et chapitre1.txt sont le même fichier sur certains systèmes
     a_renommer = {ancien: nouveau for ancien, nouveau in renommages.items() if ancien != nouveau}

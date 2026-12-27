@@ -50,7 +50,9 @@
     "error_not_writable": "Impossible d'écrire ce fichier :\n%s\nVeuillez choisir un autre dossier ou un autre nom.",
     "error_save": "L'epub n'a pas pu être enregistré :\n%s\nVeuillez choisir un autre emplacement.",
     "names_duplicate": "Plusieurs fichiers correspondent au même nom :\n%s\nRenommez-les ou retirez-les du dossier de travail, puis vérifiez à nouveau.",
-    "names_unknown": "Ces fichiers texte ne sont pas reconnus :\n%s\nIls doivent porter un nom prévu, par exemple chapitre1.txt (voir README.md), et se trouver directement dans le dossier de travail."
+    "names_unknown": "Ces fichiers texte ne sont pas reconnus :\n%s\nIls doivent porter un nom prévu, par exemple chapitre1.txt (voir README.md), et se trouver directement dans le dossier de travail.",
+    "encoding_unknown": "Ces fichiers texte sont illisibles, leur encodage n'est pas reconnu :\n%s\nEnregistrez-les en UTF-8 avec un éditeur de texte, puis vérifiez à nouveau.",
+    "error_zenity": "Zenity n'a pas pu afficher une fenêtre. Voir le dernier log dans logs/errors."
   },
   "entry": {
     "title": "Titre",

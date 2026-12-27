@@ -50,7 +50,9 @@
     "error_not_writable": "Ez a fájl nem írható:\n%s\nVálasszon másik mappát vagy másik nevet.",
     "error_save": "Az EPUB mentése nem sikerült:\n%s\nVálasszon másik helyet.",
     "names_duplicate": "Több fájl is ugyanannak a névnek felel meg:\n%s\nNevezze át vagy távolítsa el őket a munkamappából, majd ellenőrizze újra.",
-    "names_unknown": "Ezek a szövegfájlok nem ismerhetők fel:\n%s\nTámogatott nevet kell viselniük, például fejezet1.txt (lásd README.md), és közvetlenül a munkamappában kell lenniük."
+    "names_unknown": "Ezek a szövegfájlok nem ismerhetők fel:\n%s\nTámogatott nevet kell viselniük, például fejezet1.txt (lásd README.md), és közvetlenül a munkamappában kell lenniük.",
+    "encoding_unknown": "Ezek a szövegfájlok nem olvashatók, a kódolásuk nem ismerhető fel:\n%s\nMentse őket UTF-8 kódolással egy szövegszerkesztőben, majd ellenőrizze újra.",
+    "error_zenity": "A Zenity nem tudott megjeleníteni egy ablakot. Lásd a legutóbbi naplót itt: logs/errors."
   },
   "entry": {
     "title": "Cím",

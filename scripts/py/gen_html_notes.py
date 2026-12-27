@@ -53,17 +53,16 @@ def ajouter_balises_html_notes(texte, nom_du_livre):
 </body>
 </html>"""
 
-    # Lire la première ligne
+    # La première ligne est le titre, sauf si le fichier commence directement par une note
+    # (balise <aside> ajoutée par notes.py)
     lignes = texte.strip().splitlines()
-    if lignes:
-        titre = lignes[0]
-        contenu_html = f"\n      <h1>{titre}</h1>\n"
+    contenu_html = "\n"
+    if lignes and not lignes[0].startswith('<aside epub:type="footnote"'):
+        contenu_html += f"      <h1>{lignes.pop(0)}</h1>\n"
 
-        # Ajouter le reste du texte dans des paragraphes <p>
-        for ligne in lignes[1:]:
-            contenu_html += f"{ligne.strip()}\n"
-    else:
-        contenu_html = ""
+    # Ajouter le reste du texte
+    for ligne in lignes:
+        contenu_html += f"{ligne.strip()}\n"
         
     # Nettoyer le texte
     contenu_html = re.sub(r"<aside", "     <aside", contenu_html)

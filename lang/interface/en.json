@@ -50,7 +50,9 @@
     "error_not_writable": "This file cannot be written:\n%s\nPlease choose another folder or another name.",
     "error_save": "The EPUB could not be saved:\n%s\nPlease choose another location.",
     "names_duplicate": "Several files match the same name:\n%s\nRename them or remove them from the working folder, then check again.",
-    "names_unknown": "These text files are not recognized:\n%s\nThey must have a supported name, for example chapter1.txt (see README.md), and be placed directly in the working folder."
+    "names_unknown": "These text files are not recognized:\n%s\nThey must have a supported name, for example chapter1.txt (see README.md), and be placed directly in the working folder.",
+    "encoding_unknown": "These text files cannot be read, their encoding is not recognized:\n%s\nSave them as UTF-8 with a text editor, then check again.",
+    "error_zenity": "Zenity could not display a window. See the latest log in logs/errors."
   },
   "entry": {
     "title": "Title",

@@ -75,7 +75,7 @@ memoriser_dossier() {
 }
 
 choisir_sortie() {
-    local proposition choix fichier dossier nom options=()
+    local proposition choix statut fichier dossier nom options=()
 
     # Projet repris: réutiliser l'emplacement déjà choisi
     EPUB_OUTPUT="$(jq -r '.output // empty' "$METADATA_FILE")"
@@ -97,14 +97,18 @@ choisir_sortie() {
     [[ "$(zenity --version 2>/dev/null)" == 3.* ]] && options=(--confirm-overwrite)
 
     while true; do
-        if ! choix="$(zenity --file-selection --save "${options[@]}" \
-            --title="$LANG_TITLE_SAVE" --filename="$proposition")" || [[ -z "$choix" ]]; then
+        choix="$(zenity_choix --file-selection --save "${options[@]}" \
+            --title="$LANG_TITLE_SAVE" --filename="$proposition")"
+        statut=$?
+        [[ $statut -eq 2 ]] && arret_erreur_zenity
+        if [[ $statut -ne 0 || -z "$choix" ]]; then
             "$LOG" add DEBUG "│ Aucun emplacement choisi pour l'epub."
-            if zenity --question --no-markup --title="$LANG_TITLE_QUESTION" \
+            zenity_choix --question --no-markup --title="$LANG_TITLE_QUESTION" \
                 --text="$LANG_TEXT_SAVE_CANCEL" \
-                --ok-label="$LANG_LABEL_RETRY" --cancel-label="$LANG_LABEL_QUIT"; then
-                continue
-            fi
+                --ok-label="$LANG_LABEL_RETRY" --cancel-label="$LANG_LABEL_QUIT"
+            statut=$?
+            [[ $statut -eq 2 ]] && arret_erreur_zenity
+            [[ $statut -eq 0 ]] && continue
             "$LOG" add DEBUG "└-Annulation par l'utilisateur lors du choix de l'emplacement de l'epub."
             "$EXIT_SCRIPT" "annulation"
             exit 0
@@ -125,9 +129,12 @@ choisir_sortie() {
 
         # La fenêtre n'a vérifié que le nom saisi: demander si le nom corrigé existe déjà
         if [[ "$fichier" != "$choix" && -e "$fichier" ]]; then
-            zenity --question --no-markup --title="$LANG_TITLE_QUESTION" \
+            zenity_choix --question --no-markup --title="$LANG_TITLE_QUESTION" \
                 --text="$(printf "$LANG_TEXT_OVERWRITE" "$fichier")" \
-                --ok-label="$LANG_LABEL_YES" --cancel-label="$LANG_LABEL_NO" || continue
+                --ok-label="$LANG_LABEL_YES" --cancel-label="$LANG_LABEL_NO"
+            statut=$?
+            [[ $statut -eq 2 ]] && arret_erreur_zenity
+            [[ $statut -ne 0 ]] && continue
         fi
         break
     done

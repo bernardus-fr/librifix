@@ -32,6 +32,14 @@ source scripts/bash/utils_variables.sh
 source scripts/bash/utils_fonctions.sh
 
 # Définition des Fonctions:
+# Un texte non traité manquerait dans le livre: arrêter plutôt que d'annoncer un succès
+traiter_texte() {
+    if ! ./scripts/bash/traitement_xhtml.sh "$@"; then
+        "$LOG" add ERROR "│ Échec du traitement de : $*. Arrêt."
+        exit 1
+    fi
+}
+
 # Mise à jour de user_files.json
 update_json() {
     local file="$1"
@@ -55,13 +63,11 @@ fi
 # Boucle principale pour traiter les fichiers
 while true; do
     # Récupérer le premier fichier non traité via un script Python
-    next_file=$(distr_python "$MAN_JSON" get-first)
-
-    if [[ "$next_file" == "none" ]]; then
+    if ! next_file=$(distr_python "$MAN_JSON" get-first); then
+        "$LOG" add ERROR "│ Impossible de lire la liste des fichiers : $next_file"
+        exit 1
+    elif [[ "$next_file" == "none" ]]; then
         "$LOG" add DEBUG "│ Aucun fichier à traiter dans user_files.json."
-        break
-    elif [[ "$next_file" == *ERROR* ]]; then
-        "$LOG" add ERROR "│ Une erreur s'est produite : ${next_file#ERROR:}"
         break
     fi
 
@@ -82,17 +88,16 @@ while true; do
         # Traitement des fichiers texte
         txt)
             "$LOG" add DEBUG "│ Fichier Texte détecté. Vérification des fichiers associés."
-            linked_notes=$(distr_python "$MAN_JSON" find-note "$next_file")
-
-            if [[ "$linked_notes" == "none" ]]; then
+            if ! linked_notes=$(distr_python "$MAN_JSON" find-note "$next_file"); then
+                "$LOG" add ERROR "│ Une erreur s'est produite lors de la recherche des notes : $linked_notes"
+                exit 1
+            elif [[ "$linked_notes" == "none" ]]; then
                 "$LOG" add DEBUG "│ Aucun fichier de notes associé trouvé."
-                ./scripts/bash/traitement_xhtml.sh "$next_file"
+                traiter_texte "$next_file"
                 update_json "$next_file"
-            elif [[ "$linked_notes" == *ERROR* ]]; then
-                "$LOG" add ERROR "│ Une erreur s'est produite lors de la recherche des notes : ${linked_notes#ERROR:}"
             else
                 "$LOG" add DEBUG "│ Fichiers de notes associés trouvés : $linked_notes"
-                ./scripts/bash/traitement_xhtml.sh "$next_file" "$linked_notes"
+                traiter_texte "$next_file" "$linked_notes"
                 update_json "$next_file"
                 update_json "$linked_notes"
             fi

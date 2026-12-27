@@ -18,12 +18,13 @@
 
 #       FONCTION DU SCRIPT:
 #  Vérifie les noms des fichiers du dossier de travail avant le traitement, sans rien modifier,
-# et affiche une fenêtre si deux fichiers donnent le même nom ou si un .txt n'est pas reconnu.
+# et affiche une fenêtre si deux fichiers donnent le même nom, si un .txt n'est pas reconnu ou
+# si son encodage est illisible.
 #  À appeler avec source.
 
 
 verifier_noms() {
-    local dossier rapport doublons inconnus message reponse options
+    local dossier rapport doublons inconnus illisibles message reponse statut options
 
     # Dossier absent (projet repris incomplet): work_dir.sh arrêtera le programme
     dossier="$(jq -r '.workdir // empty' "$METADATA_FILE" 2>/dev/null)"
@@ -43,7 +44,10 @@ verifier_noms() {
         inconnus="$(jq -r '.inconnus
             | .[:15] + (if length > 15 then ["… (+\(length - 15))"] else [] end) | .[]' <<< "$rapport")"
 
-        if [[ -z "$doublons" && -z "$inconnus" ]]; then
+        illisibles="$(jq -r '.illisibles
+            | .[:15] + (if length > 15 then ["… (+\(length - 15))"] else [] end) | .[]' <<< "$rapport")"
+
+        if [[ -z "$doublons$inconnus$illisibles" ]]; then
             "$LOG" add DEBUG "│ Noms de fichiers : [OK]"
             return
         fi
@@ -58,12 +62,21 @@ verifier_noms() {
             "$LOG" add WARNING "│ Fichiers texte non reconnus : ${inconnus//$'\n'/ ; }"
             message+="${message:+$'\n\n'}$(printf "$LANG_TEXT_NAMES_UNKNOWN" "$inconnus")"
         fi
-        # Un doublon doit être corrigé: impossible de savoir quel fichier garder
-        [[ -z "$doublons" ]] && options=(--extra-label="$LANG_LABEL_CONTINUE_WITHOUT")
+        if [[ -n "$illisibles" ]]; then
+            "$LOG" add ERROR "│ Encodage non reconnu : ${illisibles//$'\n'/ ; }"
+            message+="${message:+$'\n\n'}$(printf "$LANG_TEXT_ENCODING_UNKNOWN" "$illisibles")"
+        fi
+        # Un doublon doit être corrigé: impossible de savoir quel fichier garder. Un texte illisible
+        # aussi: le chapitre manquerait dans le livre
+        [[ -z "$doublons$illisibles" ]] && options=(--extra-button="$LANG_LABEL_CONTINUE_WITHOUT")
 
         # Le bouton supplémentaire affiche son texte sur la sortie standard
-        if reponse="$(zenity --question --no-markup --title="$LANG_TITLE_WARNING" --text="$message" \
-            --ok-label="$LANG_LABEL_RECHECK" --cancel-label="$LANG_LABEL_QUIT" "${options[@]}")"; then
+        reponse="$(zenity_choix --question --no-markup --title="$LANG_TITLE_WARNING" --text="$message" \
+            --ok-label="$LANG_LABEL_RECHECK" --cancel-label="$LANG_LABEL_QUIT" "${options[@]}")"
+        statut=$?
+        if [[ $statut -eq 2 ]]; then
+            arret_erreur_zenity
+        elif [[ $statut -eq 0 ]]; then
             continue
         elif [[ -n "$reponse" && "$reponse" == "$LANG_LABEL_CONTINUE_WITHOUT" ]]; then
             "$LOG" add WARNING "│ L'utilisateur continue sans les fichiers non reconnus."

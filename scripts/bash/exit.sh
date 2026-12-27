@@ -19,6 +19,8 @@
 #       FONCTION DU SCRIPT:
 #  Sortie correcte du programme en terminant les logs et nettoyant les fichiers temporaires
 # tant en cas d'erreur que d'annulation.
+# Utilisation: ./exit.sh {error|annulation|success} [garder]
+#   garder: ne supprime pas temp/, pour pouvoir reprendre le projet
 
 
 # Définition des Variables d'environnement:
@@ -58,7 +60,9 @@ update_last_exit_status() {
 "$LOG" add DEBUG "Annulation du programme"
 
 # Nettoyage des fichiers temporaires
-if [ -d "$TEMP_DIR" ]; then
+if [[ "$2" == "garder" ]]; then
+	"$LOG" add DEBUG "Projet conservé dans $TEMP_DIR"
+elif [ -d "$TEMP_DIR" ]; then
 	rm -r "$TEMP_DIR"
 	# Entrée dans les logs
 	"$LOG" add DEBUG "Suppression des fichiers temporaires: [OK]"
