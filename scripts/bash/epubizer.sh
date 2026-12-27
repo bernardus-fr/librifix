@@ -18,12 +18,14 @@
 
 #       FONCTION DU SCRIPT:
 #  Création de l'archive epub et vérification de conformité
-# Codes de sortie: 0 = succès, 1 = epub non créé, 2 = epub créé mais non conforme
+# Codes de sortie: 0 = succès, 1 = epub non créé, 2 = epub créé mais non conforme,
+# 3 = epub créé mais impossible à enregistrer à l'emplacement choisi
 
 
 # Définir les variables de répertoires et de fichiers
 EPUB_DIR="temp/epub_temp"
-EPUB_FILE="temp/livre.epub"
+EPUB_TEMP_FILE="temp/livre.epub"
+EPUB_FILE="$(jq -r '.output // empty' temp/metadata.json)"
 META_INF_DIR="$EPUB_DIR/META-INF"
 OEBPS_DIR="$EPUB_DIR/OEBPS"
 LOG="./scripts/bash/log_manager.sh"
@@ -47,14 +49,26 @@ fi
 "$LOG" add DEBUG "│ Création de l'archive EPUB..."
 
 # Créer un fichier zip et ajouter tous les fichiers et dossiers nécessaires
-cd "$EPUB_DIR"
+rm -f "$EPUB_TEMP_FILE"
+cd "$EPUB_DIR" || exit 1
 zip -Xr ../livre.epub mimetype * -x "*.DS_Store"
 cd - || exit 1
 
-cp "$EPUB_FILE" "livre.epub"
-EPUB_FILE="livre.epub"
+if [ ! -f "$EPUB_TEMP_FILE" ]; then
+    "$LOG" add ERROR "│ L'archive EPUB n'a pas pu être créée."
+    exit 1
+fi
 
-"$LOG" add DEBUG "│ L'EPUB a été créé avec succès sous le nom $EPUB_FILE."
+# Enregistrer l'epub à l'emplacement choisi. Copie sous un nom provisoire, puis renommage:
+# si la copie échoue, un ancien fichier du même nom reste intact.
+PARTIAL_FILE="$(dirname -- "$EPUB_FILE")/.librifix-$$.tmp"
+if [ -z "$EPUB_FILE" ] || ! cp "$EPUB_TEMP_FILE" "$PARTIAL_FILE" || ! mv -fT "$PARTIAL_FILE" "$EPUB_FILE"; then
+    rm -f "$PARTIAL_FILE"
+    "$LOG" add ERROR "│ Impossible d'enregistrer l'EPUB : $EPUB_FILE"
+    exit 3
+fi
+
+"$LOG" add DEBUG "│ L'EPUB a été créé avec succès : $EPUB_FILE"
 
 # Vérification de la conformité avec les normes epub.
 if [[ ! -f "$CHECK" ]]; then

@@ -5,7 +5,8 @@
     "info": "INFO",
     "question": "Kérdés",
     "metadata": "Metaadatok",
-    "browse": "Válassza ki a munkamappát"
+    "browse": "Válassza ki a munkamappát",
+    "save": "Az EPUB mentése"
   },
   "message": {
     "file_not_found": "A fájl nem található.",
@@ -24,7 +25,11 @@
     "open": "Megnyitás",
     "close": "Bezárás",
     "yes": "Igen",
-    "no": "Nem"
+    "no": "Nem",
+    "retry": "Újra",
+    "quit": "Kilépés",
+    "recheck": "Újraellenőrzés",
+    "continue_without": "Folytatás ezek nélkül"
   },
   "text": {
     "data_base": "Alapadatok - Minden mező kötelező",
@@ -37,9 +42,15 @@
     "error_workdir": "Hiba a munkamappa feldolgozásakor.",
     "error_insert_files": "Hiba a fájlok epub szerkezetbe történő beszúrásakor.",
     "error_epubizer": "Hiba az epub fájl összeállításakor.",
-    "error_epubcheck": "A livre.epub fájl elkészült, de az EPUBCheck hibákat talált benne. Lásd a legutóbbi naplót a logs/errors mappában.",
+    "error_epubcheck": "A %s fájl elkészült, de az EPUBCheck hibákat talált benne. Lásd a legutóbbi naplót a logs/errors mappában.",
     "error_depend_distro": "Nem sikerült ellenőrizni a függőségeket a rendszeren! Kérjük, ellenőrizze manuálisan. A program hibákba ütközhet.",
-    "error_depend_missing": "Hiányzó függőségek, kérjük, telepítse őket (lásd README.md):"
+    "error_depend_missing": "Hiányzó függőségek, kérjük, telepítse őket (lásd README.md):",
+    "overwrite": "Ez a fájl már létezik:\n%s\nLecseréli?",
+    "save_cancel": "Nem választott helyet az EPUB számára. Újrapróbálja, vagy kilép?\nHa kilép, a megadott adatok elvesznek.",
+    "error_not_writable": "Ez a fájl nem írható:\n%s\nVálasszon másik mappát vagy másik nevet.",
+    "error_save": "Az EPUB mentése nem sikerült:\n%s\nVálasszon másik helyet.",
+    "names_duplicate": "Több fájl is ugyanannak a névnek felel meg:\n%s\nNevezze át vagy távolítsa el őket a munkamappából, majd ellenőrizze újra.",
+    "names_unknown": "Ezek a szövegfájlok nem ismerhetők fel:\n%s\nTámogatott nevet kell viselniük, például fejezet1.txt (lásd README.md), és közvetlenül a munkamappában kell lenniük."
   },
   "entry": {
     "title": "Cím",

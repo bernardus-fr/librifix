@@ -5,7 +5,8 @@
     "info": "INFO",
     "question": "Question",
     "metadata": "Metadata",
-    "browse": "Select the working directory"
+    "browse": "Select the working directory",
+    "save": "Save the EPUB"
   },
   "message": {
     "file_not_found": "File not found.",
@@ -24,7 +25,11 @@
     "open": "Open",
     "close": "Close",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "retry": "Try again",
+    "quit": "Quit",
+    "recheck": "Check again",
+    "continue_without": "Continue without these files"
   },
   "text": {
     "data_base": "Basic data - All fields are mandatory",
@@ -37,9 +42,15 @@
     "error_workdir": "Error processing working directory.",
     "error_insert_files": "Error processing files when inserting them into the epub structure.",
     "error_epubizer": "Error compiling the epub archive.",
-    "error_epubcheck": "The file livre.epub was created, but EPUBCheck found errors in it. See the latest log in logs/errors.",
+    "error_epubcheck": "The file %s was created, but EPUBCheck found errors in it. See the latest log in logs/errors.",
     "error_depend_distro": "Unable to check dependencies on your system! Please check them manually. The program may encounter some errors.",
-    "error_depend_missing": "Missing dependencies, please install them (see README.md):"
+    "error_depend_missing": "Missing dependencies, please install them (see README.md):",
+    "overwrite": "This file already exists:\n%s\nDo you want to replace it?",
+    "save_cancel": "No location was chosen for the EPUB. Do you want to try again or quit?\nIf you quit, the data you entered will be lost.",
+    "error_not_writable": "This file cannot be written:\n%s\nPlease choose another folder or another name.",
+    "error_save": "The EPUB could not be saved:\n%s\nPlease choose another location.",
+    "names_duplicate": "Several files match the same name:\n%s\nRename them or remove them from the working folder, then check again.",
+    "names_unknown": "These text files are not recognized:\n%s\nThey must have a supported name, for example chapter1.txt (see README.md), and be placed directly in the working folder."
   },
   "entry": {
     "title": "Title",

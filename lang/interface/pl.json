@@ -5,7 +5,8 @@
     "info": "INFO",
     "question": "Pytanie",
     "metadata": "Metadane",
-    "browse": "Wybierz folder roboczy"
+    "browse": "Wybierz folder roboczy",
+    "save": "Zapisz plik EPUB"
   },
   "message": {
     "file_not_found": "Nie znaleziono pliku.",
@@ -24,7 +25,11 @@
     "open": "Otwórz",
     "close": "Zamknij",
     "yes": "Tak",
-    "no": "Nie"
+    "no": "Nie",
+    "retry": "Spróbuj ponownie",
+    "quit": "Zakończ",
+    "recheck": "Sprawdź ponownie",
+    "continue_without": "Kontynuuj bez tych plików"
   },
   "text": {
     "data_base": "Podstawowe dane - Wszystkie pola są obowiązkowe",
@@ -37,9 +42,15 @@
     "error_workdir": "Błąd podczas przetwarzania folderu roboczego.",
     "error_insert_files": "Błąd podczas przetwarzania plików przy ich wstawianiu do struktury epub.",
     "error_epubizer": "Błąd kompilacji archiwum epub.",
-    "error_epubcheck": "Plik livre.epub został utworzony, ale EPUBCheck znalazł w nim błędy. Zobacz najnowszy dziennik w logs/errors.",
+    "error_epubcheck": "Plik %s został utworzony, ale EPUBCheck znalazł w nim błędy. Zobacz najnowszy dziennik w logs/errors.",
     "error_depend_distro": "Nie można sprawdzić zależności w Twoim systemie! Sprawdź je ręcznie. Program może napotkać pewne błędy.",
-    "error_depend_missing": "Brakujące zależności, proszę je zainstalować (zobacz README.md):"
+    "error_depend_missing": "Brakujące zależności, proszę je zainstalować (zobacz README.md):",
+    "overwrite": "Ten plik już istnieje:\n%s\nCzy chcesz go zastąpić?",
+    "save_cancel": "Nie wybrano miejsca zapisu pliku EPUB. Czy chcesz spróbować ponownie, czy zakończyć?\nJeśli zakończysz, wprowadzone dane zostaną utracone.",
+    "error_not_writable": "Nie można zapisać tego pliku:\n%s\nWybierz inny folder lub inną nazwę.",
+    "error_save": "Nie udało się zapisać pliku EPUB:\n%s\nWybierz inne miejsce.",
+    "names_duplicate": "Kilka plików odpowiada tej samej nazwie:\n%s\nZmień ich nazwy lub usuń je z folderu roboczego, a następnie sprawdź ponownie.",
+    "names_unknown": "Te pliki tekstowe nie zostały rozpoznane:\n%s\nMuszą mieć obsługiwaną nazwę, na przykład rozdzial1.txt (zobacz README.md), i znajdować się bezpośrednio w folderze roboczym."
   },
   "entry": {
     "title": "Tytuł",

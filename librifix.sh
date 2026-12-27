@@ -154,6 +154,16 @@ if (( !TEMP_STATUS )); then
     "$LOG" add DEBUG "├---- Sortie de metadata_manager.sh ----"
 fi
 
+# Vérification des noms de fichiers du dossier de travail
+"$LOG" add DEBUG "├---- Exécution de verif_noms.sh ----"
+source "$VERIF_NOMS"
+"$LOG" add DEBUG "├---- Sortie de verif_noms.sh ----"
+
+# Choix du dossier et du nom de l'epub: dernière question avant le traitement
+"$LOG" add DEBUG "├---- Exécution de choix_sortie.sh ----"
+source "$CHOIX_SORTIE" ""
+"$LOG" add DEBUG "├---- Sortie de choix_sortie.sh ----"
+
 # Vérification de l'identifient du livre:
 "$LOG" add DEBUG "│ VÉRIFICATION IDENTIFIENT DU LIVRE"
 "$LOG" add DEBUG "├---- Exécution uuid_gen.py ----"
@@ -219,12 +229,18 @@ fi
 
 #   F) Compilation de l'EPUB et vérification de conformité
 "$LOG" add DEBUG "├---- Exécution epubizer.sh ----"
-"$EPUBIZER"
-EPUBIZER_STATUS=$?
+while true; do
+    "$EPUBIZER"
+    EPUBIZER_STATUS=$?
+    [ $EPUBIZER_STATUS -eq 3 ] || break
+    # Enregistrement impossible (clé USB retirée, disque plein...): choisir un autre emplacement
+    afficher_message error "$(printf "$LANG_TEXT_ERROR_SAVE" "$EPUB_OUTPUT")"
+    source "$CHOIX_SORTIE" force
+done
 if [ $EPUBIZER_STATUS -eq 2 ]; then
     # L'EPUB existe mais n'est pas conforme: il est conservé, sans annoncer un succès
     "$LOG" add ERROR "EPUB créé mais non conforme selon EPUBCHECK"
-    afficher_message error "$LANG_TEXT_ERROR_EPUBCHECK"
+    afficher_message error "$(printf "$LANG_TEXT_ERROR_EPUBCHECK" "$EPUB_OUTPUT")"
     "$EXIT_SCRIPT" "error"
     exit 1
 elif [ $EPUBIZER_STATUS -ne 0 ]; then

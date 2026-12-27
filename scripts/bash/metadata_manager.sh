@@ -155,7 +155,7 @@ fi
 #   2) RÉCUPÉRATION DU DOSSIER DE TRAVAIL
 # a - Fenêtre pour sélectionner le dossier de travail
 while true; do
-  workdir=$(zenity --file-selection --directory --title="$LANG_TITLE_BROWSE" --filename="~/")
+  workdir=$(zenity --file-selection --directory --title="$LANG_TITLE_BROWSE" --filename="$HOME/")
 
   if [ $? -ne 0 ]; then
     # Entrée log

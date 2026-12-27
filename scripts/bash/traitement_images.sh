@@ -73,7 +73,12 @@ set_final_name() {
         done
     fi
 
-    jq --arg src "$source_name" --arg name "$final_name" '. + {($src): $name}' \
+    # Une couverture renommée reste accessible sous son nom d'origine (ex: couverture.jpg)
+    local original_name=""
+    [[ -f "$COUVERTURES_JSON" ]] && original_name="$(jq -r --arg src "$source_name" '.[$src] // empty' "$COUVERTURES_JSON")"
+
+    jq --arg src "$source_name" --arg original "${original_name:-$source_name}" --arg name "$final_name" \
+        '. + {($src): $name, ($original): $name}' \
         "$IMAGES_MAP" > "$IMAGES_MAP.tmp" && mv "$IMAGES_MAP.tmp" "$IMAGES_MAP"
     image_file="$final_name"  # Modifier la variable globale
 }

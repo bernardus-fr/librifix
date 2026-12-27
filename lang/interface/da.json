@@ -5,7 +5,8 @@
     "info": "INFO",
     "question": "Spørgsmål",
     "metadata": "Metadata",
-    "browse": "Vælg arbejdsmappe"
+    "browse": "Vælg arbejdsmappe",
+    "save": "Gem EPUB-filen"
   },
   "message": {
     "file_not_found": "Fil ikke fundet.",
@@ -24,7 +25,11 @@
     "open": "Åbn",
     "close": "Luk",
     "yes": "Ja",
-    "no": "Nej"
+    "no": "Nej",
+    "retry": "Prøv igen",
+    "quit": "Afslut",
+    "recheck": "Kontrollér igen",
+    "continue_without": "Fortsæt uden disse filer"
   },
   "text": {
     "data_base": "Basisdata - Alle felter er påkrævet",
@@ -37,9 +42,15 @@
     "error_workdir": "Fejl under behandling af arbejdsmappe.",
     "error_insert_files": "Fejl ved behandling af filer under indsættelse i epub-struktur.",
     "error_epubizer": "Fejl under oprettelse af epub-arkivet.",
-    "error_epubcheck": "Filen livre.epub blev oprettet, men EPUBCheck fandt fejl i den. Se den seneste log i logs/errors.",
+    "error_epubcheck": "Filen %s blev oprettet, men EPUBCheck fandt fejl i den. Se den seneste log i logs/errors.",
     "error_depend_distro": "Kunne ikke kontrollere afhængigheder på dit system! Tjek dem manuelt. Programmet kan støde på nogle fejl.",
-    "error_depend_missing": "Manglende afhængigheder, installer dem venligst (se README.md):"
+    "error_depend_missing": "Manglende afhængigheder, installer dem venligst (se README.md):",
+    "overwrite": "Denne fil findes allerede:\n%s\nVil du erstatte den?",
+    "save_cancel": "Der er ikke valgt nogen placering til EPUB-filen. Vil du prøve igen eller afslutte?\nHvis du afslutter, går de indtastede data tabt.",
+    "error_not_writable": "Der kan ikke skrives til denne fil:\n%s\nVælg en anden mappe eller et andet navn.",
+    "error_save": "EPUB-filen kunne ikke gemmes:\n%s\nVælg en anden placering.",
+    "names_duplicate": "Flere filer svarer til det samme navn:\n%s\nOmdøb dem, eller fjern dem fra arbejdsmappen, og kontrollér igen.",
+    "names_unknown": "Disse tekstfiler genkendes ikke:\n%s\nDe skal have et understøttet navn, for eksempel kapitel1.txt (se README.md), og ligge direkte i arbejdsmappen."
   },
   "entry": {
     "title": "Titel",

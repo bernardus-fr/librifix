@@ -5,7 +5,8 @@
     "info": "INFO",
     "question": "Question",
     "metadata": "Métadonnées",
-    "browse": "Sélectionnez le dossier de travail"
+    "browse": "Sélectionnez le dossier de travail",
+    "save": "Enregistrer l'epub"
   },
   "message": {
     "file_not_found": "Fichier introuvable.",
@@ -24,7 +25,11 @@
     "open": "Ouvrir",
     "close": "Fermer",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "retry": "Recommencer",
+    "quit": "Quitter",
+    "recheck": "Vérifier à nouveau",
+    "continue_without": "Continuer sans ces fichiers"
   },
   "text": {
     "data_base": "Données de base - Tous les champs sont obligatoire",
@@ -37,9 +42,15 @@
     "error_workdir": "Erreur de traitement des dossier de travail.",
     "error_insert_files": "Erreur de traitement des fichiers lors de l'insertion dans la structure epub.",
     "error_epubizer": "Erreur dans la compliation de l'archive epub.",
-    "error_epubcheck": "Le fichier livre.epub a été créé, mais EPUBCheck y a trouvé des erreurs. Voir le dernier log dans logs/errors.",
+    "error_epubcheck": "Le fichier %s a été créé, mais EPUBCheck y a trouvé des erreurs. Voir le dernier log dans logs/errors.",
     "error_depend_distro": "Impossible de vérifier les dépendances sur votre système! Veuillez les vérifier manuellement. Il se peut que le programme rencontre quelques erreurs.",
-    "error_depend_missing": "Dépendances manquantes, veuillez les installer (voir README.md) :"
+    "error_depend_missing": "Dépendances manquantes, veuillez les installer (voir README.md) :",
+    "overwrite": "Ce fichier existe déjà :\n%s\nVoulez-vous le remplacer ?",
+    "save_cancel": "Aucun emplacement n'a été choisi pour l'epub. Voulez-vous recommencer ou quitter ?\nSi vous quittez, les données saisies seront perdues.",
+    "error_not_writable": "Impossible d'écrire ce fichier :\n%s\nVeuillez choisir un autre dossier ou un autre nom.",
+    "error_save": "L'epub n'a pas pu être enregistré :\n%s\nVeuillez choisir un autre emplacement.",
+    "names_duplicate": "Plusieurs fichiers correspondent au même nom :\n%s\nRenommez-les ou retirez-les du dossier de travail, puis vérifiez à nouveau.",
+    "names_unknown": "Ces fichiers texte ne sont pas reconnus :\n%s\nIls doivent porter un nom prévu, par exemple chapitre1.txt (voir README.md), et se trouver directement dans le dossier de travail."
   },
   "entry": {
     "title": "Titre",

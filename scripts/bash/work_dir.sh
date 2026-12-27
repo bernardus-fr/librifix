@@ -48,8 +48,20 @@ fi
 "$LOG" add DEBUG "│ Dossier utilisateur détecté : $USER_WORKDIR"
 
 # 	B) Copie du dossier utilisateur dans temp/
-cp -r "$USER_WORKDIR" "$WORKDIR"
+# Repartir de zéro: si un projet est repris, une ancienne copie est encore là
+rm -rf "$WORKDIR" "$EPUB_TEMP" "$IMAGES_MAP"
+if ! cp -r "$USER_WORKDIR" "$WORKDIR"; then
+  "$LOG" add ERROR "│ La copie du dossier utilisateur a échoué."
+  exit 1
+fi
+chmod -R u+w "$WORKDIR"
 "$LOG" add DEBUG "│ Dossier utilisateur copié dans : $WORKDIR"
+
+# 	C) Renommage des fichiers vers les noms internes, dans la copie seulement
+if ! distr_python "$NOMS_FICHIERS" renommer; then
+  "$LOG" add ERROR "│ Le renommage des fichiers a échoué."
+  exit 1
+fi
 
 # --------------------------------------------------------------
 

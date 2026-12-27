@@ -1,5 +1,25 @@
 # 📢 Librifix - Changelog
 
+# Alpha - V 1.2.9-claude (2026-12-27)
+
+## 🚀 New Features
+- The folder and name of the EPUB are now chosen in a window, just before processing starts. It is no longer always saved as `livre.epub` in the root folder of the program
+- The book title is suggested as the file name, without forbidden characters, and `.epub` is added if it is missing
+- The last folder used is suggested, otherwise the home folder
+- Librifix asks for confirmation before replacing a file, and checks that the file can be written
+- After cancelling, you can try again or quit
+- EPUBCheck and Calibre use the saved file
+- File names are recognized in the 20 book languages, including footnotes: `chapter1.txt`, `capitolo1.txt`... Upper case, accents, spaces, hyphens and leading zeros are ignored, and the French names still work. Files are renamed in the working copy only (see [README.md](README.md))
+- Librifix warns before processing when two files match the same name, or when a `.txt` file is not recognized. Unrecognized files are no longer added at the end of the book
+- The number of chapters and supplements is no longer limited to 99
+
+## 🐛 Bug Fixes
+- A failure to save the EPUB is no longer ignored: another location is requested, and an existing file with the same name is left intact
+- The working folder window now opens in the home folder
+- Messages containing `&` or `<` are now displayed correctly
+- Books in Corsican, Croatian, Czech, Esperanto, Finnish, Icelandic, Irish, Latin, Norwegian and Romanian now have a table of contents: the translations were missing
+- Resuming a project no longer copies the working folder a second time inside the previous copy
+
 # Alpha - V 1.2.8-claude (2026-12-27)
 
 ## ⚠️ Breaking Change: Footnote Format

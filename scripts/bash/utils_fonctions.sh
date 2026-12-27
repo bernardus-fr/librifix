@@ -32,15 +32,16 @@ afficher_message() {
         return
     fi
 
+    # --no-markup: un nom de fichier peut contenir & ou <
     case "$status" in
         info )
-            zenity --info --title="$LANG_TITLE_INFO" --text="$message"
+            zenity --info --no-markup --title="$LANG_TITLE_INFO" --text="$message"
             ;;
         warning )
-            zenity --warning --title="$LANG_TITLE_WARNING" --text="$message"
+            zenity --warning --no-markup --title="$LANG_TITLE_WARNING" --text="$message"
             ;;
         error )
-            zenity --error --title="$LANG_TITLE_ERROR" --text="$message"
+            zenity --error --no-markup --title="$LANG_TITLE_ERROR" --text="$message"
             ;;
     esac
 }
@@ -226,6 +227,8 @@ check_program_integrity() {
         "$EXIT_SCRIPT"
         "$CHECK_TEMP"
         "$META_MANAG"
+        "$VERIF_NOMS"
+        "$CHOIX_SORTIE"
         "$TRAIT_WORKDIR"
         "$INSERT_FILES"
         "$TRAIT_XHTML"
@@ -237,6 +240,7 @@ check_program_integrity() {
     # Liste des scripts Python
     local scripts_python=(
         "$GEN_UUID"
+        "$NOMS_FICHIERS"
         "$ANALYSE_FILES"
         "$SYNC_CHAP_NOTES"
         "$TRAIT_CHAP_REF"

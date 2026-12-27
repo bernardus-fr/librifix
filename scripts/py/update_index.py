@@ -29,25 +29,13 @@ import sys
 from xml.etree.ElementTree import ElementTree, Element, SubElement, parse, tostring
 import xml.etree.ElementTree as ET
 import re
-from LibFix import utils
+from LibFix import utils, ordre
 
 # Configuration des chemins
 TOC_FILE = "temp/epub_temp/OEBPS/toc.ncx"
 NAV_FILE = "temp/epub_temp/OEBPS/Text/nav.xhtml"
 PACKAGE_NS = "http://www.idpf.org/2007/opf"
 METADATA_JSON = "temp/metadata.json"
-
-# Définir l'ordre de tri
-order_keys = [
-	"page_de_couverture",
-	"quatrieme_couverture",
-	"page_de_garde",
-	"nav",
-	"preface",
-	"introduction",
-	*[f"chapitre{i}" for i in range(1, 100)],  # Gérer jusqu'à chapitre99
-	*[f"complement{i}" for i in range(1, 100)]  # Gérer jusqu'à complement99
-]
 
 # Enlever les namespaces indésirables
 def remove_specific_namespaces(elem):
@@ -118,27 +106,14 @@ def indent_tree(elem, level=0):
         if level and (not elem.tail or not elem.tail.strip()):
             elem.tail = i
 
+# Clés de tri: ordre de lecture commun, voir LibFix/ordre.py
 def get_sort_key(navpoint):
     src = navpoint.find("content").get("src", "").lower()
-    basename = os.path.basename(src).split(".")[0]
-    
-    if basename in order_keys:
-        return (order_keys.index(basename), 0)
-    
-    #match = re.match(r"(chapitre|complement)(\d+)", basename)
-    #if match:
-        #return (order_keys.index(match[1]) if match[1] in order_keys else len(order_keys), int(match[2]))
-    
-    return (len(order_keys) + 1, basename)
+    return ordre.cle_ordre(os.path.basename(src).split(".")[0])
 
 def get_sort_key_nav(entry):
     href = entry.find("a").get("href", "").lower()
-    basename = os.path.basename(href).split(".")[0]
-    
-    if basename in order_keys:
-        return (order_keys.index(basename), 0)
-    
-    return (len(order_keys) + 1, basename)
+    return ordre.cle_ordre(os.path.basename(href).split(".")[0])
 
 # Mettre à jour le fichier toc
 def update_toc(file_name, title_text, file_id):

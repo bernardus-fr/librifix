@@ -5,7 +5,8 @@
     "info": "INFO",
     "question": "Pergunta",
     "metadata": "Metadados",
-    "browse": "Selecione a pasta de trabalho"
+    "browse": "Selecione a pasta de trabalho",
+    "save": "Guardar o EPUB"
   },
   "message": {
     "file_not_found": "Arquivo não encontrado.",
@@ -24,7 +25,11 @@
     "open": "Abrir",
     "close": "Fechar",
     "yes": "Sim",
-    "no": "Não"
+    "no": "Não",
+    "retry": "Tentar novamente",
+    "quit": "Sair",
+    "recheck": "Verificar novamente",
+    "continue_without": "Continuar sem estes ficheiros"
   },
   "text": {
     "data_base": "Dados básicos - Todos os campos são obrigatórios",
@@ -37,9 +42,15 @@
     "error_workdir": "Erro ao processar a pasta de trabalho.",
     "error_insert_files": "Erro ao processar os arquivos ao inseri-los na estrutura epub.",
     "error_epubizer": "Erro na compilação do arquivo epub.",
-    "error_epubcheck": "O ficheiro livre.epub foi criado, mas o EPUBCheck encontrou erros. Consulte o registo mais recente em logs/errors.",
+    "error_epubcheck": "O ficheiro %s foi criado, mas o EPUBCheck encontrou erros. Consulte o registo mais recente em logs/errors.",
     "error_depend_distro": "Não foi possível verificar as dependências no seu sistema! Verifique-as manualmente. O programa pode encontrar alguns erros.",
-    "error_depend_missing": "Dependências em falta, instale-as (consulte README.md):"
+    "error_depend_missing": "Dependências em falta, instale-as (consulte README.md):",
+    "overwrite": "Este ficheiro já existe:\n%s\nDeseja substituí-lo?",
+    "save_cancel": "Não foi escolhida nenhuma localização para o EPUB. Deseja tentar novamente ou sair?\nSe sair, os dados introduzidos serão perdidos.",
+    "error_not_writable": "Não é possível escrever este ficheiro:\n%s\nEscolha outra pasta ou outro nome.",
+    "error_save": "Não foi possível guardar o EPUB:\n%s\nEscolha outra localização.",
+    "names_duplicate": "Vários ficheiros correspondem ao mesmo nome:\n%s\nMude-lhes o nome ou retire-os da pasta de trabalho e verifique novamente.",
+    "names_unknown": "Estes ficheiros de texto não são reconhecidos:\n%s\nDevem ter um nome previsto, por exemplo capitulo1.txt (ver README.md), e estar diretamente na pasta de trabalho."
   },
   "entry": {
     "title": "Título",

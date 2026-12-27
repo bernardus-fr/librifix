@@ -5,7 +5,8 @@
     "info": "INFO",
     "question": "Vraag",
     "metadata": "Metadata",
-    "browse": "Selecteer de werkmap"
+    "browse": "Selecteer de werkmap",
+    "save": "EPUB opslaan"
   },
   "message": {
     "file_not_found": "Bestand niet gevonden.",
@@ -24,7 +25,11 @@
     "open": "Openen",
     "close": "Sluiten",
     "yes": "Ja",
-    "no": "Nee"
+    "no": "Nee",
+    "retry": "Opnieuw proberen",
+    "quit": "Afsluiten",
+    "recheck": "Opnieuw controleren",
+    "continue_without": "Doorgaan zonder deze bestanden"
   },
   "text": {
     "data_base": "Basisgegevens - Alle velden zijn verplicht",
@@ -37,9 +42,15 @@
     "error_workdir": "Fout bij het verwerken van de werkmap.",
     "error_insert_files": "Fout bij het verwerken van bestanden bij invoegen in epub-structuur.",
     "error_epubizer": "Fout bij het samenstellen van het epub-archief.",
-    "error_epubcheck": "Het bestand livre.epub is gemaakt, maar EPUBCheck heeft er fouten in gevonden. Zie het laatste logbestand in logs/errors.",
+    "error_epubcheck": "Het bestand %s is gemaakt, maar EPUBCheck heeft er fouten in gevonden. Zie het laatste logbestand in logs/errors.",
     "error_depend_distro": "Kan afhankelijkheden niet controleren op uw systeem! Controleer ze handmatig. Het programma kan enkele fouten tegenkomen.",
-    "error_depend_missing": "Ontbrekende afhankelijkheden, installeer ze (zie README.md):"
+    "error_depend_missing": "Ontbrekende afhankelijkheden, installeer ze (zie README.md):",
+    "overwrite": "Dit bestand bestaat al:\n%s\nWilt u het vervangen?",
+    "save_cancel": "Er is geen locatie gekozen voor de EPUB. Wilt u het opnieuw proberen of afsluiten?\nAls u afsluit, gaan de ingevoerde gegevens verloren.",
+    "error_not_writable": "Dit bestand kan niet worden geschreven:\n%s\nKies een andere map of een andere naam.",
+    "error_save": "De EPUB kon niet worden opgeslagen:\n%s\nKies een andere locatie.",
+    "names_duplicate": "Meerdere bestanden komen overeen met dezelfde naam:\n%s\nHernoem ze of verwijder ze uit de werkmap en controleer daarna opnieuw.",
+    "names_unknown": "Deze tekstbestanden worden niet herkend:\n%s\nZe moeten een ondersteunde naam hebben, bijvoorbeeld hoofdstuk1.txt (zie README.md), en direct in de werkmap staan."
   },
   "entry": {
     "title": "Titel",

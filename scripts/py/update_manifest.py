@@ -29,7 +29,7 @@ import json
 import time
 from xml.etree.ElementTree import ElementTree, Element, SubElement, parse, tostring
 import xml.etree.ElementTree as ET
-from LibFix import utils
+from LibFix import utils, ordre
 
 # Chemins des fichiers
 content_opf_file = "temp/epub_temp/OEBPS/content.opf"
@@ -58,32 +58,10 @@ def remove_ns_prefixes(elem):
             else:
                 el.tag = tag  # Supprimer les autres préfixes
 
-# Tri des éléments du spine selon SPINE_ORDER
-def sort_spine(spine,):
-    SPINE_ORDER = [
-        "page_de_couverture",
-        "quatrieme_couverture",
-        "garde",
-        "nav",
-        "preface",
-        "introduction",
-        *[f"chapitre{i}" for i in range(1, 100)],  # Gérer jusqu'à chapitre99
-        *[f"complement{i}" for i in range(1, 100)],  # Gérer jusqu'à complement99
-        "notes_preface",
-        "notes_introduction",
-        *[f"notes_chapitre{i}" for i in range(1, 100)],
-        *[f"notes_complement{i}" for i in range(1, 100)]
-    ]
-
-    def spine_sort_key(item):
-        idref = item.attrib.get("idref", "")
-        if idref in SPINE_ORDER:
-            return (SPINE_ORDER.index(idref), idref)
-        # Placer les éléments non trouvés dans SPINE_ORDER après les autres, triés alphabétiquement
-        return (len(SPINE_ORDER), idref)
-
+# Tri des éléments du spine selon l'ordre de lecture (voir LibFix/ordre.py)
+def sort_spine(spine):
     items = list(spine.findall("itemref"))
-    sorted_items = sorted(items, key=spine_sort_key)
+    sorted_items = sorted(items, key=lambda item: ordre.cle_ordre(item.attrib.get("idref", "")))
 
     # Supprimer les éléments existants du spine
     for item in items:

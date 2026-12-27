@@ -91,10 +91,30 @@ Librifix works by analyzing a folder containing the user's text and media files 
 
 The user must organize files within a dedicated folder using a well-defined structure based on filenames and extensions:
 
+File names are recognized in every book language supported by Librifix, whatever the language of the book: `chapter1.txt`, `capitolo1.txt` or `kapitel1.txt` all mean `chapitre1.txt`. The names listed below are the internal ones and always work.
+
+- Upper case, accents, spaces, hyphens, underscores and leading zeros are ignored: `Chapter 01.txt` is chapter 1.
+- Chapters and supplements need exactly one number, before or after the name (`1. fejezet.txt`). There is no limit on their number.
+- Common names are listed in `lang/files_name.json`. You can add your own, but a name must be used for only one type of file.
+- Your files are never renamed: Librifix works on a copy.
+
+If two files match the same name, for example `chapter1.txt` and `chapitre01.txt`, Librifix asks you to correct them. If a `.txt` file is not recognized or is in a subfolder, you can correct it or continue without it.
+
+| Internal name | Examples of recognized names |
+|---|---|
+| `cover` | `front cover`, `couverture`, `Umschlag` |
+| `4cover` | `back cover`, `quatrième de couverture`, `contraportada` |
+| `page_de_garde` | `title page`, `frontespizio`, `Titelseite` |
+| `preface` | `foreword`, `avant-propos`, `Vorwort` |
+| `introduction` | `intro`, `introduzione`, `Einleitung` |
+| `chapitre1` | `chapter 1`, `capítulo 1`, `hoofdstuk 1` |
+| `complement1` | `appendix 1`, `annexe 1`, `Anhang 1` |
+| `notes_chapitre1` | `notes chapter 1`, `chapter 1 notes`, `note capitolo 1` |
+
 - **Images**:
   - Cover image: `cover.[jpg|jpeg|png]`
   - Back cover: `4cover.[jpg|jpeg|png]`
-  - Other images: `other_image.[jpg|jpeg|png|gif]`, inserted in the text as described below
+  - Other images: `other_image.[jpg|jpeg|png|gif]`, never renamed by the rules above, inserted in the text as described below
   - Extensions may be in upper or lower case. Images may be converted to JPG and renamed in the EPUB (spaces and special characters become `_`); always use the original file name in your text files.
 - **Text files**:
   - Title page: `page_de_garde.xhtml`
@@ -108,7 +128,7 @@ The user must organize files within a dedicated folder using a well-defined stru
   - Chapter notes: `notes_chapitre[X].txt` (the numeric index must match the chapter number)
   - Supplement notes: `notes_complement[X].txt` (the numeric index must match the supplement number)
 - **Other File Support**:
-  - **XHTML files** are directly recognized.
+  - **XHTML files** are directly recognized. Only the title page is renamed.
   - Users may provide their own stylesheets and fonts.
   - **Fonts** must be provided with pre-defined stylesheets.
   - If the user provides **TXT files**, stylesheets should be named `style-[garde|global|index|notes]`.
@@ -151,7 +171,14 @@ The `sample-book/en` and `sample-book/fr` folders contain a complete example. Th
 
 ### Result
 
-Find the final file '**livre.epub**' in the root folder of the program. It is replaced each time Librifix runs, so move or rename it to keep it.
+Once the metadata and the working folder are entered, a last window asks where to save the EPUB:
+
+- The suggested name is the book title, without the characters forbidden in file names. The `.epub` extension is added if it is missing.
+- The suggested folder is the last one used, or your home folder.
+- Librifix asks for confirmation before replacing an existing file, and checks that the file can be written.
+- If you cancel, you can try again or quit. Quitting discards the data entered.
+
+Processing then runs without further questions. If the EPUB cannot be saved at the end, for example because a USB drive was removed, Librifix asks for another location. EPUBCheck and Calibre use the saved file.
 
 ## Version History
 
@@ -161,7 +188,8 @@ Find the final file '**livre.epub**' in the root folder of the program. It is re
 - v1.1: 2025-02-06 Minor update - small improvements
 - v1.2.6: 2025-07-11 Image support
 - v1.2.7-claude: 2026-12-26 EPUB compliance, image and dependency fixes
-- v1.2.8-claude: 2026-12-27 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
+- v1.2.8-claude: 2026-12-27 New footnote format, book converter
+- v1.2.9-claude: 2026-12-27 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
 
 ### Beta Version 2.0 (Upcoming)
 

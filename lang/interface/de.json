@@ -5,7 +5,8 @@
     "info": "INFO",
     "question": "Frage",
     "metadata": "Metadaten",
-    "browse": "Wählen Sie das Arbeitsverzeichnis aus"
+    "browse": "Wählen Sie das Arbeitsverzeichnis aus",
+    "save": "EPUB speichern"
   },
   "message": {
     "file_not_found": "Datei nicht gefunden.",
@@ -24,7 +25,11 @@
     "open": "Öffnen",
     "close": "Schließen",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "retry": "Erneut versuchen",
+    "quit": "Beenden",
+    "recheck": "Erneut prüfen",
+    "continue_without": "Ohne diese Dateien fortfahren"
   },
   "text": {
     "data_base": "Grunddaten - Alle Felder sind obligatorisch",
@@ -37,9 +42,15 @@
     "error_workdir": "Fehler bei der Verarbeitung des Arbeitsverzeichnisses.",
     "error_insert_files": "Fehler beim Einfügen der Dateien in die EPUB-Struktur.",
     "error_epubizer": "Fehler beim Kompilieren des EPUB-Archivs.",
-    "error_epubcheck": "Die Datei livre.epub wurde erstellt, aber EPUBCheck hat Fehler darin gefunden. Siehe das neueste Protokoll in logs/errors.",
+    "error_epubcheck": "Die Datei %s wurde erstellt, aber EPUBCheck hat Fehler darin gefunden. Siehe das neueste Protokoll in logs/errors.",
     "error_depend_distro": "Abhängigkeitsprüfung auf Ihrem System nicht möglich! Bitte überprüfen Sie diese manuell. Das Programm kann auf einige Fehler stoßen.",
-    "error_depend_missing": "Fehlende Abhängigkeiten, bitte installieren Sie diese (siehe README.md):"
+    "error_depend_missing": "Fehlende Abhängigkeiten, bitte installieren Sie diese (siehe README.md):",
+    "overwrite": "Diese Datei existiert bereits:\n%s\nMöchten Sie sie ersetzen?",
+    "save_cancel": "Für das EPUB wurde kein Speicherort gewählt. Möchten Sie es erneut versuchen oder das Programm beenden?\nWenn Sie beenden, gehen die eingegebenen Daten verloren.",
+    "error_not_writable": "Diese Datei kann nicht geschrieben werden:\n%s\nBitte wählen Sie einen anderen Ordner oder einen anderen Namen.",
+    "error_save": "Das EPUB konnte nicht gespeichert werden:\n%s\nBitte wählen Sie einen anderen Speicherort.",
+    "names_duplicate": "Mehrere Dateien entsprechen demselben Namen:\n%s\nBenennen Sie sie um oder entfernen Sie sie aus dem Arbeitsverzeichnis und prüfen Sie dann erneut.",
+    "names_unknown": "Diese Textdateien werden nicht erkannt:\n%s\nSie müssen einen vorgesehenen Namen tragen, zum Beispiel kapitel1.txt (siehe README.md), und direkt im Arbeitsverzeichnis liegen."
   },
   "entry": {
     "title": "Titel",
