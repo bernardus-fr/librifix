@@ -41,7 +41,7 @@ proposer_conversion() {
         a_verifier="$(liste_rapport "$rapport" a_verifier)"
         [[ -n "$a_verifier" ]] && message+=$'\n\n'"$(printf "$LANG_TEXT_OLD_NOTES_CHECK" "$a_verifier")"
 
-        reponse="$(zenity_choix --question --no-markup --title="$LANG_TITLE_QUESTION" --text="$message" \
+        reponse="$(zenity_choix --question --width=700 --no-markup --title="$LANG_TITLE_QUESTION" --text="$message" \
             --ok-label="$LANG_LABEL_CONVERT" --cancel-label="$LANG_LABEL_QUIT" \
             --extra-button="$LANG_LABEL_CONTINUE_UNCONVERTED")"
         statut=$?
@@ -113,7 +113,7 @@ verifier_noms() {
         [[ -z "$doublons$illisibles" ]] && options=(--extra-button="$LANG_LABEL_CONTINUE_WITHOUT")
 
         # Le bouton supplémentaire affiche son texte sur la sortie standard
-        reponse="$(zenity_choix --question --no-markup --title="$LANG_TITLE_WARNING" --text="$message" \
+        reponse="$(zenity_choix --question --width=700 --no-markup --title="$LANG_TITLE_WARNING" --text="$message" \
             --ok-label="$LANG_LABEL_RECHECK" --cancel-label="$LANG_LABEL_QUIT" "${options[@]}")"
         statut=$?
         if [[ $statut -eq 2 ]]; then
