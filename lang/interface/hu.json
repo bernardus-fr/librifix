@@ -29,7 +29,9 @@
     "retry": "Újra",
     "quit": "Kilépés",
     "recheck": "Újraellenőrzés",
-    "continue_without": "Folytatás ezek nélkül"
+    "continue_without": "Folytatás ezek nélkül",
+    "convert": "Átalakítás",
+    "continue_unconverted": "Folytatás átalakítás nélkül"
   },
   "text": {
     "data_base": "Alapadatok - Minden mező kötelező",
@@ -52,7 +54,10 @@
     "names_duplicate": "Több fájl is ugyanannak a névnek felel meg:\n%s\nNevezze át vagy távolítsa el őket a munkamappából, majd ellenőrizze újra.",
     "names_unknown": "Ezek a szövegfájlok nem ismerhetők fel:\n%s\nTámogatott nevet kell viselniük, például fejezet1.txt (lásd README.md), és közvetlenül a munkamappában kell lenniük.",
     "encoding_unknown": "Ezek a szövegfájlok nem olvashatók, a kódolásuk nem ismerhető fel:\n%s\nMentse őket UTF-8 kódolással egy szövegszerkesztőben, majd ellenőrizze újra.",
-    "error_zenity": "A Zenity nem tudott megjeleníteni egy ablakot. Lásd a legutóbbi naplót itt: logs/errors."
+    "error_zenity": "A Zenity nem tudott megjeleníteni egy ablakot. Lásd a legutóbbi naplót itt: logs/errors.",
+    "images_missing": "A szövegekben említett alábbi képek nem találhatók:\n%s\nHa folytatja, sem a képek, sem a leírásuk nem jelenik meg a könyvben. Ha több almappában is van ilyen nevű kép, adja meg az elérési útját, például images/photo.png.",
+    "old_notes": "Ez a könyv a régi lábjegyzet-formátumot használja, kerek zárójeles számokkal, például (1):\n%s\nÁtalakítás nélkül ezekhez a lábjegyzetekhez nem készülnek hivatkozások. Átalakítja őket [1] formátumra?\nAz átalakítás egy munkapéldányban történik: a fájljai nem módosulnak.",
+    "old_notes_check": "Ellenőrizendő részek a könyvben:\n%s"
   },
   "entry": {
     "title": "Cím",

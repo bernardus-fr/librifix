@@ -1,5 +1,24 @@
 # 📢 Librifix - Changelog
 
+# V 1.3 (2026-12-27)
+
+## 🚀 New Features
+- Books using the old footnote format, `(1)`, are detected before processing. A window offers to convert them and lists the unclear cases. The conversion is done in the working copy only
+- Images can be placed in subfolders, and mentioned with or without their path
+- Images that cannot be found are listed in a window before processing, with the file that mentions them
+
+## 🐛 Bug Fixes
+- The chapter title is no longer lost when the file starts with a blank line
+- Titles containing a footnote reference or italics are no longer cut off in the table of contents
+- An image that cannot be found no longer leaves a visible comment in the text. Its line is left out, and a footnote reference in its description no longer creates a broken link
+- Transparent images converted to JPG now have a white background instead of a black one
+- Animated GIFs, and images that cannot be converted, are no longer missing from the book
+- When the selected folder was a symbolic link, the original files were renamed or converted. Librifix now always works on a real copy, also for files that are symbolic links
+
+## 📄 Documentation
+- Added the known limitations to [README.md](README.md)
+- Added a `.gitignore` file for the files created by Librifix
+
 # Alpha - V 1.2.10-claude (2026-12-27)
 
 ## 🐛 Bug Fixes

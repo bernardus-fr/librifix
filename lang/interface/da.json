@@ -29,7 +29,9 @@
     "retry": "Prøv igen",
     "quit": "Afslut",
     "recheck": "Kontrollér igen",
-    "continue_without": "Fortsæt uden disse filer"
+    "continue_without": "Fortsæt uden disse filer",
+    "convert": "Konvertér",
+    "continue_unconverted": "Fortsæt uden at konvertere"
   },
   "text": {
     "data_base": "Basisdata - Alle felter er påkrævet",
@@ -52,7 +54,10 @@
     "names_duplicate": "Flere filer svarer til det samme navn:\n%s\nOmdøb dem, eller fjern dem fra arbejdsmappen, og kontrollér igen.",
     "names_unknown": "Disse tekstfiler genkendes ikke:\n%s\nDe skal have et understøttet navn, for eksempel kapitel1.txt (se README.md), og ligge direkte i arbejdsmappen.",
     "encoding_unknown": "Disse tekstfiler kan ikke læses, deres tegnkodning genkendes ikke:\n%s\nGem dem som UTF-8 med et tekstredigeringsprogram, og kontrollér igen.",
-    "error_zenity": "Zenity kunne ikke vise et vindue. Se den seneste log i logs/errors."
+    "error_zenity": "Zenity kunne ikke vise et vindue. Se den seneste log i logs/errors.",
+    "images_missing": "Disse billeder, der er nævnt i teksterne, blev ikke fundet:\n%s\nHvis du fortsætter, vises hverken billederne eller deres beskrivelser i bogen. Hvis flere undermapper indeholder et billede med dette navn, skal du angive stien, for eksempel images/photo.png.",
+    "old_notes": "Denne bog bruger det gamle fodnoteformat med tal i runde parenteser som (1):\n%s\nUden konvertering får disse fodnoter ingen links. Vil du konvertere dem til formatet [1]?\nKonverteringen sker i en arbejdskopi: dine filer ændres ikke.",
+    "old_notes_check": "Steder, der skal kontrolleres i bogen:\n%s"
   },
   "entry": {
     "title": "Titel",

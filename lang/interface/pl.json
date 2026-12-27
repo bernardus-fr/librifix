@@ -29,7 +29,9 @@
     "retry": "Spróbuj ponownie",
     "quit": "Zakończ",
     "recheck": "Sprawdź ponownie",
-    "continue_without": "Kontynuuj bez tych plików"
+    "continue_without": "Kontynuuj bez tych plików",
+    "convert": "Konwertuj",
+    "continue_unconverted": "Kontynuuj bez konwersji"
   },
   "text": {
     "data_base": "Podstawowe dane - Wszystkie pola są obowiązkowe",
@@ -52,7 +54,10 @@
     "names_duplicate": "Kilka plików odpowiada tej samej nazwie:\n%s\nZmień ich nazwy lub usuń je z folderu roboczego, a następnie sprawdź ponownie.",
     "names_unknown": "Te pliki tekstowe nie zostały rozpoznane:\n%s\nMuszą mieć obsługiwaną nazwę, na przykład rozdzial1.txt (zobacz README.md), i znajdować się bezpośrednio w folderze roboczym.",
     "encoding_unknown": "Tych plików tekstowych nie można odczytać, ich kodowanie nie zostało rozpoznane:\n%s\nZapisz je w UTF-8 za pomocą edytora tekstu, a następnie sprawdź ponownie.",
-    "error_zenity": "Zenity nie mógł wyświetlić okna. Zobacz ostatni log w logs/errors."
+    "error_zenity": "Zenity nie mógł wyświetlić okna. Zobacz ostatni log w logs/errors.",
+    "images_missing": "Nie znaleziono tych obrazów wymienionych w tekstach:\n%s\nJeśli będziesz kontynuować, nie pojawią się one w książce, podobnie jak ich opisy. Jeśli kilka podfolderów zawiera obraz o tej nazwie, podaj jego ścieżkę, na przykład images/photo.png.",
+    "old_notes": "Ta książka używa starego formatu przypisów, z numerami w nawiasach okrągłych, np. (1):\n%s\nBez konwersji te przypisy nie będą miały odnośników. Czy chcesz je przekonwertować na format [1]?\nKonwersja odbywa się w kopii roboczej: Twoje pliki nie są modyfikowane.",
+    "old_notes_check": "Fragmenty do sprawdzenia w książce:\n%s"
   },
   "entry": {
     "title": "Tytuł",

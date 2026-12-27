@@ -19,6 +19,8 @@
 #  Conversion d'un ancien livre vers la convention de notes actuelle: les appels (1) deviennent
 # [1] et, dans les fichiers de notes, 1) devient [1]. Le livre est copié dans un nouveau dossier,
 # l'original n'est jamais modifié. Les cas douteux sont signalés, à vérifier à la main.
+#  Librifix propose aussi cette conversion avant le traitement, dans sa copie de travail (voir
+# noms_fichiers.py).
 # Utilisation: python3 scripts/py/convertir_notes.py <dossier_livre> [<dossier_sortie>]
 
 
@@ -122,14 +124,54 @@ def convertir_texte(texte, notes, signaler):
 
     return "\n".join(lignes), total
 
+def compter_notes(texte_notes):
+    """
+    Renvoie (nombre de lignes à l'ancien format, nombre de notes au nouveau)
+    """
+    lignes = texte_notes.split("\n")
+    return (sum(1 for ligne in lignes if ANCIENNE_NOTE.match(ligne)),
+            sum(1 for ligne in lignes if appels_notes.lire_debut_note(ligne)))
+
+def convertir_paire(nom_notes, texte_notes, nom_texte, texte):
+    """
+    Convertit un fichier de notes et son texte (None s'il est absent), sans rien écrire. Renvoie
+    (notes converties, texte converti, nombre de notes, nombre d'appels, signalements)
+    """
+    signalements = []
+
+    def signaleur(nom):
+        return lambda i, motif, passage: signalements.append((f"{nom}:{i + 1}", motif, passage))
+
+    texte_notes, total_notes = convertir_fichier_notes(texte_notes, signaleur(nom_notes))
+    if texte is None:
+        signalements.append((nom_notes, f"{nom_texte} introuvable, notes converties seules", ""))
+        return texte_notes, None, total_notes, 0, signalements
+
+    notes = appels_notes.numeros_notes(texte_notes)
+    texte, total_appels = convertir_texte(texte, notes, signaleur(nom_texte))
+
+    jamais_appelees = notes - appels_notes.compter_appels(texte, notes).keys()
+    if jamais_appelees:
+        liste = ", ".join(f"[{numero}]" for numero in sorted(jamais_appelees, key=int))
+        signalements.append((nom_notes, f"jamais appelées dans {nom_texte}", liste))
+    return texte_notes, texte, total_notes, total_appels, signalements
+
+def convertir_si_ancien(nom_notes, texte_notes, nom_texte, texte):
+    """
+    Comme convertir_paire, mais renvoie None si le fichier de notes n'est pas à l'ancien format.
+    Utilisé par noms_fichiers.py, avec l'accord de l'utilisateur.
+    """
+    anciennes, nouvelles = compter_notes(texte_notes)
+    if anciennes <= nouvelles:
+        return None
+    resultat = convertir_paire(nom_notes, texte_notes, nom_texte, texte)
+    return resultat if resultat[2] else None
+
 def convertir_livre(dossier):
     """
     Convertit sur place la copie du livre. Renvoie la liste des signalements
     """
     signalements = []
-
-    def signaleur(chemin):
-        return lambda i, motif, passage: signalements.append((f"{chemin.name}:{i + 1}", motif, passage))
 
     fichiers_notes = sorted(dossier.glob("notes_*.txt"))
     if not fichiers_notes:
@@ -145,28 +187,18 @@ def convertir_livre(dossier):
             continue
 
         # Une ligne comme "1978)" peut rester dans un fichier converti: comparer les nombres de notes
-        lignes = texte_notes.split("\n")
-        anciennes = sum(1 for ligne in lignes if ANCIENNE_NOTE.match(ligne))
-        nouvelles = sum(1 for ligne in lignes if appels_notes.lire_debut_note(ligne))
+        anciennes, nouvelles = compter_notes(texte_notes)
         if nouvelles > anciennes:
             print(f"{chemin_notes.name}: déjà converti, copié tel quel")
             continue
 
-        texte_notes, total_notes = convertir_fichier_notes(texte_notes, signaleur(chemin_notes))
+        texte_notes, texte, total_notes, total_appels, nouveaux = convertir_paire(
+            chemin_notes.name, texte_notes, chemin_texte.name, texte)
+        signalements += nouveaux
         ecrire(chemin_notes, texte_notes)
-        if texte is None:
-            signalements.append((chemin_notes.name, f"{chemin_texte.name} introuvable, notes converties seules", ""))
-            continue
-
-        notes = appels_notes.numeros_notes(texte_notes)
-        texte, total_appels = convertir_texte(texte, notes, signaleur(chemin_texte))
-        ecrire(chemin_texte, texte)
-        print(f"{chemin_texte.name}: {total_appels} appels, {total_notes} notes")
-
-        jamais_appelees = notes - appels_notes.compter_appels(texte, notes).keys()
-        if jamais_appelees:
-            liste = ", ".join(sorted(jamais_appelees, key=int))
-            signalements.append((chemin_notes.name, f"jamais appelées dans {chemin_texte.name}: {liste}", ""))
+        if texte is not None:
+            ecrire(chemin_texte, texte)
+            print(f"{chemin_texte.name}: {total_appels} appels, {total_notes} notes")
 
     return signalements
 

@@ -50,14 +50,26 @@ fi
 # 	B) Copie du dossier utilisateur dans temp/
 # Repartir de zéro: si un projet est repris, une ancienne copie est encore là
 rm -rf "$WORKDIR" "$EPUB_TEMP" "$IMAGES_MAP"
-if ! cp -r "$USER_WORKDIR" "$WORKDIR"; then
+# "/." copie le contenu même si le dossier choisi est un lien symbolique: sinon temp/workdir
+# serait lui-même un lien, et les fichiers originaux seraient modifiés
+if ! cp -r "$USER_WORKDIR/." "$WORKDIR"; then
   "$LOG" add ERROR "│ La copie du dossier utilisateur a échoué."
   exit 1
 fi
+# Pour la même raison, un lien vers un fichier est remplacé par une copie de ce fichier. Les
+# liens cassés ou vers un dossier sont ignorés
+while IFS= read -r -d '' lien; do
+  rm -f "$WORKDIR/$lien"
+  if [ -f "$USER_WORKDIR/$lien" ] && ! cp -L "$USER_WORKDIR/$lien" "$WORKDIR/$lien"; then
+    "$LOG" add ERROR "│ La copie de $lien a échoué."
+    exit 1
+  fi
+done < <(cd "$USER_WORKDIR" && find . -type l -print0)
 chmod -R u+w "$WORKDIR"
 "$LOG" add DEBUG "│ Dossier utilisateur copié dans : $WORKDIR"
 
-# 	C) Renommage des fichiers vers les noms internes, dans la copie seulement
+# 	C) Dans la copie seulement: renommage des fichiers vers les noms internes, conversion des
+# anciennes notes si elle a été acceptée, retrait des images introuvables
 if ! distr_python "$NOMS_FICHIERS" renommer; then
   "$LOG" add ERROR "│ Le renommage des fichiers a échoué."
   exit 1

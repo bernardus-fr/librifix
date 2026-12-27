@@ -29,7 +29,9 @@
     "retry": "Recommencer",
     "quit": "Quitter",
     "recheck": "Vérifier à nouveau",
-    "continue_without": "Continuer sans ces fichiers"
+    "continue_without": "Continuer sans ces fichiers",
+    "convert": "Convertir",
+    "continue_unconverted": "Continuer sans convertir"
   },
   "text": {
     "data_base": "Données de base - Tous les champs sont obligatoire",
@@ -52,7 +54,10 @@
     "names_duplicate": "Plusieurs fichiers correspondent au même nom :\n%s\nRenommez-les ou retirez-les du dossier de travail, puis vérifiez à nouveau.",
     "names_unknown": "Ces fichiers texte ne sont pas reconnus :\n%s\nIls doivent porter un nom prévu, par exemple chapitre1.txt (voir README.md), et se trouver directement dans le dossier de travail.",
     "encoding_unknown": "Ces fichiers texte sont illisibles, leur encodage n'est pas reconnu :\n%s\nEnregistrez-les en UTF-8 avec un éditeur de texte, puis vérifiez à nouveau.",
-    "error_zenity": "Zenity n'a pas pu afficher une fenêtre. Voir le dernier log dans logs/errors."
+    "error_zenity": "Zenity n'a pas pu afficher une fenêtre. Voir le dernier log dans logs/errors.",
+    "images_missing": "Ces images citées dans les textes sont introuvables :\n%s\nSi vous continuez, elles n'apparaîtront pas dans le livre, ni leur description. Si plusieurs sous-dossiers contiennent une image de ce nom, indiquez son chemin, par exemple images/photo.png.",
+    "old_notes": "Ce livre utilise l'ancien format de notes, avec des numéros entre parenthèses comme (1) :\n%s\nSans conversion, ces notes n'auront pas de liens. Voulez-vous les convertir au format [1] ?\nLa conversion se fait dans une copie de travail : vos fichiers ne sont pas modifiés.",
+    "old_notes_check": "Passages à vérifier dans le livre :\n%s"
   },
   "entry": {
     "title": "Titre",

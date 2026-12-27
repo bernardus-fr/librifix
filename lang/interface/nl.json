@@ -29,7 +29,9 @@
     "retry": "Opnieuw proberen",
     "quit": "Afsluiten",
     "recheck": "Opnieuw controleren",
-    "continue_without": "Doorgaan zonder deze bestanden"
+    "continue_without": "Doorgaan zonder deze bestanden",
+    "convert": "Converteren",
+    "continue_unconverted": "Doorgaan zonder converteren"
   },
   "text": {
     "data_base": "Basisgegevens - Alle velden zijn verplicht",
@@ -52,7 +54,10 @@
     "names_duplicate": "Meerdere bestanden komen overeen met dezelfde naam:\n%s\nHernoem ze of verwijder ze uit de werkmap en controleer daarna opnieuw.",
     "names_unknown": "Deze tekstbestanden worden niet herkend:\n%s\nZe moeten een ondersteunde naam hebben, bijvoorbeeld hoofdstuk1.txt (zie README.md), en direct in de werkmap staan.",
     "encoding_unknown": "Deze tekstbestanden zijn onleesbaar, hun codering wordt niet herkend:\n%s\nSla ze op als UTF-8 met een teksteditor en controleer daarna opnieuw.",
-    "error_zenity": "Zenity kon een venster niet weergeven. Zie het laatste logbestand in logs/errors."
+    "error_zenity": "Zenity kon een venster niet weergeven. Zie het laatste logbestand in logs/errors.",
+    "images_missing": "Deze afbeeldingen uit de teksten zijn niet gevonden:\n%s\nAls u doorgaat, verschijnen ze niet in het boek, en hun beschrijving ook niet. Als meerdere submappen een afbeelding met deze naam bevatten, geef dan het pad op, bijvoorbeeld images/photo.png.",
+    "old_notes": "Dit boek gebruikt de oude notatie voor voetnoten, met nummers tussen ronde haakjes zoals (1):\n%s\nZonder conversie hebben deze voetnoten geen links. Wilt u ze omzetten naar de notatie [1]?\nDe conversie gebeurt in een werkkopie: uw bestanden worden niet gewijzigd.",
+    "old_notes_check": "Passages om te controleren in het boek:\n%s"
   },
   "entry": {
     "title": "Titel",

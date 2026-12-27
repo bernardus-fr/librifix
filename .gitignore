@@ -1,0 +1,7 @@
+# Créés par Librifix au premier lancement ou pendant son utilisation
+/logs/
+/temp/
+/config.ini
+/.librifix.lock
+/.venv/
+__pycache__/

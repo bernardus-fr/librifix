@@ -16,12 +16,11 @@
 # You should have received a copy of the GNU General Public License along with this program.
 # If not, see <http://www.gnu.org/licenses/>.
 
+import json
 import sys
 import os
-import re
-from pathlib import Path
 from bs4 import BeautifulSoup
-from LibFix import utils
+from LibFix import images, utils
 
 def find_epub_image(image_path):
     """
@@ -31,7 +30,9 @@ def find_epub_image(image_path):
     images_map = "temp/images_map.json"
     if not os.path.exists(images_map):
         return None
-    return utils.check_json_value(images_map, Path(image_path).name)
+    with open(images_map, "r", encoding="utf-8") as f:
+        noms = json.load(f)
+    return noms.get(images.trouver(image_path, noms))
 
 def validate_image_file(image_path):
     """
@@ -143,17 +144,19 @@ def process_chapter_file(book_name, input_file, output_file):
         # Compteurs pour statistiques
         paragraph_count = 0
         image_count = 0
+        titre_ajoute = False
         
         # Traitement ligne par ligne
-        for i, line in enumerate(lines):
+        for line in lines:
             line = line.strip()
             
             # Ignorer les lignes vides
             if not line:
                 continue
             
-            # Première ligne = titre du chapitre
-            if i == 0:
+            # Première ligne non vide = titre du chapitre
+            if not titre_ajoute:
+                titre_ajoute = True
                 h1_tag = soup.new_tag('h1')
                 h1_tag['id'] = "toc_1"
                 # Préservation des balises HTML existantes (notes, etc.)
@@ -174,9 +177,8 @@ def process_chapter_file(book_name, input_file, output_file):
                     
                     utils.log_message("INFO", f"Image traitée: {line}")
                 else:
-                    # Ajout d'un commentaire pour image introuvable
-                    comment = soup.new_string(f"<!-- Image introuvable: {line} -->")
-                    body.append(comment)
+                    # Rien n'est affiché dans le livre: l'utilisateur a été prévenu avant le
+                    # traitement (voir verif_noms.sh)
                     utils.log_message("WARNING", f"Image ignorée (introuvable): {line}")
             
             # Ligne normale = paragraphe

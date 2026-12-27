@@ -68,6 +68,23 @@ def remove_specific_namespaces(elem):
                 else:
                     el.attrib[attr_name] = value  # Supprimer les autres préfixes
 
+# Texte complet du titre, sans balises ni appels de note
+def texte_titre(h1):
+    def parcourir(element):
+        # Lien vers une note, voir chapitre.py: remplacé par un repère, retiré ensuite avec
+        # les parenthèses qui l'entourent
+        if element.tag == "a" and re.search(r"#nbp[0-9]+-[0-9]+$", element.get("href", "")):
+            return "\0"
+        if element.tag == "br":
+            return " "
+        texte = element.text or ""
+        for enfant in element:
+            texte += parcourir(enfant) + (enfant.tail or "")
+        return texte
+
+    texte = re.sub(r"\s*\(\0\)", "", parcourir(h1))
+    return " ".join(texte.split())
+
 # Chargement du fichier et extraction des données
 def extract_title_and_id(file_path):
     """Extrait le titre et l'ID d'un fichier XHTML donné."""
@@ -79,7 +96,7 @@ def extract_title_and_id(file_path):
         # Recherche du titre et de l'ID dans la balise <h1>
         h1_element = root.find(".//h1")
         if h1_element is not None:
-            title = h1_element.text or "Sans titre"
+            title = texte_titre(h1_element) or "Sans titre"
             file_id = h1_element.get("id")
         else:
             title, file_id = "Sans titre", None

@@ -276,6 +276,7 @@ check_program_integrity() {
     local scripts_python=(
         "$GEN_UUID"
         "$NOMS_FICHIERS"
+        "$CONVERTIR_NOTES"
         "$ANALYSE_FILES"
         "$SYNC_CHAP_NOTES"
         "$TRAIT_CHAP_REF"

@@ -115,6 +115,8 @@ If two files match the same name, for example `chapter1.txt` and `chapitre01.txt
   - Cover image: `cover.[jpg|jpeg|png]`
   - Back cover: `4cover.[jpg|jpeg|png]`
   - Other images: `other_image.[jpg|jpeg|png|gif]`, never renamed by the rules above, inserted in the text as described below
+  - Images other than covers may be placed in subfolders. Mention them with their path, `images/photo.png`, or with their name only, `photo.png`. The path is needed if several subfolders contain an image with the same name. Images in subfolders are added to the EPUB only if a text mentions them.
+  - Transparent images converted to JPG get a white background. Animated GIFs are kept as they are.
   - Extensions may be in upper or lower case. Images may be converted to JPG and renamed in the EPUB (spaces and special characters become `_`); always use the original file name in your text files.
 - **Text files**:
   - Title page: `page_de_garde.xhtml`
@@ -138,22 +140,25 @@ If two files match the same name, for example `chapter1.txt` and `chapitre01.txt
 ### Text File Formatting Rules
 
 - Save text files as UTF-8 if possible. UTF-16 files with a byte order mark and older Windows files are converted automatically in the working copy: Windows-1250 for books in Croatian, Czech, Hungarian, Polish and Romanian, Windows-1252 for the other languages except Esperanto. If a file cannot be read, Librifix names it before processing so you can correct it. An older encoding cannot always be detected with certainty: check the accented letters in the book.
-- The first line of the file must be the chapter title.
+- The first line of the file must be the chapter title. Blank lines before it are ignored. It may contain italics or footnote references: the table of contents shows the full title, without them.
 - Footnote references within a chapter should be formatted as numbers in square brackets: `[1]`, `[2]`, `[X]`, etc. The number of footnotes is not limited.
 - The first line of a footnote file can be a title. It is optional: the file can start directly with `[1]`.
 - In footnote files, each note should start on a new line with its number in square brackets: `[1]`, `[2]`, `[X]`, etc.
 - A number in square brackets becomes a link only if this note exists in the footnote file of the chapter. Otherwise it is left as is, for example `[1978]`. Numbers in parentheses, such as `(1978)`, are never read as footnote references.
 - To insert an image, write its file name alone on a line, optionally followed by a colon and a description: `photo.png: Description of the photo`.
+- If an image cannot be found, Librifix lists it before processing. You can correct it, or continue without it: neither the image nor its description appears in the book.
 
 ### Converting Older Books
 
-Up to version 1.2.7-claude, footnotes were written `(1)` in chapters and `1)` in footnote files. To convert a book, run this command from the root directory of the program:
+Up to version 1.2.7-claude, footnotes were written `(1)` in chapters and `1)` in footnote files. Librifix detects these books before processing and offers to convert them. The unclear cases are listed in the window, with details in the log. The conversion is done in its working copy: your files are never modified, so the question is asked again each time.
+
+To convert a book permanently, run this command from the root directory of the program:
 
 ```bash
 python3 scripts/py/convertir_notes.py path/to/my_book
 ```
 
-The converted book is created next to the original, in `my_book_converti`; the original is never modified. To choose another location, add it at the end of the command. Unclear cases are listed so you can check them: years such as `(1978)`, numbers without a matching note, duplicate or out-of-sequence notes, and notes never referenced in the text.
+The converted book is created next to the original, in `my_book_converti`, and must use the internal file names listed above, such as `notes_chapitre1.txt`; the original is never modified. To choose another location, add it at the end of the command. Unclear cases are listed so you can check them: years such as `(1978)`, numbers without a matching note, duplicate or out-of-sequence notes, and notes never referenced in the text.
 
 ### Metadata
 
@@ -182,9 +187,17 @@ Once the metadata and the working folder are entered, a last window asks where t
 
 Processing then runs without further questions. If the EPUB cannot be saved at the end, for example because a USB drive was removed, Librifix asks for another location. EPUBCheck and Calibre use the saved file.
 
+## Known Limitations
+
+- **XHTML chapters**: chapters provided as `.xhtml` files are added to the book, but not to the table of contents.
+- **Languages**: some languages offered in the list are declared as English in the EPUB, because Librifix does not know their code. This affects most languages other than the 20 book languages and, in some interface languages, a few of those too: Corsican in German and Portuguese, Dutch in Spanish, Polish in Portuguese. The French interface is not affected.
+- **Fonts**: `.woff` and `.woff2` fonts, and fonts with an extension in upper case such as `.TTF`, are not embedded in the EPUB. Use `.ttf` or `.otf` files.
+- **Date**: the format of the date entered is not checked. Use `YYYY-MM-DD`.
+- **Launch**: Librifix only works when launched from its own folder.
+
 ## Version History
 
-### Alpha Version 1.XX
+### Version 1.x
 
 - v1.0: Initial functional version of the project.
 - v1.1: 2025-02-06 Minor update - small improvements
@@ -192,7 +205,8 @@ Processing then runs without further questions. If the EPUB cannot be saved at t
 - v1.2.7-claude: 2026-12-26 EPUB compliance, image and dependency fixes
 - v1.2.8-claude: 2026-12-27 New footnote format, book converter
 - v1.2.9-claude: 2026-12-27 Choice of EPUB name and folder, multilingual file names
-- v1.2.10-claude: 2026-12-27 Current version. See [CHANGELOG.md](CHANGELOG.md) for details.
+- v1.2.10-claude: 2026-12-27 Zenity, text encoding and footnote fixes
+- v1.3: 2026-12-27 Current version. Title and image fixes, conversion of older books offered in a window. See [CHANGELOG.md](CHANGELOG.md) for details.
 
 ### Beta Version 2.0 (Upcoming)
 

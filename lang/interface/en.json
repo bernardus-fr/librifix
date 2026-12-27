@@ -29,7 +29,9 @@
     "retry": "Try again",
     "quit": "Quit",
     "recheck": "Check again",
-    "continue_without": "Continue without these files"
+    "continue_without": "Continue without these files",
+    "convert": "Convert",
+    "continue_unconverted": "Continue without converting"
   },
   "text": {
     "data_base": "Basic data - All fields are mandatory",
@@ -52,7 +54,10 @@
     "names_duplicate": "Several files match the same name:\n%s\nRename them or remove them from the working folder, then check again.",
     "names_unknown": "These text files are not recognized:\n%s\nThey must have a supported name, for example chapter1.txt (see README.md), and be placed directly in the working folder.",
     "encoding_unknown": "These text files cannot be read, their encoding is not recognized:\n%s\nSave them as UTF-8 with a text editor, then check again.",
-    "error_zenity": "Zenity could not display a window. See the latest log in logs/errors."
+    "error_zenity": "Zenity could not display a window. See the latest log in logs/errors.",
+    "images_missing": "These images mentioned in the texts cannot be found:\n%s\nIf you continue, they will not appear in the book, nor will their descriptions. If several subfolders contain an image with this name, write its path, for example images/photo.png.",
+    "old_notes": "This book uses the old footnote format, with numbers in parentheses such as (1):\n%s\nWithout conversion, these footnotes will have no links. Do you want to convert them to the [1] format?\nThe conversion is done in a working copy: your files are not modified.",
+    "old_notes_check": "Passages to check in the book:\n%s"
   },
   "entry": {
     "title": "Title",

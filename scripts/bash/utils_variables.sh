@@ -53,6 +53,7 @@ EPUBIZER="$BASH_DIR/epubizer.sh"
 # Scripts python
 GEN_UUID="$PY_DIR/uuid_gen.py"
 NOMS_FICHIERS="$PY_DIR/noms_fichiers.py"
+CONVERTIR_NOTES="$PY_DIR/convertir_notes.py"
 ANALYSE_FILES="$PY_DIR/analyse_files.py"
 SYNC_CHAP_NOTES="$PY_DIR/synch.py"
 TRAIT_CHAP_REF="$PY_DIR/chapitre.py"

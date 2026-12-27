@@ -52,6 +52,7 @@ image_basename="${image_file%.*}"
 # Choisir le nom final de l'image dans l'EPUB et l'enregistrer dans images_map.json, que
 # gen_html_chap.py utilise pour retrouver l'image. Si le nom est déjà pris par une autre
 # image (sans tenir compte de la casse), un numéro est ajouté: photo.jpg, photo_2.jpg...
+# Le sous-dossier fait partie du nom: images/photo.png donne images_photo.png
 # Utilisation: set_final_name <extension>
 set_final_name() {
     local extension="${1,,}"
@@ -89,11 +90,21 @@ process_image() {
     # image_path et image_file sont les variables globales
     
     # Vérifier la taille et les dimensions de l'image
-    local image_size=$(identify -format "%b" "$image_path")
-    local image_width=$(identify -format "%w" "$image_path")
-    local image_height=$(identify -format "%h" "$image_path")
-    local image_depth=$(identify -format "%z" "$image_path")
-    local image_colors=$(identify -format "%k" "$image_path")
+    # (une ligne par image: un GIF animé en contient plusieurs)
+    local infos image_size image_width image_height image_depth image_colors
+    infos="$(identify -format "%b %w %h %z %k\n" "$image_path")"
+    read -r image_size image_width image_height image_depth image_colors <<< "$infos"
+
+    # Le redimensionnement ou la conversion abîmerait un GIF animé, et une image illisible ne
+    # peut pas être convertie: l'original est conservé
+    local garder_original=false
+    if [[ -z "$infos" ]]; then
+        garder_original=true
+        "$LOG" add ERROR "│ Image illisible, copiée telle quelle : $image_file"
+    elif [[ "$infos" == *$'\n'* ]]; then
+        garder_original=true
+        "$LOG" add DEBUG "│ Image animée, copiée telle quelle : $image_file"
+    fi
     
     "$LOG" add DEBUG "│ Dimensions de l'image : ${image_width}x${image_height}, Taille : ${image_size}"
     "$LOG" add DEBUG "│ Profondeur de couleur : ${image_depth} bits, Couleurs : ${image_colors}"
@@ -111,7 +122,7 @@ process_image() {
     fi
     
     # Redimensionner l'image si elle excède les dimensions autorisées
-    if (( image_width > 1300 || image_height > 2000 )); then
+    if [[ "$garder_original" == false ]] && (( image_width > 1300 || image_height > 2000 )); then
         "$LOG" add DEBUG "│ Redimensionnement de l'image au plus proche de 1024x1600 pixels."
         
         if [[ "$is_1bit" == true ]]; then
@@ -125,10 +136,12 @@ process_image() {
     fi
     
     # Convertir en JPG si ce n'est pas déjà le cas
-    # La conversion passe par un fichier temporaire pour ne pas écraser une autre image
+    # La conversion passe par un fichier temporaire pour ne pas écraser une autre image.
+    # Le JPG n'a pas de transparence: elle est remplacée par un fond blanc, et non noir
+    local fond_blanc=(-background white -alpha remove -alpha off)
     local final_extension="${image_file##*.}"
     local temp_jpg="${image_path}.tmp.jpg"
-    if [[ ! "${image_file,,}" =~ \.jpg$ ]]; then
+    if [[ "$garder_original" == false && ! "${image_file,,}" =~ \.jpg$ ]]; then
         # Pour les images 1-bit, évaluer si la conversion JPG est pertinente
         if [[ "$is_1bit" == true ]]; then
             "$LOG" add DEBUG "│ Image 1-bit détectée - évaluation de la pertinence de conversion JPG."
@@ -137,16 +150,17 @@ process_image() {
             local original_size=$(stat -c%s "$image_path")
             
             # Conversion JPG de test
-            distr_magick_convert "$image_path" -quality 95 "$temp_jpg"
-            local jpg_size=$(stat -c%s "$temp_jpg")
+            distr_magick_convert "$image_path" "${fond_blanc[@]}" -quality 95 "$temp_jpg"
+            local jpg_size=$(stat -c%s "$temp_jpg" 2>/dev/null)
             
-            if (( jpg_size < original_size )); then
+            # Une conversion échouée ne donne pas de fichier: garder l'original
+            if (( ${jpg_size:-0} > 0 && jpg_size < original_size )); then
                 "$LOG" add DEBUG "│ Conversion JPG bénéfique pour image 1-bit (${jpg_size} vs ${original_size} octets)."
                 image_path="$temp_jpg"  # Modifier la variable globale
                 final_extension="jpg"
             else
                 "$LOG" add DEBUG "│ Format original plus léger pour image 1-bit (${original_size} vs ${jpg_size} octets)."
-                rm "$temp_jpg"
+                rm -f "$temp_jpg"
             fi
         else
             # Traitement normal pour les images couleur
@@ -156,18 +170,18 @@ process_image() {
             local original_size=$(stat -c%s "$image_path")
             
             # Effectuer la conversion
-            distr_magick_convert "$image_path" "$temp_jpg"
+            distr_magick_convert "$image_path" "${fond_blanc[@]}" "$temp_jpg"
 
             # Comparer les tailles et garder le plus léger
-            local converted_size=$(stat -c%s "$temp_jpg")
+            local converted_size=$(stat -c%s "$temp_jpg" 2>/dev/null)
             
-            if (( converted_size < original_size )); then
+            if (( ${converted_size:-0} > 0 && converted_size < original_size )); then
                 "$LOG" add DEBUG "│ Fichier converti plus léger (${converted_size} vs ${original_size} octets), conservation de la version JPG."
                 image_path="$temp_jpg"  # Modifier la variable globale
                 final_extension="jpg"
             else
                 "$LOG" add DEBUG "│ Fichier original plus léger (${original_size} vs ${converted_size} octets), conservation de l'original."
-                rm "$temp_jpg"  # Supprimer la version convertie
+                rm -f "$temp_jpg"  # Supprimer la version convertie
             fi
         fi
     fi

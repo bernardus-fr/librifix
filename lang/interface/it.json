@@ -29,7 +29,9 @@
     "retry": "Riprova",
     "quit": "Esci",
     "recheck": "Verifica di nuovo",
-    "continue_without": "Continua senza questi file"
+    "continue_without": "Continua senza questi file",
+    "convert": "Converti",
+    "continue_unconverted": "Continua senza convertire"
   },
   "text": {
     "data_base": "Dati di base - Tutti i campi sono obbligatori",
@@ -52,7 +54,10 @@
     "names_duplicate": "Più file corrispondono allo stesso nome:\n%s\nLi rinomini o li tolga dalla cartella di lavoro, poi verifichi di nuovo.",
     "names_unknown": "Questi file di testo non sono riconosciuti:\n%s\nDevono avere un nome previsto, ad esempio capitolo1.txt (vedere README.md), e trovarsi direttamente nella cartella di lavoro.",
     "encoding_unknown": "Questi file di testo sono illeggibili, la loro codifica non è riconosciuta:\n%s\nLi salvi in UTF-8 con un editor di testo, poi verifichi di nuovo.",
-    "error_zenity": "Zenity non è riuscito a mostrare una finestra. Vedere l'ultimo log in logs/errors."
+    "error_zenity": "Zenity non è riuscito a mostrare una finestra. Vedere l'ultimo log in logs/errors.",
+    "images_missing": "Queste immagini citate nei testi non sono state trovate:\n%s\nSe continua, non appariranno nel libro, e nemmeno la loro descrizione. Se più sottocartelle contengono un'immagine con questo nome, indichi il percorso, per esempio images/photo.png.",
+    "old_notes": "Questo libro usa il vecchio formato delle note, con numeri tra parentesi tonde come (1):\n%s\nSenza conversione, queste note non avranno collegamenti. Vuole convertirle nel formato [1]?\nLa conversione avviene in una copia di lavoro: i suoi file non vengono modificati.",
+    "old_notes_check": "Passaggi da verificare nel libro:\n%s"
   },
   "entry": {
     "title": "Titolo",

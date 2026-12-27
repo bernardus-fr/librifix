@@ -116,6 +116,9 @@ def analyze_user_files(input_dir, output_json):
     for root, _, files in os.walk(input_dir):
         for file in files:
             filepath = Path(root) / file
+            # Une image peut être rangée dans un sous-dossier: son chemin est conservé
+            if filepath.suffix.lower().lstrip(".") in IMAGE_EXTENSIONS:
+                file = filepath.relative_to(input_dir).as_posix()
             all_files.append(file)
             status = categorize_file(file)
             files_status[file] = status
