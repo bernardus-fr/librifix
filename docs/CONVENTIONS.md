@@ -1,0 +1,207 @@
+# Conventions et configuration
+
+## Ce qu'est une convention
+
+Une convention dit à Librifix comment lire tes sources : quels fichiers sont des chapitres, à quoi ressemble une note, un titre, une image. En v1, elle était écrite dans le code. Ici, c'est **un fichier que tu peux lire, copier et changer**. Il s'adresse au module `reader`, le seul à savoir ce qu'il veut dire : le core se contente de le lui transmettre.
+
+Il y a trois façons de s'en servir, de la plus simple à la plus précise :
+
+1. **Ne rien faire.** La convention `librifix`, par défaut, s'applique.
+2. **Laisser deviner.** `librifix detect mon_dossier` essaie les conventions connues, dit laquelle colle le mieux et ce qui reste douteux, et l'enregistre si tu ajoutes `--save ma-convention`.
+3. **Décrire la tienne.** Tu pars d'une convention existante et tu n'écris que ce qui change.
+
+La troisième seule ne suffirait pas : décrire un livre avant de commencer, c'est encore du travail. C'est pourquoi la détection passe avant.
+
+## À quoi ça ressemble
+
+La convention par défaut :
+
+```toml
+name = "librifix"
+version = 1
+
+[files]                         # dans l'ordre du livre
+dedication = ["dédicace", "dedication"]
+preface = ["préface", "preface"]
+foreword = ["avant-propos", "foreword"]
+introduction = ["introduction"]
+prologue = ["prologue"]
+chapter = ["chapitre {n}", "chapter {n}"]
+epilogue = ["épilogue", "epilogue"]
+conclusion = ["conclusion"]
+afterword = ["postface", "afterword"]
+appendix = ["annexe {n}", "annexe", "appendix {n}", "appendix"]
+glossary = ["glossaire", "glossary"]
+bibliography = ["bibliographie", "bibliography"]
+acknowledgments = ["remerciements", "acknowledgments"]
+other = ["autre {text}", "other {text}"]
+back-cover = ["quatrième de couverture", "back cover"]
+notes = ["notes {file}"]
+cover = ["couverture", "cover"]   # une image
+
+[text]
+escape = '\'                   # \[3] reste [3]. Vide : désactivé
+html = false                   # true : comprendre <b>, <i>... dans les .txt
+
+[structure]
+title = "first-line"
+paragraph = "line"             # une ligne = un paragraphe
+subheading = ["## {text}"]
+separator = ["* * *", "***"]   # une coupure entre deux scènes
+
+[notes]
+reference = ["[{n}]"]
+reference-order = "any"        # la note existe : ça suffit
+start = ["[{n}] {text}"]
+placement = "file"            # un fichier de notes par chapitre
+
+[images]
+line = ["{file}: {caption}", "{file}"]
+
+[style]
+italic = ["*{text}*"]
+bold = ["**{text}**"]
+```
+
+La même, avec des accolades pour les notes. `base` reprend tout le reste :
+
+```toml
+name = "braces"
+base = "librifix"
+
+[notes]
+reference = ["{{n}}"]
+start = ["{{n}} {text}"]
+```
+
+Un vieux livre en un seul fichier, repris du papier :
+
+```toml
+name = "old-txt"
+base = "librifix"
+
+[structure]
+title = ["CHAPITRE {n}", "CHAPITRE {roman}"]
+paragraph = "blank-line"       # les lignes coupées sont recollées
+
+[notes]
+reference = ["({n})", "{superscript}"]
+reference-order = "sequential"  # les premiers appels doivent se suivre
+start = ["({n}) {text}", "{n}) {text}"]
+placement = "page-bottom"
+```
+
+Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écrire et partager sa convention :
+
+| Mot-clé | Sens |
+|---|---|
+| `files` et ses parties | les noms de fichiers : `preface` (préface), `foreword` (avant-propos), `chapter` (chapitre), `afterword` (postface), `appendix` (annexe), `acknowledgments` (remerciements), `back-cover` (quatrième de couverture)... |
+| `cover` | l'image de couverture |
+| `title`, `subheading`, `paragraph`, `separator` | titre, intertitre, paragraphe, coupure entre deux scènes |
+| `escape`, `html` | le signe qui annule un appel ou un style, les balises HTML |
+| `reference`, `start` | l'appel dans le texte, le début de la note |
+| `reference-order` | `any` : un appel est accepté dès que la note existe. `sequential` : le premier appel de chaque note doit aussi suivre la numérotation |
+| `placement` | où sont les notes : `file` (à part), `end` (fin du fichier), `page-bottom` (bas de page) |
+| `first-line`, `line`, `blank-line` | première ligne, chaque ligne, séparé par une ligne vide |
+| `italic`, `bold` | italique, gras |
+
+## Les motifs
+
+Un motif s'écrit comme un exemple, avec des cases à remplir. Tout ce qui est hors des cases est pris au pied de la lettre.
+
+| Case | Reconnaît |
+|---|---|
+| `{n}` | un nombre : 1, 74, 150 |
+| `{roman}` | un nombre romain : IV |
+| `{superscript}` | un petit chiffre : ² |
+| `{text}`, `{caption}` | du texte |
+| `{file}` | le nom d'un fichier du livre |
+
+Un mot inconnu entre accolades, comme `{nun}`, est une erreur. On peut donner plusieurs motifs pour la même chose. Pour les noms de fichiers, majuscules, accents, espaces, tirets et zéros sont ignorés.
+
+Trois règles s'appliquent toujours, quelle que soit la convention :
+- **Un appel ne devient un lien que si la note existe.** `(1954)` reste donc une année. Pour des signes courants dans un texte, comme `(2)` ou `²`, ça ne suffit pas : « 5 m² » deviendrait un appel à la note 2. `reference-order = "sequential"` demande en plus que le premier appel de chaque note suive la numérotation, et laisse le texte tel quel sinon.
+- **Une note peut être appelée autant de fois qu'on veut.** Tu ne l'écris qu'une fois. Avec `sequential`, les appels répétés sont liés et listés à vérifier. Si l'un d'eux n'en est pas un, un `\` devant l'annule.
+- **Une ligne n'est une image que si le fichier existe.** « Ouvrez logo.png » reste une phrase.
+
+Ces trois exemples et un chapitre de 101 notes serviront de tests (`ETAPES.md`). Si un cas n'entre pas dans ces motifs, il faut un module, pas une convention plus compliquée : un fichier de configuration ne doit pas devenir un langage de programmation.
+
+## Les fichiers de configuration
+
+La configuration est en **TOML** : lisible, avec des commentaires, et standard en Rust. Chaque niveau complète le précédent et l'emporte sur lui :
+
+| Niveau | Où | Contient |
+|---|---|---|
+| 1. Défaut | dans le programme | convention `librifix`, chaîne et réglages de base. Elle reste à ce niveau même quand ta convention la reprend avec `base`, donc tes préférences passent devant |
+| 2. Tes préférences | `~/.config/librifix/config.toml` | langue, modules par défaut, nombre de threads |
+| 3. Tes conventions | `~/.config/librifix/conventions/` | un fichier par convention, facile à partager |
+| 4. Le livre | `librifix.toml` du projet | métadonnées, convention choisie, chaîne, exceptions |
+| 5. La commande | `librifix build --set epub.style=classic` | un choix pour cette fois |
+
+Sous Windows et macOS, ces dossiers suivent l'usage du système.
+
+**Un projet garde sa propre copie de la convention**, dans son dossier `conventions/`. Tu peux donc améliorer la tienne sans changer un livre déjà fini. Librifix te dit quand la copie n'est plus à jour, et `librifix update mon_livre` la remplace.
+
+Le risque de plusieurs niveaux, c'est de ne plus savoir d'où vient un réglage. `librifix config` affiche donc chaque valeur avec le fichier qui l'a fixée. Une faute de frappe dans un nom de réglage est une erreur claire, jamais ignorée.
+
+## Le fichier d'un livre
+
+```toml
+[book]
+title = "Alan Turing"
+authors = ["Jean Dupont"]
+language = "fr"
+
+[book.series]
+name = "Vies de savants"
+volume = 2
+
+[options.reader]
+convention = "old-txt"
+
+[options.reader.notes]          # une exception, pour ce livre seulement
+placement = "end"
+
+[pipeline]
+steps = ["import", "dehyphenate", "reader", "epub", "epubcheck"]
+
+[options.epub]
+style = "classic"
+```
+
+Tout ce qui s'adresse à un module est sous `[options.nom-du-module]`. Le core sait ainsi à qui le remettre sans avoir à le comprendre.
+
+L'ordre des étapes compte. `import` lit les fichiers, `reader` applique la convention. `dehyphenate` passe entre les deux, parce qu'il a besoin de voir où chaque ligne finit : une fois les paragraphes recollés par `reader`, un mot coupé ne se distingue plus d'un vrai trait d'union. Tu n'as pas à le retenir : `librifix add dehyphenate mon_livre` place le module au bon endroit. Tu peux ensuite changer l'ordre dans ce fichier.
+
+## Les images
+
+Une image s'écrit seule sur sa ligne, avec son sous-titre si elle en a un :
+
+```
+turing.jpg: Alan Turing en 1936
+```
+
+Rien d'autre n'est à écrire dans le texte. Un epub demande aussi une description, lue à voix haute à ceux qui ne voient pas l'image. Par défaut, Librifix reprend le sous-titre. Tu peux changer ce choix pour tout le livre, et décrire vraiment les images importantes :
+
+```toml
+[options.epub]
+default-alt = "caption"         # ou "none", ou un texte fixe
+
+[options.reader.alt]
+"turing.jpg" = "Portrait d'un jeune homme en veste, de face"
+```
+
+Un sous-titre dit de quoi il s'agit, rarement ce qu'on voit. Librifix ne déclare donc pas ces images comme décrites.
+
+## Un modèle pour une série
+
+Quand plusieurs tomes partagent les mêmes réglages :
+
+```
+librifix template save tome-1 --name vies-de-savants
+librifix new tome-2 --template vies-de-savants
+```
+
+Le modèle garde ce qui est commun à la série, comme l'auteur, la convention et le style. Il laisse de côté ce qui est propre à un tome, comme le titre, le numéro et l'ISBN. La liste exacte est dans le cahier des charges (PRJ-11 et PRJ-12).
+
+`new` **recopie** le modèle. Si tu le changes ensuite, les tomes déjà créés ne bougent pas : un livre terminé ne doit pas changer d'aspect dans ton dos.

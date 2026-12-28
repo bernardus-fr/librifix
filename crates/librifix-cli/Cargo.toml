@@ -1,0 +1,17 @@
+[package]
+name = "librifix-cli"
+description = "The librifix command"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Le crate s'appelle `librifix-cli`, mais la commande qu'on tape est `librifix`.
+[[bin]]
+name = "librifix"
+path = "src/main.rs"
+
+[dependencies]
+librifix-core = { path = "../librifix-core" }
+
+[lints]
+workspace = true

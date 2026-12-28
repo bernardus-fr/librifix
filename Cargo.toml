@@ -1,0 +1,21 @@
+# Le projet entier : la liste des crates, et ce qu'ils ont en commun.
+
+[workspace]
+members = [
+    "crates/librifix-contrat",
+    "crates/librifix-core",
+    "crates/librifix-cli",
+]
+resolver = "3"
+
+# Écrit une seule fois ici, repris par chaque crate avec `workspace = true`.
+[workspace.package]
+version = "2.0.0-dev"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+# Règles vérifiées dans tous les crates. Celles du core, plus strictes, sont en tête
+# de son `lib.rs` et de celui du contrat.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"          # devient une erreur avec `cargo clippy -- -D warnings`

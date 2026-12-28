@@ -1,0 +1,9 @@
+[package]
+name = "librifix-core"
+description = "Runs Librifix projects: settings, module chain and reports"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

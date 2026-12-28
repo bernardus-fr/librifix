@@ -1,0 +1,32 @@
+# Lance les contrôles de CLAUDE.md à chaque envoi sur GitHub, sur les trois systèmes.
+
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+# Ces contrôles lisent le code, ils n'ont rien à modifier dans le dépôt.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      # Un échec sur un système n'empêche pas de voir le résultat des autres.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test

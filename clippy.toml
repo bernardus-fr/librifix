@@ -1,0 +1,6 @@
+# Un test qui plante est un test raté : c'est ce qu'on veut.
+# Ces raccourcis, refusés dans le core, y sont donc permis.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true

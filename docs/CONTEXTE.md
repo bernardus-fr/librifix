@@ -1,0 +1,97 @@
+# Contexte
+
+## Ce que Librifix veut être
+
+Librifix prend de la matière brute et en fait un livre numérique propre, avec le moins de travail manuel possible. La matière peut être un texte déjà découpé, un vieux txt, ou des pages numérisées. Le résultat est un epub.
+
+La v1 est née de scripts utiles mis bout à bout. Le projet repart de zéro : on garde le but, pas la structure ni les habitudes.
+
+Les objectifs, du plus proche au plus lointain :
+
+1. **Fabriquer** un epub conforme à partir de textes et d'images.
+2. **Récupérer** un vieux txt ou une sortie d'OCR sans devoir le recoder à la main.
+3. **Numériser** : partir d'images de pages, les nettoyer, lire le texte, retrouver la structure du livre.
+4. **Diffuser** les livres : page web, catalogue, publication.
+5. **Diffuser le programme** : l'installer facilement sous Linux, Windows et macOS, et permettre à d'autres d'écrire des modules.
+
+## Les principes
+
+**Le texte reste du texte.** On écrit presque comme sur une page ordinaire, avec le moins de signes possible. Ce que Librifix peut déduire ou régler ailleurs ne s'écrit pas dans le texte.
+
+**Le programme s'adapte au texte, pas l'inverse.** Librifix a une convention par défaut, mais aucune n'est imposée. On peut décrire la sienne, et Librifix essaie d'abord de la deviner.
+
+**Tout le travail est dans des modules.** Fabriquer un epub en est un parmi d'autres. Le core est la langue qu'ils ont en commun, et celui qui les fait travailler ensemble.
+
+**Le terminal d'abord.** Tout ce que fait Librifix peut se faire en ligne de commande. Une interface graphique ne sait rien faire de plus, elle le rend plus facile.
+
+**Automatique ne veut pas dire opaque.**
+
+| Confiance | Exemple | Ce que fait Librifix |
+|---|---|---|
+| Sûre | `(1)` alors que la note 1 existe et que les appels se suivent | Il corrige, et l'indique en info |
+| Probable | Un nombre seul sur sa ligne, qui suit la numérotation des pages | Il corrige, et le liste à vérifier |
+| Douteuse | `(1978)` alors qu'aucune note 1978 n'existe | Il ne touche à rien, et le liste |
+
+**Les sources sont intouchables**, et aucun texte ne quitte la machine sans que tu l'aies demandé.
+
+## La norme epub
+
+- **EPUB 3.3**, la recommandation actuelle du W3C. La 3.4 est encore candidate en décembre 2026 : on la suit, on ne dépend pas de ses nouveautés.
+- **Lisible en epub 2** : `toc.ncx` et section `guide`, images en JPEG, PNG ou GIF.
+- **Vérifié par epubcheck** 5.4.0.
+- **Accessible** : la norme EPUB Accessibility 1.1 impose de déclarer `accessMode`, `accessibilityFeature` et `accessibilityHazard`. Librifix ne déclare que ce qui est vrai, et signale les images sans vraie description.
+
+## Hors sujet
+
+Librifix ne remplace ni un traitement de texte, ni un éditeur d'epub comme Sigil, ni une bibliothèque comme Calibre. Pas de DRM.
+
+## Décisions
+
+Validées par Tom le 27 décembre 2026, sauf date indiquée. Une décision peut être rouverte, mais on le fait exprès : on en parle, puis on met ce tableau à jour.
+
+| Sujet | Choix | État |
+|---|---|---|
+| Étapes | Un premier epub simple à l'étape 2, projets et modules externes à l'étape 3 | Décidé le 28 décembre |
+| Langage | Rust, avec des étapes assez petites pour l'apprendre | Décidé |
+| Point de départ | Zéro. La v1.3 n'est pas un modèle | Décidé |
+| Core | Le langage commun des modules, le projet, la chaîne et le compte rendu. Rien d'autre. En ligne de commande d'abord | Décidé |
+| Évolution | On fixe maintenant l'essentiel, le reste peut s'ajouter sans rien casser | Décidé |
+| Projets | Un projet = un livre, avec des modèles de projet pour les séries | Décidé |
+| Textes d'un projet | Copiés dans son dossier `sources/` à la création. C'est la copie qu'on corrige | Décidé le 28 décembre |
+| Modules | Tout est module, faciles à ajouter, enchaînés ou appelés | Décidé |
+| Place des modules | Automatique, selon onze catégories, ou choisie à la main. Installer un module ne l'active pas | Décidé le 28 décembre |
+| Format produit | L'epub, et lui seul. Une seule chaîne par livre. Un autre format pourra s'ajouter sans casser les projets existants | Décidé le 28 décembre |
+| Conventions | Une par défaut, toutes réglables, interprétées par le module `reader` | Décidé |
+| Lecture | En deux modules : `import` lit les fichiers, `reader` applique la convention. Les corrections de vieux txt passent entre les deux | Décidé le 28 décembre |
+| Contenu d'un livre | Avec listes, vers, tableaux, liens, exposants et indices dès le départ | Décidé le 28 décembre |
+| Intertitres | Des blocs dans leur partie. Les sous-parties sont réservées aux vraies divisions | Décidé le 28 décembre |
+| Notes répétées | La note est écrite une seule fois dans les sources, et appelée autant de fois qu'on veut. Dans l'epub, un retour par appel, ou une copie par appel sur demande | Décidé le 28 décembre |
+| Convention d'un projet | Copiée dans le projet. Elle ne change que sur demande | Décidé le 28 décembre |
+| Fichiers de configuration | Oui, en TOML, pour les conventions, les modules et les projets | Décidé |
+| Forme des modules | Interne en Rust, ou programme externe dans n'importe quel langage | Décidé |
+| Interfaces | Des programmes à part, pas des modules. Même dépôt au début | Décidé |
+| Gui | Qt 6 avec des écrans en QML | Décidé |
+| Webui | Serveur `axum`, pages en Svelte | Décidé |
+| Contenu de la 2.0 | Le core complet au terminal, epub et vieux txt. Les interfaces sortent ensuite, à leur rythme | Décidé |
+| Dépôt | Le même, branche `v2` créée vide. Pas de fusion avec la v1 : à la sortie de la 2.0, `v2` devient la branche principale | Décidé |
+| Langue | Français pour le code et `docs/`. Anglais pour tout ce qui est public : README, CHANGELOG, commandes, fichiers de configuration, échanges JSON | Décidé |
+| Licence | GPL v3 ou ultérieure | Décidé |
+
+## Pourquoi ces bibliothèques
+
+**Gui : Qt 6.** L'interface devra montrer des pages numérisées, avec un zoom fluide et des zones à déplacer à la souris, de longues listes de signalements, et un aperçu du livre.
+
+| | Pour | Contre |
+|---|---|---|
+| **Qt 6 / QML** | Le plus complet. Images zoomables, tableaux, et un vrai moteur web pour l'aperçu de l'epub (QtWebEngine). Sigil et ScanTailor, proches de nos besoins, sont en Qt | N'est pas en Rust. Programme lourd à distribuer |
+| **Slint** | Pensé pour Rust, léger, sous GPL. Le meilleur second choix | Rien trouvé sur un aperçu web. Glisser-déposer limité à l'intérieur de l'application dans la 1.17 |
+| **Tauri** | Écrans en HTML et CSS, partagés avec la webui | Sous Linux, il dépend de WebKitGTK : fenêtres vides documentées avec NVIDIA, et remplacement par Chromium encore expérimental |
+| **egui, iced** | Tout en Rust | Pas d'aperçu web intégré, plus de choses à construire soi-même |
+
+Tauri aurait permis de n'écrire qu'une interface pour la gui et la webui, mais ce n'est pas le meilleur choix pour une gui sous Linux.
+
+Relier Qt au core : les écrans sont en QML, et un petit programme les fait parler à la commande `librifix`. Le choix probable est **PySide6**, la version Python officielle de Qt. Le pont Rust, CXX-Qt, se dit encore en début de développement avec une API qui change souvent. À revoir quand on arrivera à cette étape. Le travail lourd reste en Rust dans les deux cas.
+
+**Webui : axum et Svelte.** `axum` est un serveur web Rust très utilisé, qui appelle le core directement. Svelte reste proche du HTML, du CSS et du JavaScript que tu connais. React a plus de composants tout prêts, mais demande plus d'habitudes propres à lui. La différence de vitesse ne se verrait pas ici : c'est le core qui travaille. Le navigateur affiche déjà les epub dépliés, donc l'aperçu est presque gratuit.
+
+Sources : [problèmes graphiques de Tauri sous Linux](https://v2.tauri.app/develop/debug/linux-graphics/), [Chromium dans Tauri](https://github.com/tauri-apps/tauri/issues/14963), [Slint 1.17](https://slint.dev/blog/slint-1.17-released), [CXX-Qt](https://github.com/KDAB/cxx-qt), [Qt for Python 6.12](https://www.qt.io/blog/qt-for-python-release-6.12-is-here). Le confort d'écriture et la maturité générale sont un avis, pas une mesure. Versions et normes vérifiées le 28 décembre 2026.

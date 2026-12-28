@@ -1,0 +1,535 @@
+# Cahier des charges du core
+
+Ce document dit **ce que le core doit faire**, assez précisément pour qu'on puisse vérifier chaque point. `ARCHITECTURE.md` dit comment il est construit, `CORE-EN-DETAIL.md` le raconte fichier par fichier, et `ETAPES.md` donne l'ordre.
+
+Il est détaillé pour les étapes 1 à 3, plus court pour les étapes 4 et 5, qu'on précisera avant de les commencer. Chaque exigence a un numéro : un test ou un message de commit peut le citer (`MOT-3`).
+
+La colonne « Changer » dit ce que coûterait un changement d'avis plus tard : **facile**, ou **coûteux** parce que des livres, des conventions ou des modules écrits par d'autres en dépendraient.
+
+## 1. Périmètre
+
+Le core a quatre rôles, détaillés dans `ARCHITECTURE.md` : le **langage commun** des modules, le **projet** et ses réglages, la **chaîne**, le **compte rendu**. Il ne comprend ni les conventions, ni les textes, ni l'epub.
+
+| Sections | Qui en est chargé |
+|---|---|
+| 2, 3, 5, 6, 7 et 8 | le core et sa commande |
+| 4 | les modules `import` et `reader` |
+| 9 | le module `epub` |
+| 10 | tout le monde |
+
+La 2.0 livre le core, la commande `librifix`, et les modules `import`, `reader`, `dehyphenate` et les autres corrections des vieux txt, `images`, `epub` et `epubcheck`.
+
+Hors de la 2.0 : interfaces graphiques, OCR, IA, GPU, autres formats que l'epub, publication en ligne, installation de modules écrits par d'autres depuis Internet.
+
+## 2. Projets et fichiers
+
+| N° | Exigence | Changer |
+|---|---|---|
+| PRJ-1 | Un projet = un livre. Une série, c'est plusieurs projets, créés à partir du même modèle | coûteux |
+| PRJ-2 | Les textes d'origine de l'utilisateur ne sont jamais modifiés, renommés ni déplacés. Leur copie dans le projet non plus, une fois faite (PRJ-16) | jamais |
+| PRJ-3 | On peut fabriquer un livre sans créer de projet : `librifix build dossier --title "…" --lang fr` | facile |
+| PRJ-4 | `librifix new mon_livre --source dossier --title "…" --lang fr` crée le projet là où tu le demandes, avec un `librifix.toml` déjà rempli et commenté. Il refuse un dossier qui existe déjà et n'est pas vide | facile |
+| PRJ-5 | Un projet déplacé ou copié ailleurs continue de marcher : tout ce qu'il lui faut est dans son dossier, et les chemins relatifs partent de `librifix.toml` | coûteux |
+| PRJ-6 | Un fichier de sortie est d'abord écrit sous un nom provisoire, puis renommé. Une coupure ne laisse jamais un livre à moitié écrit | facile |
+| PRJ-7 | Un fichier existant n'est remplacé qu'avec `--force`, sauf dans le dossier `output/` du projet | facile |
+| PRJ-8 | Deux Librifix ne travaillent pas en même temps sur le même projet : le second s'arrête avec un message | facile |
+| PRJ-9 | Une image citée avec un chemin qui sort du dossier source (`../`) est refusée | facile |
+| PRJ-10 | `librifix template save projet --name nom` crée un modèle à partir d'un projet. `librifix new --template nom` le recopie dans un nouveau projet | facile |
+| PRJ-11 | Un modèle garde les réglages communs : auteurs, langue, éditeur, nom de la série, convention et sa copie, style, chaîne, options des modules. Une feuille de style personnelle est copiée avec lui | facile |
+| PRJ-12 | Un modèle ne garde jamais le titre, le sous-titre, le numéro du tome, la date, l'ISBN, l'identifiant, les sources ni `accept`. Il laisse aussi de côté les réglages que la fiche d'un module marque `per-book = true`, comme `ignore`, `order` et `alt` : le core n'a pas besoin de comprendre pourquoi | coûteux |
+| PRJ-13 | Changer ou supprimer un modèle ne change aucun projet déjà créé | coûteux |
+| PRJ-14 | Un projet garde une copie de la convention qu'il utilise, et de celles qu'elle reprend, dans son dossier `conventions/`. Elle est faite par `new`, ou par le premier `build` qui en a besoin. C'est elle qui sert ensuite : changer ta convention, ou installer un nouveau Librifix, ne change pas un livre terminé | coûteux |
+| PRJ-15 | Si la convention d'origine a changé depuis la copie, c'est signalé en info. `librifix update mon_livre` refait la copie de la convention, jamais celle des textes, et seulement sur demande | facile |
+| PRJ-16 | `new` copie les textes et les images dans le dossier `sources/` du projet. C'est cette copie qui sert ensuite, et que l'utilisateur corrige. Librifix n'y touche plus : il ne recopie jamais l'original par-dessus. Sans `--source`, `sources/` est créé vide, à remplir | coûteux |
+
+Les modèles sont rangés dans `~/.config/librifix/templates/`, un dossier par modèle, facile à partager.
+
+Nom du livre produit : le titre, sans les caractères interdits par le système. `--output` permet de choisir. Sans projet, il est créé dans le dossier courant.
+
+## 3. Configuration
+
+| N° | Exigence | Changer |
+|---|---|---|
+| CFG-1 | Format TOML, en UTF-8 | coûteux |
+| CFG-2 | Priorité croissante : programme, préférences, convention, projet, commande. La convention par défaut appartient au niveau « programme », même quand une autre la reprend avec `base` : sinon, comme elle est complète, elle masquerait toutes tes préférences. Sa copie dans un projet (PRJ-14) la remplace à ce même niveau | coûteux |
+| CFG-3 | Un réglage inconnu ou du mauvais type est une erreur qui donne le fichier, la ligne et le nom le plus proche (« `refrence` inconnu, voulais-tu `reference` ? »). Le core le trouve seul, avec les noms et les types déclarés dans la fiche du module. Le module contrôle ensuite le sens de ses réglages, s'il connaît `check` | facile |
+| CFG-4 | Une liste remplace celle du niveau précédent, elle ne s'y ajoute pas | coûteux |
+| CFG-5 | `librifix config` affiche chaque réglage, sa valeur et le fichier qui l'a fixé | facile |
+| CFG-6 | Librifix marche sans aucun fichier de configuration | facile |
+| CFG-7 | Librifix ne modifie un fichier de configuration que si on le demande, et garde les commentaires | facile |
+| CFG-8 | Tout ce qu'un utilisateur ou un module écrit est en anglais : mots-clés TOML, cases des motifs, noms de modules, clés JSON, codes de signalement. Le code garde ses noms français, la correspondance se fait à un seul endroit, `librifix-contrat` et la lecture de la configuration | coûteux |
+| CFG-9 | Le core assemble les réglages sans connaître leur sens, et ne donne à chaque module que ceux qui le concernent, rangés sous `[options.nom-du-module]` | coûteux |
+| CFG-10 | Un module peut déclarer qu'un de ses réglages désigne un fichier de réglages nommé, comme `convention` pour `reader`. Le core trouve ce fichier et l'ajoute à la pile. La fiche dit aussi lequel sert par défaut | coûteux |
+| CFG-11 | `--set module.reglage=valeur` change n'importe quel réglage d'un module pour cette fois : `--set epub.style=classic`. La commande n'a ainsi aucune option propre à un module | coûteux |
+
+Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **à la place** des crochets, pas en plus.
+
+## 4. Lecture, dans les modules `import` et `reader`
+
+`import` lit les fichiers et rend du texte brut (`text`, section 5). Il ne connaît aucune convention. `reader` applique la convention à ce texte et rend un livre. Les corrections qui ont besoin des lignes passent entre les deux.
+
+| Module | Exigences |
+|---|---|
+| `import` | TXT-1 à TXT-3, FIC-8, et `ignore` (FIC-6) |
+| `reader` | toutes les autres de cette section |
+
+### Règles générales
+
+| N° | Exigence | Changer |
+|---|---|---|
+| CNV-1 | Aucune façon d'écrire n'est fixée dans le code : la convention `librifix` est un fichier comme les autres, intégré au programme | coûteux |
+| CNV-2 | `base` reprend une autre convention. Une boucle (A reprend B qui reprend A) est une erreur claire | facile |
+| CNV-3 | Une rubrique peut être coupée avec une liste vide : `italic = []` | facile |
+| CNV-4 | Une convention porte un numéro de `version`, montré par `librifix config`. Un ancien projet garde celle qu'il utilisait grâce à sa copie (PRJ-14) | coûteux |
+| CNV-5 | Le même texte écrit dans deux conventions donne le même livre, sauf `origin` et les passages laissés tels quels dans le doute, qui sont signalés (NOT-8) | jamais |
+
+### Motifs
+
+| N° | Exigence | Changer |
+|---|---|---|
+| MOT-1 | Cases reconnues : `{n}`, `{roman}`, `{superscript}`, `{text}`, `{caption}`, `{file}` | en ajouter est facile |
+| MOT-2 | Tout le reste est pris au pied de la lettre, y compris `(`, `[`, `.` et `*` | coûteux |
+| MOT-3 | `{{n}}` veut dire « un nombre entre accolades » | coûteux |
+| MOT-4 | Un mot inconnu entre accolades, comme `{nun}`, est une erreur : c'est presque toujours une faute de frappe. Pour l'écrire tel quel : `\{nun}`, entre apostrophes dans le fichier TOML | coûteux |
+| MOT-5 | Un motif ne dépasse jamais une ligne | facile |
+| MOT-6 | Si plusieurs motifs conviennent au même endroit, le premier de la liste gagne. Entre deux rubriques, c'est le signe le plus long : `**mot**` est du gras, pas de l'italique | coûteux |
+| MOT-7 | Dans un texte, `\` devant un appel ou un signe de style l'annule : `\[3]` reste `[3]`. Ce caractère se change ou se désactive avec `escape` | facile |
+
+### Fichiers
+
+| N° | Exigence | Changer |
+|---|---|---|
+| FIC-1 | Majuscules, accents, espaces, tirets, `_` et zéros en tête sont ignorés dans les noms | facile |
+| FIC-2 | Les parties connues sont, dans l'ordre du livre : dédicace, préface, avant-propos, introduction, prologue, chapitre, épilogue, conclusion, postface, annexe, glossaire, bibliographie, remerciements, `other` avec un nom libre, quatrième de couverture. Leurs noms de fichiers viennent de la convention | facile |
+| FIC-3 | L'ordre est celui de la liste ci-dessus, puis le numéro. `order = [...]` dans les options de `reader` le remplace | facile |
+| FIC-4 | Un livre peut tenir dans un seul fichier, découpé grâce au motif de titre | facile |
+| FIC-5 | Deux fichiers pour la même partie : bloquant | facile |
+| FIC-6 | Un `.txt` non reconnu : bloquant, jusqu'à ce qu'on le renomme ou qu'on l'ajoute à `ignore = [...]` dans les options de `import`. Un fichier ignoré n'est pas lu du tout | facile |
+| FIC-7 | Un trou dans les numéros (chapitres 1, 2, 4) : à vérifier | facile |
+| FIC-8 | Un autre fichier inconnu (`.odt`, `.pdf`) est signalé en info et laissé de côté | facile |
+
+### Texte
+
+| N° | Exigence | Changer |
+|---|---|---|
+| TXT-1 | Encodages lus : UTF-8 avec ou sans marque BOM, UTF-16 avec BOM, Windows-1252, et Windows-1250 pour les langues d'Europe centrale. Un encodage deviné est signalé | facile |
+| TXT-2 | Un fichier illisible est bloquant, jamais remplacé par des `?`. Est illisible un fichier qui contient des octets nuls sans être en UTF-16 avec BOM, plus de 1 % de caractères de contrôle (hors tabulation, fins de ligne et saut de page), ou un octet qui n'existe pas dans l'encodage choisi. Le seuil est à ajuster avec de vrais fichiers | jamais |
+| TXT-3 | Fins de ligne Linux, Windows et ancien Mac acceptées | facile |
+| TXT-4 | Les lignes vides avant le titre sont ignorées | facile |
+| TXT-5 | Style : italique `*mot*`, gras `**mot**`. Un signe ouvert et jamais fermé reste du texte | facile |
+| TXT-6 | Les balises HTML dans un `.txt` ne sont **pas** interprétées : `<b>` s'affiche tel quel, avec un signalement. `html = true` les active pour les anciens livres | facile |
+| TXT-7 | La typographie (guillemets, espaces insécables) n'est pas touchée par la lecture. Ce sera un module | facile |
+| TXT-8 | Une ligne qui correspond à `separator` devient une coupure entre deux scènes. Elle est cherchée avant le style : `***` seul n'est ni du gras ni de l'italique | facile |
+
+### Notes
+
+| N° | Exigence | Changer |
+|---|---|---|
+| NOT-1 | Un appel ne devient un lien que si la note existe dans la même partie, et si l'ordre demandé est respecté (NOT-8). Sinon le texte reste intact | jamais |
+| NOT-2 | Les notes sont dans un fichier à part ou en fin de fichier, selon `placement`. Pour le bas de page, voir NOT-9 | facile |
+| NOT-3 | Aucune limite de nombre. Une note peut avoir plusieurs paragraphes | facile |
+| NOT-4 | Une même note peut être appelée autant de fois qu'on veut, quelle que soit la convention. Elle n'est écrite qu'une fois dans les sources et dans le livre | jamais |
+| NOT-5 | Note jamais appelée : gardée dans le livre, à vérifier | facile |
+| NOT-6 | Deux notes avec le même numéro dans une partie : les deux sont gardées, l'appel va à la première, à vérifier | facile |
+| NOT-7 | Un nombre qui ressemble à un appel sans note : info, regroupé par fichier pour ne pas noyer le reste | facile |
+| NOT-8 | Avec `reference-order = "any"`, l'existence de la note suffit. Avec `"sequential"`, le premier appel d'une note doit aussi se trouver après ceux des notes précédentes et avant ceux des suivantes. Une note sans appel est sautée. Ensuite, le même numéro est un nouvel appel de cette note : il est lié, et listé à vérifier, car ce peut être le « ² » de « 5 m² ». Un nombre qui arrive avant son tour n'est pas lié, et il est listé à vérifier | facile |
+| NOT-9 | Avec `placement = "page-bottom"`, un appel et sa note se cherchent dans la même page. La numérotation peut donc repartir à chaque page sans que NOT-6 s'applique | facile |
+
+### Images
+
+| N° | Exigence | Changer |
+|---|---|---|
+| IMG-1 | Une ligne n'est une image que si elle correspond au motif **et** que le fichier existe | jamais |
+| IMG-2 | Une ligne faite seulement d'un nom d'image introuvable reste du texte, à vérifier | facile |
+| IMG-3 | Les images peuvent être dans des sous-dossiers, citées par leur chemin, ou par leur nom s'il est unique | facile |
+| IMG-4 | La description d'une image ne s'écrit pas dans le texte. On peut la donner dans le projet, sous `[options.reader.alt]`, avec le nom de l'image. Un nom d'image introuvable y est signalé | facile |
+
+## 5. Le langage commun : le livre et le texte brut
+
+### Le livre
+
+C'est ce que tous les modules partagent, donc le plus coûteux à changer. On fixe la structure, et on prévoit comment l'enrichir (LIV-9 à LIV-11). Un livre est **un dossier** : `book.json` et un sous-dossier `media/` avec les images.
+
+```json
+{
+  "format": 1,
+  "metadata": {"title": "Alan Turing", "authors": ["Jean Dupont"], "language": "fr"},
+  "parts": [{
+    "id": "chapter-1",
+    "kind": {"type": "chapter", "number": 1},
+    "title": [{"type": "plain", "text": "Enfance"}],
+    "blocks": [{
+      "id": "b-7f3a91c2d4",
+      "type": "paragraph",
+      "inlines": [
+        {"type": "plain", "text": "Turing"},
+        {"type": "note_ref", "note": "chapter-1/note-1"},
+        {"type": "italic", "inlines": [{"type": "plain", "text": " naît à Londres"}]}
+      ],
+      "origin": {"file": "chapitre1.txt", "line": 3}
+    }],
+    "notes": [{"id": "chapter-1/note-1", "mark": "1", "blocks": []}],
+    "subparts": []
+  }]
+}
+```
+
+| N° | Exigence | Changer |
+|---|---|---|
+| LIV-1 | `format` est un numéro. Librifix refuse un format plus récent que lui, et sait convertir les plus anciens | coûteux |
+| LIV-2 | Chaque partie, bloc et note a un identifiant unique dans le livre, calculé comme indiqué plus bas. Un module ne change jamais un identifiant existant. Il laisse vide celui de ce qu'il ajoute, le core le remplit. Seule exception : une note ajoutée, dont il choisit l'identifiant pour pouvoir l'appeler. Le core refuse un livre où deux identifiants sont égaux. Un module compare les identifiants, il ne cherche jamais à lire ce qu'ils contiennent | coûteux |
+| LIV-3 | `mark` garde ce qui était écrit (1, *, a). Le numéro affiché est choisi par le module de sortie | coûteux |
+| LIV-4 | Le livre décrit le sens, jamais l'apparence : pas de couleur, de taille ni de police | coûteux |
+| LIV-5 | `origin` dit d'où vient chaque bloc. Un module qui fusionne deux blocs garde l'identifiant et l'origine du premier. S'il en coupe un en deux, le premier morceau garde l'identifiant, et les deux gardent l'origine | coûteux |
+| LIV-6 | Lire puis réécrire un livre donne exactement le même contenu | jamais |
+| LIV-7 | Relire des sources modifiées garde l'identifiant de tous les blocs dont le texte n'a pas changé et n'existe qu'une fois dans le livre, même si on a ajouté, retiré ou déplacé des paragraphes. L'atelier n'est pas nécessaire pour ça. Pour un texte répété (« — Oui. »), l'identifiant peut passer d'un exemplaire à l'autre : LIV-8 en tient compte | coûteux |
+| LIV-8 | Une correction faite à la main garde le texte que le bloc avait, celui des blocs juste avant et juste après, et si ce texte était unique dans le livre. Elle est appliquée si le texte était unique et l'est encore, ou si un seul bloc a le même texte **et** les mêmes voisins. Dans tous les autres cas, elle n'est pas appliquée : elle est signalée | coûteux |
+| LIV-9 | Ajouter un champ ou une sorte de bloc ne change pas le numéro de `format`. Le retirer ou en changer le sens, si | coûteux |
+| LIV-10 | Un module laisse intact et recopie ce qu'il ne connaît pas : champ, sorte de bloc ou sorte de texte. Pour que ce soit utilisable par tous, une sorte range toujours son texte dans des champs `inlines` ou `blocks`, à n'importe quelle profondeur. Un module de sortie qui reçoit une sorte inconnue la signale et garde au moins ce texte | coûteux |
+| LIV-11 | `extensions` accueille les informations propres à un module, sous son nom : `{"ocr-tesseract": {"confidence": 0.82}}`. On en trouve sur le livre, les parties, les blocs et les notes. Aucun autre module ne doit en avoir besoin pour marcher | coûteux |
+| LIV-12 | Les métadonnées du projet complètent celles trouvées dans les sources, et passent avant elles | coûteux |
+| LIV-13 | Un intertitre est un bloc `heading`, avec un niveau (1, 2…). Il reste dans sa partie, donc les notes du chapitre aussi. `subparts` est réservé aux vraies divisions, comme « Première partie », qui contiennent des chapitres | coûteux |
+| LIV-14 | Une image a une légende (`caption`), visible, et une description (`alt`), pour ceux qui ne la voient pas. Sans `alt`, la description est inconnue : le module de sortie choisit quoi écrire et le signale (EPB-17). Un `alt` vide veut dire que l'image est décorative | coûteux |
+| LIV-15 | `cover` donne le nom de l'image de couverture, dans `media/`. Il est facultatif | coûteux |
+| LIV-16 | Une coupure entre deux scènes est un bloc `separator`, sans texte. Le module de sortie choisit son apparence | coûteux |
+| LIV-17 | Une liste (`list`) est numérotée ou non. Chaque élément contient des blocs, donc une liste peut en contenir une autre | coûteux |
+| LIV-18 | Un poème (`verse`) est fait de strophes, et une strophe de vers. Un vers n'est jamais recollé au suivant | coûteux |
+| LIV-19 | Un tableau (`table`) est fait de lignes et de cellules. Une cellule peut être un en-tête, ou en couvrir plusieurs. Il peut avoir une légende | coûteux |
+| LIV-20 | Un lien (`link`) mène soit à une adresse (`url`), soit à un endroit du livre (`ref`, un identifiant). Un `ref` qui ne mène nulle part est signalé, et le texte du lien est gardé | coûteux |
+
+#### Tout ce qu'un livre peut contenir
+
+**Le livre** : `format`, `metadata`, `cover`, `parts`, `extensions`.
+
+**Les métadonnées** (`metadata`)
+
+| Champ | Sens |
+|---|---|
+| `title`, `subtitle` | titre, sous-titre |
+| `authors` | un ou plusieurs auteurs |
+| `contributors` | nom (`name`) et rôle (`role`) : traducteur, illustrateur... |
+| `language` | la langue du livre |
+| `publisher`, `date` | éditeur, date |
+| `identifier`, `isbn` | identifiant du livre, ISBN |
+| `series` | nom de la série (`name`) et numéro du tome (`volume`) |
+| `subjects`, `description` | sujets, résumé |
+| `rights`, `source` | droits, ouvrage d'origine |
+
+**Les parties** (`parts`) : `id`, `kind`, `title`, `blocks`, `notes`, `subparts`, `extensions`. `kind` contient un `type`, un numéro facultatif (`number`) et, pour `other`, un nom libre (`name`).
+
+| `type` | Sens | `type` | Sens |
+|---|---|---|---|
+| `dedication` | dédicace | `conclusion` | conclusion |
+| `preface` | préface | `afterword` | postface |
+| `foreword` | avant-propos | `appendix` | annexe |
+| `introduction` | introduction | `glossary` | glossaire |
+| `prologue` | prologue | `bibliography` | bibliographie |
+| `part` | division qui contient des chapitres | `acknowledgments` | remerciements |
+| `chapter` | chapitre | `other` | autre |
+| `epilogue` | épilogue | `back_cover` | quatrième de couverture |
+
+**Les notes** (`notes`) : `id`, `mark`, `blocks`, `extensions`.
+
+**Les blocs** (`blocks`) ont tous `id`, `type`, `origin` et `extensions`, plus :
+
+| `type` | Sens | Champs |
+|---|---|---|
+| `paragraph` | paragraphe | `inlines` |
+| `heading` | intertitre | `level`, `inlines` |
+| `list` | liste | `ordered`, `start` (premier numéro), `items`, chacun avec ses `blocks` |
+| `quote` | citation | `blocks` |
+| `verse` | poème | `stanzas`, chacune avec ses `lines`, chacune avec ses `inlines` |
+| `table` | tableau | `caption`, `rows`, chacune avec ses `cells` : `inlines`, `header`, `colspan`, `rowspan` |
+| `image` | image | `file`, `alt`, `caption` |
+| `separator` | coupure entre deux scènes | aucun |
+| `xhtml` | page fournie toute faite | `source` |
+
+**Dans une phrase** (`inlines`, et aussi `title` et `caption`)
+
+| `type` | Sens | Champs |
+|---|---|---|
+| `plain` | texte simple | `text` |
+| `italic`, `bold` | italique, gras | `inlines` |
+| `superscript`, `subscript` | exposant (XXᵉ), indice (H₂O) | `inlines` |
+| `link` | lien | `inlines`, et `url` ou `ref` |
+| `note_ref` | appel de note | `note` |
+
+La langue commune prévoit tout cela dès le départ, mais les modules l'apprennent peu à peu. En attendant, LIV-10 s'applique : ce qu'un module de sortie ne sait pas encore mettre en forme est signalé, et son texte est gardé.
+
+**Comment les identifiants sont calculés**
+
+| Pour | Calculé à partir de | Exemple |
+|---|---|---|
+| une partie | son genre et son numéro, ou son nom si elle n'a pas de numéro. Une sous-partie commence par l'identifiant de celle qui la contient | `chapter-1` |
+| une note | sa partie et sa marque | `chapter-1/note-12` |
+| un bloc | sa sorte et son contenu, tels que `reader` les a compris, donc sans les signes de la convention. Un appel de note compte par sa marque, pas par l'identifiant de la note : le bloc garde ainsi le sien si le chapitre change de numéro. Pour une image, son fichier et sa légende | `b-7f3a91c2d4` |
+
+Si le résultat existe déjà dans le livre, on ajoute un numéro, dans l'ordre du livre : `b-7f3a91c2d4#2`, `chapter-1/note-12#2`. Quand le core remplit un identifiant laissé vide par un module, il prend le premier numéro libre et ne touche pas aux autres.
+
+Pourquoi le contenu et pas un simple numéro : plus tard, tu corrigeras un paragraphe à la main dans la gui. Pour que ta correction survive quand on relance une étape, il faut retrouver ce paragraphe. Avec de simples numéros (1, 2, 3…), un paragraphe ajouté au début décalerait tous les autres, et la correction irait au mauvais endroit. Ces identifiants ne servent qu'au travail : ils ne sortent jamais dans l'epub (EPB-9).
+
+Pourquoi LIV-8 regarde les voisins : un roman contient dix fois « — Oui. ». Si tu corriges le troisième et qu'un nouveau « — Oui. » apparaît au début, le troisième n'est plus le même. Le texte seul ne le montre pas, puisqu'il est identique. Les voisins, si. S'ils ont changé aussi, Librifix ne devine pas : il te le dit.
+
+**Métadonnées.** Titre et langue sont obligatoires, et contrôlés avant de commencer : la langue sert dès `import`, pour les vieux encodages. Elles ne sont pas demandées par `inspect` ni `detect`. Sans auteur : à vérifier. Facultatifs : sous-titre, plusieurs auteurs, contributeurs avec leur rôle (traducteur, illustrateur), éditeur, date, identifiant ou ISBN, sujets, description, droits, source, série et numéro du tome. La date est contrôlée (`2026`, `2026-12` ou `2026-12-27`), l'ISBN aussi.
+
+### Le texte brut
+
+C'est la matière `text` : ce que rendent `import` et un OCR, ce que corrigent les modules de vieux txt, ce que lit `reader`. Un dossier avec `text.json`, et un sous-dossier `files/` pour les fichiers qui accompagnent le texte.
+
+```json
+{
+  "format": 1,
+  "files": [{
+    "path": "chapitre1.txt",
+    "lines": [
+      {"line": 1, "text": "Enfance"},
+      {"line": 2, "text": ""},
+      {"line": 3, "text": "Turing[1] naît à Londres.", "page": 7}
+    ]
+  }]
+}
+```
+
+| N° | Exigence | Changer |
+|---|---|---|
+| BRU-1 | Chaque ligne garde son fichier, son numéro et son texte, sans la fin de ligne. `page`, la position et la fiabilité sont facultatives | coûteux |
+| BRU-2 | `import` garde toutes les lignes, même vides, et n'interprète rien : ni titre, ni note, ni style | coûteux |
+| BRU-3 | Un module qui corrige ne renumérote pas les lignes : `line` désigne toujours la ligne de la source. S'il en fusionne deux, il garde le numéro de la première | coûteux |
+| BRU-4 | Une ligne vidée par une correction est retirée : laissée vide, elle passerait pour une séparation entre deux paragraphes | facile |
+| BRU-5 | Les images et les `.xhtml` sont copiés dans `files/` sans être modifiés, avec leur chemin relatif. C'est là que `reader` vérifie qu'une image existe (IMG-1) | coûteux |
+| BRU-6 | Le numéro de `format`, les ajouts, les champs inconnus et `extensions` suivent les mêmes règles que pour le livre (LIV-1, LIV-9 à LIV-11) | coûteux |
+| BRU-7 | Lire puis réécrire un texte brut donne exactement le même contenu | jamais |
+
+Exemple avec `dehyphenate` : « une histoire exem- » puis « plaire et courte » devient « une histoire exemplaire » puis « et courte ». Les deux lignes gardent leur numéro, et la correction est signalée (SIG-2).
+
+## 6. Le langage commun : modules et chaîne
+
+| N° | Exigence | Changer |
+|---|---|---|
+| MOD-1 | Un module interne et un module externe ont la même fiche et passent les mêmes tests | coûteux |
+| MOD-2 | Nom en minuscules, chiffres et tirets. Un module installé par l'utilisateur ne peut pas prendre le nom d'un module interne ou fourni avec Librifix | facile |
+| MOD-3 | Le core vérifie toute la chaîne **avant** de commencer : modules présents, réglages valables (CFG-3, puis `check`), chaque sortie compatible avec l'entrée suivante. Seule exception : un module absent placé après celui qui fabrique la `publication`, comme `epubcheck`, n'empêche pas de créer le livre. Il est annoncé « non vérifié », avec le nom du module manquant | facile |
+| MOD-4 | L'échange se fait par des dossiers dans l'atelier et des messages JSON, un par ligne, en UTF-8 | coûteux |
+| MOD-5 | Un module externe réussit s'il termine avec le code 0 **et** a envoyé `end`. Sinon la chaîne s'arrête et l'étape précédente reste valable | coûteux |
+| MOD-6 | Ce qu'un module écrit sur sa sortie d'erreur va dans les logs | facile |
+| MOD-7 | Ctrl+C arrête aussi le module en cours | facile |
+| MOD-8 | Pas de durée maximale par défaut, un OCR peut être long. Réglable par module | facile |
+| MOD-9 | Seuls sont lancés les modules installés par l'utilisateur et ceux livrés avec Librifix. Un projet qui contient une clé `command` est refusé | jamais |
+| MOD-10 | Un module externe reçoit une copie de sa matière d'entrée : s'il l'abîme, l'original de l'atelier reste bon | facile |
+| MOD-11 | Une demande porte une action : `run`, obligatoire, `check` ou `detect`. La fiche du module dit lesquelles il connaît. Un défaut trouvé par `check` est un signalement bloquant qui nomme le réglage (`option`) | coûteux |
+| MOD-12 | Le contrat évolue comme le livre : ajouter ne casse rien, tout autre changement augmente son numéro. Le core refuse un module qui demande un contrat plus récent que le sien | coûteux |
+| MOD-13 | Les signalements d'une étape sont gardés avec son résultat, et répétés quand l'étape est reprise de l'atelier | jamais |
+| MOD-14 | Modifier un fichier d'un module externe suffit à refaire son étape, même si son numéro de version n'a pas changé | facile |
+| MOD-15 | La fiche dit quelles métadonnées le module lit (`metadata = ["language"]`). La demande contient celles-là et pas d'autres | coûteux |
+| MOD-16 | Un module de contrôle termine par un verdict dans `end` : `passed`, `failed` ou `not-checked`. Un livre non conforme est un verdict `failed`, pas un échec du module : il termine avec le code 0. Sans verdict, le livre est « non vérifié » | coûteux |
+| MOD-17 | Après un module qui déclare `output = "none"`, la matière précédente continue dans la chaîne, inchangée | coûteux |
+| MOD-18 | Le résultat d'une étape est réutilisé seulement si rien de ce qui l'a produit n'a changé : sa matière d'entrée, le module, ses réglages et les métadonnées qu'il lit. Le nombre de threads n'en fait pas partie, puisqu'il ne change pas le résultat | facile |
+| MOD-19 | La fiche peut donner une commande par système : `command`, puis `command-windows` et `command-macos` qui la remplacent. Python ne s'appelle pas partout `python3` | facile |
+| MOD-20 | La fiche donne la catégorie du module (`stage`), prise dans la liste plus bas. Le core connaît leur ordre et les matières qu'elles acceptent, pas ce que font les modules. Une fiche dont les matières ne vont pas avec la catégorie est refusée | coûteux |
+| MOD-21 | Placer un module automatiquement, c'est l'insérer après ceux des catégories précédentes, et par ordre alphabétique dans la sienne, sans déplacer les autres. S'il partage sa catégorie, c'est signalé en info. Un module sans catégorie n'est pas placé : Librifix montre les places possibles | facile |
+| MOD-22 | L'ordre écrit dans le projet l'emporte toujours, tant que les matières s'enchaînent (MOD-3). Rien n'indique si une place vient de l'utilisateur ou de Librifix : le résultat est le même | coûteux |
+| MOD-23 | `import`, `ocr`, `reader` et `output` n'acceptent qu'un module à la fois. Celui déjà en place reste, sauf si l'utilisateur choisit l'autre | facile |
+| MOD-24 | Installer un module ne l'active dans aucun projet, ancien ou nouveau. On l'active par projet, dans ses préférences ou dans un modèle | coûteux |
+
+**La chaîne** est une ligne droite, des textes jusqu'à l'epub vérifié :
+
+```toml
+[pipeline]
+steps = ["import", "dehyphenate", "reader", "epub", "epubcheck"]
+```
+
+Une étape peut aussi s'écrire `{ module = "dehyphenate", options = { … } }` pour régler deux passages du même module différemment.
+
+Un module de contrôle, comme `epubcheck`, déclare `output = "none"` : il lit, signale, donne son verdict et ne change rien. Si la chaîne en contient plusieurs, le moins bon verdict l'emporte : `failed`, puis `not-checked`, puis `passed`.
+
+**Les catégories** donnent à chaque module une place logique :
+
+| Ordre | `stage` | Rôle | Reçoit → rend |
+|---|---|---|---|
+| 1 | `import` | lire les fichiers | `source` → `text` ou `pages` |
+| 2 | `scan` | nettoyer les images de pages | `pages` → `pages` |
+| 3 | `ocr` | lire le texte des images | `pages` → `text` |
+| 4 | `page-cleanup` | retirer les numéros de page et les titres courants | `text` → `text` |
+| 5 | `line-cleanup` | réparer les lignes, comme `dehyphenate` | `text` → `text` |
+| 6 | `reader` | comprendre la structure | `text` → `book` |
+| 7 | `correction` | corriger les mots | `book` → `book` |
+| 8 | `typography` | guillemets, espaces | `book` → `book` |
+| 9 | `media` | préparer les images | `book` → `book` |
+| 10 | `output` | fabriquer | `book` → `publication` |
+| 11 | `check` | vérifier | `publication` → `none` |
+
+Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line-cleanup`, parce qu'un mot coupé entre deux pages ne peut être recollé qu'une fois le numéro de page retiré.
+
+**L'atelier** garde le résultat de chaque étape. Il est réutilisé si rien n'a changé (MOD-18). `--fresh` recommence tout. Sans projet, l'atelier est un dossier temporaire, effacé à la fin.
+
+**Les modules externes fournis**, comme `epubcheck`, sont dans un dossier `modules/` livré à côté du programme. Ceux que tu ajoutes vont dans ton propre dossier. Le programme epubcheck n'est pas fourni : `librifix install epubcheck` le télécharge dans ton dossier de Librifix, où le module le cherche d'abord. Java reste à installer toi-même.
+
+## 7. Signalements
+
+| N° | Exigence | Changer |
+|---|---|---|
+| SIG-1 | Chaque signalement a un code fixe (`unreferenced-note`), une gravité, un message traduit et une origine si on la connaît | coûteux |
+| SIG-2 | Tout ce qui est retiré, ignoré ou modifié est signalé : en info si c'est sûr, à vérifier sinon. Comprendre une convention n'est pas modifier : un `[1]` devenu un lien n'est pas signalé | jamais |
+| SIG-3 | Un bloquant arrête la chaîne à la fin de l'étape, pour montrer tous les problèmes d'un coup et pas un seul à la fois | facile |
+| SIG-4 | `accept` dans le projet fait passer ce qui est « à vérifier » en info : `accept = ["code"]` partout, `accept = [{ code = "code", file = "chapitre3.txt" }]` dans un seul fichier. Un bloquant ne peut pas être accepté en silence : il faut régler la cause | facile |
+| SIG-5 | Le même code répété est regroupé à l'écran. `--verbose` montre tout | facile |
+| SIG-6 | Un module fournit les phrases de ses signalements avec lui, au moins en anglais. S'il en manque une, le code est affiché avec ses valeurs | facile |
+| SIG-7 | Trois gravités dans les échanges : `info`, `warning` (à vérifier) et `blocking` (bloquant) | coûteux |
+
+## 8. La commande
+
+| N° | Exigence | Changer |
+|---|---|---|
+| CMD-1 | Aucune question posée : la commande marche dans un script | coûteux |
+| CMD-2 | Les résultats vont sur la sortie standard, les messages et les logs sur la sortie d'erreur | coûteux |
+| CMD-3 | `--json` donne un message par ligne, avec les codes et les valeurs, pour la gui | coûteux |
+| CMD-4 | Codes de sortie, détaillés dans le tableau plus bas : 0, 1, 2 et 3 | coûteux |
+| CMD-5 | Français et anglais au départ. La langue du système est utilisée, `--ui-lang` la remplace. Les autres langues s'ajoutent par un fichier | facile |
+| CMD-6 | Options communes : `--verbose`, `--debug`, `--quiet`, `--json`, `--threads` | facile |
+| CMD-7 | Un message d'erreur dit ce qui s'est passé, où, et quoi faire | facile |
+| CMD-8 | Dans un projet, les logs détaillés du dernier lancement sont gardés dans `work/librifix.log`, même sans `--debug` : un problème peut être compris après coup | facile |
+| CMD-9 | `detect` montre la convention qui colle le mieux, et ce qui reste douteux. Il n'écrit rien, sauf avec `--save nom`, qui l'enregistre dans tes conventions | facile |
+| CMD-10 | `inspect` déroule la chaîne jusqu'au premier `book` et montre ce qui est compris : parties, notes, images et signalements. Il n'écrit rien dans le projet | facile |
+| CMD-11 | `run module projet` lance un seul module. S'il est dans la chaîne, les étapes d'avant sont reprises ou faites, et la sienne est refaite. Sinon, il part du dernier résultat qui convient à son entrée, et son propre résultat va dans `work/run-module/`, sans servir au prochain `build` | facile |
+| CMD-12 | `modules` liste les modules internes, fournis et installés, avec leur version, leur catégorie, leur entrée, leur sortie et leurs réglages. `modules mon_livre` montre en plus les places possibles dans la chaîne du projet, et ce qui sort de l'ordre des catégories | facile |
+| CMD-13 | `build` sans chaîne écrite utilise celle par défaut : `["import", "reader", "epub", "epubcheck"]`. Elle est dans un fichier de configuration intégré à la commande, pas dans le code du core. `inspect` et `detect` utilisent la même | facile |
+| CMD-14 | Quand un livre n'est pas vérifié parce qu'epubcheck manque, la fin de `build` donne la commande à taper : `librifix install epubcheck`. Elle installe le module s'il est absent, et télécharge la version officielle d'epubcheck prévue par Librifix, dont elle contrôle l'empreinte. Rien n'est téléchargé sans cette commande. Si c'est Java qui manque, Librifix dit comment l'installer et ne le fait pas lui-même | facile |
+| CMD-15 | `add module mon_livre` active un module dans un projet : il le place (MOD-21) et l'écrit dans `librifix.toml`, sans toucher au reste du fichier | facile |
+
+| Code | Sens |
+|---|---|
+| 0 | Terminé. Si un livre n'a pas été vérifié, c'est affiché |
+| 1 | Échec : le livre n'a pas été créé. Un signalement bloquant en fait partie |
+| 2 | Commande ou configuration mal écrite |
+| 3 | Le livre est créé, mais il n'est pas conforme. Il est gardé, et annoncé comme tel |
+
+Exemple de fin de `build` :
+
+```
+Livre créé : output/Alan Turing.epub (conforme, epubcheck 5.4.0)
+12 chapitres, 74 notes, 9 images
+
+À vérifier (2)
+  chapitre3.txt:41   note 12 jamais appelée
+  chapitre7.txt      image « carte.png » introuvable, la ligne est restée dans le texte
+Info (18)            --verbose pour les voir
+```
+
+## 9. Le module epub
+
+| N° | Exigence | Changer |
+|---|---|---|
+| EPB-1 | EPUB 3.3, avec `toc.ncx` et `guide` pour les anciennes liseuses | facile |
+| EPB-2 | Zéro erreur et zéro avertissement epubcheck pour tous les livres de test | jamais |
+| EPB-3 | Notes en liens aller et retour, avec `epub:type` pour l'affichage en bulle | facile |
+| EPB-4 | Une note appelée plusieurs fois est écrite une fois, avec un lien de retour par appel : `12. Texte ↩a ↩b`. Avec `repeated-notes = "copies"`, elle est recopiée pour chaque appel, et chaque copie revient à son appel. À comparer sur de vraies liseuses à l'étape 2 | facile |
+| EPB-5 | Une page de garde et un sommaire sont créés s'ils manquent | facile |
+| EPB-6 | La quatrième de couverture est à la fin du livre | facile |
+| EPB-7 | L'identifiant du livre reste le même à chaque fabrication : écrit par `new` dans le projet, sinon calculé à partir du titre, de l'auteur et de la langue | coûteux |
+| EPB-8 | Deux fabrications identiques donnent le même fichier, à la date de modification près | facile |
+| EPB-9 | Aucune trace du travail dans l'epub : ni identifiant provisoire, ni attribut `data-…`, ni commentaire ou fichier propre à Librifix | jamais |
+| EPB-10 | Un `id` n'existe que si un lien s'en sert, avec un nom lisible : `note-12`, `ref-12`, `ref-12-2` pour le deuxième appel, `note-12-2` pour une deuxième copie | facile |
+| EPB-11 | Les fichiers ont des noms clairs, `chapter-01.xhtml`, et les images gardent le leur autant que possible | facile |
+| EPB-12 | Le HTML est indenté, un élément de bloc par ligne, avec des balises qui disent le sens (`section`, `h1`, `figure`, `aside`). Pas de `div` inutile ni d'attribut `style` | facile |
+| EPB-13 | L'indentation n'ajoute et ne retire aucun espace visible : le texte d'un paragraphe et ses balises en ligne restent sur une seule ligne, jamais recoupée | jamais |
+| EPB-14 | Le CSS est rangé par rubriques, commenté, avec des noms de classes lisibles. Chaque classe du HTML y figure | facile |
+| EPB-15 | Un chapitre `.xhtml` fourni par l'utilisateur garde sa mise en forme | facile |
+| EPB-16 | Le nom de la série et le numéro du tome sont écrits dans les métadonnées, sous la forme prévue par EPUB 3 (`belongs-to-collection`) | facile |
+| EPB-17 | `default-alt` décide de la description des images qui n'en ont pas : `"caption"` (le sous-titre, par défaut), `"none"`, ou un texte fixe. Ce n'est pas une vraie description : l'epub ne déclare donc pas que ses images sont décrites, et un seul signalement groupé donne leur liste | facile |
+| EPB-18 | Toutes les sortes de blocs et de textes de la section 5 ont leur mise en forme | facile |
+
+L'epub doit pouvoir être ouvert dans un éditeur comme Sigil et repris à la main, comme s'il avait été écrit par quelqu'un de soigneux.
+
+Si le programme epubcheck ou Java manque, le module `epubcheck` répond `not-checked` : le livre est créé, le code de sortie est 0, et « non vérifié » est affiché clairement, avec la solution (CMD-14) :
+
+```
+Livre créé : Alan Turing.epub (NON VÉRIFIÉ, epubcheck manque)
+Pour l'installer : librifix install epubcheck
+```
+
+## 10. Qualité
+
+| N° | Exigence | Changer |
+|---|---|---|
+| QUA-1 | Un roman de 500 000 caractères sans image se fabrique en moins de 2 secondes sur un ordinateur courant, sans compter epubcheck. Objectif à mesurer à l'étape 2 | facile |
+| QUA-2 | Une erreur dans un livre ne fait jamais planter le programme | jamais |
+| QUA-3 | Un seul fichier suffit pour le core et ses modules internes : conventions, styles et traductions sont dedans. Les modules externes fournis sont à côté, et facultatifs | facile |
+| QUA-4 | Même résultat sous Linux, Windows et macOS | facile |
+| QUA-5 | Rien n'est envoyé sur le réseau. Seul `librifix install` s'y connecte, pour télécharger (CMD-14) | jamais |
+| QUA-6 | Commentaires et logs suivent les règles de `CLAUDE.md`. Un élément public sans description fait échouer les contrôles | facile |
+
+## 11. Ce que chaque étape doit prouver
+
+Chaque exigence est rattachée à une étape et une seule : celle où elle est écrite et testée. Elle reste vraie ensuite.
+
+### Étape 1, langage commun et lecture
+
+Six lots : langage commun (livre, texte brut et signalements), réglages et leur héritage, motifs, module `import`, module `reader` pour un chapitre et ses notes, commande `inspect`.
+
+- Le même chapitre écrit avec `[1]`, `{1}` et `(1)` donne le même livre, hors `origin`.
+- `(1954)` reste du texte, et la note 150 est liée.
+- Une note appelée trois fois donne trois appels vers la même note, avec `any` comme avec `sequential`.
+- Avec `sequential`, « 5 m² » avant l'appel de la note 1 reste du texte, même si la note 2 existe.
+- Une faute de frappe dans une convention donne une erreur avec sa ligne.
+- Un fichier Windows-1252 garde ses accents, un fichier illisible bloque.
+- Aucun mot perdu : pour chaque partie, puis pour ses notes, les mots du livre sont ceux des sources, dans le même ordre et répétitions comprises, sauf ceux qu'un signalement explique et les signes de la convention.
+- Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
+- Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
+
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 8, TXT-1 à 8, NOT-1 à 8, LIV-1 à 7, LIV-9 à 11, LIV-13 à 20, BRU-1 à 7, SIG-1 à 3, SIG-5, SIG-7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+
+Le code de sortie 3 (CMD-4) ne sert qu'à partir de l'étape 3, avec les verdicts.
+
+### Étape 2, un premier epub
+
+Quatre lots : le trait `Module` et une chaîne simple, les pages et les notes en XHTML, l'archive avec son sommaire et ses métadonnées, commande `build` sur un dossier. Tout est interne : pas encore de projet, d'atelier ni de module externe. Ce sont les tests qui lancent epubcheck, et `build` annonce donc « non vérifié ».
+
+- Une note appelée deux fois a deux liens de retour, chacun vers le bon appel, et passe epubcheck avec les deux valeurs de `repeated-notes`.
+- Un livre de deux chapitres avec notes passe epubcheck sans erreur ni avertissement.
+- Le texte extrait de l'epub est identique, espaces compris, à celui de `book.json`, une fois mis de côté ce que le module ajoute (page de garde, sommaire, numéros de note, liens de retour, copies de notes). Aucun identifiant de travail ne s'y trouve.
+- Un fichier déjà présent n'est pas remplacé sans `--force`, et une coupure ne laisse pas de livre à moitié écrit.
+
+Exigences : PRJ-3, PRJ-6, PRJ-7, EPB-1 à 5, EPB-7 à 14, CMD-13, QUA-1, QUA-3.
+
+### Étape 3, projets et modules externes
+
+Quatre lots : projets et modèles, atelier, modules externes, module `epubcheck` et verdicts.
+
+- Un module Python de quelques lignes s'ajoute à la chaîne sans recompiler Librifix.
+- Un module externe qui plante, se tait ou écrit n'importe quoi donne un message clair, et l'étape précédente reste valable.
+- Une chaîne impossible est refusée avant de commencer.
+- `add` met un module à sa place logique, et ne change rien à un ordre choisi à la main.
+- Changer le style ne relance pas la lecture.
+- Deux tomes créés avec le même modèle ont les mêmes réglages, mais ni le même titre ni le même identifiant.
+- Changer sa convention ne change pas un projet déjà fabriqué.
+- Un livre abîmé exprès est annoncé non conforme, avec le code 3. Sans Java, il est annoncé non vérifié.
+
+Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 16, CFG-5, CFG-7, CNV-4, LIV-12, MOD-1 à 24, SIG-4, SIG-6, CMD-8, CMD-11, CMD-12, CMD-14, CMD-15.
+
+### Étape 4, un vrai livre
+
+Métadonnées complètes, images redimensionnées et converties, couvertures, polices, styles au choix, chapitres `.xhtml` fournis, sommaire à plusieurs niveaux, accessibilité, toutes les langues de livre de la v1. À préciser avant de commencer.
+
+Exigences : PRJ-9, FIC-4, IMG-1 à 4, EPB-6, EPB-15 à 18.
+
+### Étape 5, vieux txt
+
+`detect`, lignes recollées, mots coupés, numéros de page et titres courants retirés, notes en bas de page, numérotation des notes qui repart à chaque page. Les mots coupés, les numéros de page et les titres courants se corrigent sur le texte brut, avant `reader`. À préciser à partir de tes vrais fichiers.
+
+Exigences : NOT-9, CMD-9.
+
+### Avant la gui
+
+Exigence : LIV-8, les corrections à la main (section 12).
+
+## 12. Volontairement laissé ouvert
+
+Ces points ne bloquent pas les premières étapes, et rien de ce qui précède ne les empêche :
+
+- **Corrections à la main** : où les garder et à quel moment de la chaîne les rejouer. LIV-2 et LIV-7 préparent le terrain, LIV-8 fixe la règle à suivre et sera écrite en même temps. À décider avant la gui.
+- **Le format détaillé de `pages`**, et la forme exacte de la position et de la fiabilité dans `text` : à décider avant l'OCR, avec de vraies pages.
+- **Plusieurs sources pour un livre**, par exemple des pages numérisées et une préface tapée.
+- **Installer et mettre à jour des modules** écrits par d'autres.
+- **Comment une convention décrit une vraie division** (« Première partie »), dans les noms de fichiers ou dans le texte. Le format la prévoit déjà (LIV-13). À décider avant l'étape « un vrai livre ».
+- **Comment une convention décrit les listes, les vers, les tableaux, les liens et les exposants**, avec le moins de signes possible. Le format les prévoit déjà. À décider avec de vrais textes.
+- **Théâtre, formules, index.** Ils s'ajouteront au format du livre quand un vrai livre en aura besoin.
