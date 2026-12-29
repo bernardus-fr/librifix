@@ -11,7 +11,7 @@ use librifix_motifs::noms::Nom;
 
 use crate::convention::Convention;
 use crate::divisions::{Division, Noeud};
-use crate::dossiers::{Dossiers, dernier, dossier, en_titre};
+use crate::dossiers::{Dossiers, dernier, dossier, en_titre, sans_txt};
 use crate::fichiers::PartieTrouvee;
 
 /// Range les parties, et rend le plan du livre. Les numéros du plan sont les places dans la
@@ -100,6 +100,7 @@ impl Rangement<'_, '_> {
     fn contenu(&mut self, division: Option<usize>) -> Vec<Noeud> {
         let mut elements = Vec::new();
         let mut chapitres = Vec::new();
+        let en_ordre = self.dans_un_seul_fichier(division);
         for (i, partie) in self.a_ranger.iter().enumerate() {
             let Some(partie) = partie.as_ref().filter(|p| p.division == division) else {
                 continue;
@@ -109,8 +110,19 @@ impl Rangement<'_, '_> {
             }
             let chemin = partie.texte.chemin.as_str();
             let place = self.voulus.place(chemin).unwrap_or(usize::MAX);
+            let ligne = partie.etendue.as_ref().map_or(0, |etendue| etendue.start);
+            let numero = partie.genre.numero;
+            if ligne > 0 && numero.is_none() && !en_ordre {
+                let signalement = Signalement::a_verifier("chapter-order-unknown");
+                self.doutes.push(signalement.dans(chemin, ligne as u32 + 1));
+            }
             // `false` : à numéro égal, un chapitre passe avant une division.
-            let cle = (place, partie.rang, false, partie.genre.numero, chemin);
+            let cle = if en_ordre {
+                // L'ordre écrit par l'auteur vaut mieux que les numéros.
+                (place, self.rang_des_chapitres, false, None, chemin, ligne)
+            } else {
+                (place, partie.rang, false, numero, chemin, ligne)
+            };
             elements.push((cle, Element::Partie(i)));
         }
         let divisions = &self.dossiers.divisions;
@@ -125,13 +137,13 @@ impl Rangement<'_, '_> {
             self.doutes.push(signalement.dans_fichier(premier));
         }
         let numerotees = dedans.iter().map(|d| &divisions[*d]);
-        let mut numerotees: Vec<(u32, &str)> = numerotees
-            .filter_map(|d| Some((d.numero?, d.chemin.as_str())))
+        let mut numerotees: Vec<Numero> = numerotees
+            .filter_map(|d| Some((d.numero?, d.chemin.as_str(), None)))
             .collect();
         // Deux divisions de même numéro sont un doute sur l'ordre, pas un trou.
         numerotees.sort_unstable();
-        numerotees.dedup_by_key(|(numero, _)| *numero);
-        self.doutes.extend(trous_dans(&mut numerotees, &mut None));
+        numerotees.dedup_by_key(|(numero, _, _)| *numero);
+        self.doutes.extend(trous_dans(numerotees, 0, &mut None));
         let (numeros, sur) = self.ordre_des_divisions(&dedans);
         for (d, numero) in dedans.into_iter().zip(numeros) {
             let chemin = divisions[d].chemin.as_str();
@@ -140,7 +152,8 @@ impl Rangement<'_, '_> {
                 self.doutes.push(signalement.dans_fichier(chemin));
             }
             let place = self.apercus[d].place.unwrap_or(usize::MAX);
-            let cle = (place, self.rang_des_chapitres, true, Some(numero), chemin);
+            let numero = Some(numero);
+            let cle = (place, self.rang_des_chapitres, true, numero, chemin, 0);
             elements.push((cle, Element::Division(d)));
         }
         elements.sort_by_key(|(cle, _)| *cle);
@@ -150,6 +163,19 @@ impl Rangement<'_, '_> {
             Element::Division(d) => Some(self.division(d)),
         };
         elements.into_iter().filter_map(en_noeud).collect()
+    }
+
+    /// Dit si tout ce qu'une division contient directement vient d'un même fichier coupé.
+    fn dans_un_seul_fichier(&self, division: Option<usize>) -> bool {
+        let mut dedans = self.a_ranger.iter().flatten().filter(|partie| {
+            partie.division == division && partie.genre.sorte != SortePartie::Division
+        });
+        let Some(premiere) = dedans.next() else {
+            return false;
+        };
+        let chemin = premiere.texte.chemin.as_str();
+        premiere.etendue.is_some()
+            && dedans.all(|p| p.etendue.is_some() && p.texte.chemin == chemin)
     }
 
     fn division(&mut self, d: usize) -> Noeud {
@@ -284,19 +310,18 @@ fn voulu(nom: &str) -> String {
     Nom::new(sans_txt(nom)).simple().to_string()
 }
 
-fn sans_txt(nom: &str) -> &str {
-    let court = nom
-        .len()
-        .checked_sub(4)
-        .and_then(|fin| nom.split_at_checked(fin));
-    match court {
-        Some((avant, fin)) if fin.eq_ignore_ascii_case(".txt") => avant,
-        _ => nom,
-    }
-}
+/// Un numéro, avec son fichier ou son dossier, et sa ligne dans un fichier coupé.
+type Numero<'a> = (u32, &'a str, Option<u32>);
 
-/// Les numéros des parties d'une même division, avec leur fichier.
-type Suite<'a> = (Option<usize>, Vec<(u32, &'a str)>);
+/// Les numéros des parties d'une même division.
+#[derive(Default)]
+struct Suite<'a> {
+    division: Option<usize>,
+    numeros: Vec<Numero<'a>>,
+    /// Combien de parties sans numéro passent avant la première qui en a un, comme
+    /// « Chapitre premier ».
+    sans_numero: u32,
+}
 
 /// Cherche les numéros qui manquent, comme 3 dans les chapitres 1, 2, 4 (FIC-7).
 ///
@@ -308,44 +333,70 @@ fn chercher_trous(parties: &[PartieTrouvee]) -> Vec<Signalement> {
         // Les numéros de chaque division, dans l'ordre du livre.
         let mut suites: Vec<Suite> = Vec::new();
         for partie in parties.iter().filter(|p| p.rang == rang) {
-            let Some(numero) = partie.genre.numero else {
-                continue;
-            };
-            let numero = (numero, partie.texte.chemin.as_str());
-            match suites.iter_mut().find(|(d, _)| *d == partie.division) {
-                Some((_, suite)) => suite.push(numero),
-                None => suites.push((partie.division, vec![numero])),
+            let connue = suites.iter().position(|s| s.division == partie.division);
+            let place = connue.unwrap_or_else(|| {
+                suites.push(Suite {
+                    division: partie.division,
+                    ..Suite::default()
+                });
+                suites.len() - 1
+            });
+            let suite = &mut suites[place];
+            let chemin = partie.texte.chemin.as_str();
+            let morceau = partie.etendue.as_ref().and(partie.lignes().first());
+            match partie.genre.numero {
+                Some(numero) => {
+                    let ligne = morceau.map(|ligne| ligne.numero);
+                    suite.numeros.push((numero, chemin, ligne));
+                }
+                None if suite.numeros.is_empty() => suite.sans_numero += 1,
+                None => {}
             }
         }
-        let mut dernier = None;
-        for (_, mut suite) in suites {
-            signalements.extend(trous_dans(&mut suite, &mut dernier));
+        // Dans un fichier coupé, un premier chapitre absent est sans doute mal reconnu.
+        let premiere = parties.iter().find(|p| p.rang == rang);
+        let coupee = premiere.is_some_and(|partie| partie.etendue.is_some());
+        let mut dernier = coupee.then_some(0);
+        for suite in suites {
+            signalements.extend(trous_dans(suite.numeros, suite.sans_numero, &mut dernier));
         }
     }
     signalements
 }
 
-/// Cherche les trous dans une suite de numéros, donnés avec leur fichier ou leur dossier.
-/// `dernier` est le numéro qui la précède dans le livre.
-fn trous_dans(suite: &mut [(u32, &str)], dernier: &mut Option<u32>) -> Vec<Signalement> {
+/// Cherche les trous dans une suite de numéros. `dernier` est celui qui la précède dans le
+/// livre, et `sans_numero` compte les parties qui la commencent sans en avoir.
+fn trous_dans(
+    mut suite: Vec<Numero>,
+    sans_numero: u32,
+    dernier: &mut Option<u32>,
+) -> Vec<Signalement> {
     suite.sort_unstable();
     let mut signalements = Vec::new();
-    for (numero, chemin) in suite {
+    for (i, (numero, chemin, ligne)) in suite.into_iter().enumerate() {
         let attendu = match *dernier {
             // Le tout premier numéro du livre est libre.
-            None => *numero,
-            Some(dernier) if *numero > dernier => dernier + 1,
+            None => numero,
+            Some(dernier) if numero > dernier => dernier + 1,
             // La numérotation repart.
             Some(_) => 1,
         };
-        *dernier = Some(*numero);
+        let attendu = if i == 0 {
+            attendu + sans_numero
+        } else {
+            attendu
+        };
+        *dernier = Some(numero);
         let manquants = match numero.checked_sub(attendu) {
             None | Some(0) => continue,
             Some(1) => attendu.to_string(),
-            Some(_) => format!("{attendu}-{}", *numero - 1),
+            Some(_) => format!("{attendu}-{}", numero - 1),
         };
         let signalement = Signalement::a_verifier("missing-number").avec("numbers", manquants);
-        signalements.push(signalement.dans_fichier(chemin));
+        signalements.push(match ligne {
+            Some(ligne) => signalement.dans(chemin, ligne),
+            None => signalement.dans_fichier(chemin),
+        });
     }
     signalements
 }
@@ -356,7 +407,7 @@ fn chercher_dossiers_libres(parties: &[PartieTrouvee], dossiers: &Dossiers) -> V
     let chapitres = || {
         parties
             .iter()
-            .filter(|p| p.genre.sorte == SortePartie::Chapitre)
+            .filter(|p| p.genre.sorte == SortePartie::Chapitre && p.etendue.is_none())
             .map(|p| (p.division, dossier(&p.texte.chemin)))
     };
     let mut vus = BTreeSet::new();

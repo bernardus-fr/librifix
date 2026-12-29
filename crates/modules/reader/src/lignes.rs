@@ -1,6 +1,6 @@
 //! Les lignes d'un fichier, débarrassées de ce qui ne se voit pas.
 
-use librifix_contrat::texte_brut::Fichier;
+use librifix_contrat::texte_brut;
 
 /// La largeur d'une tabulation, en espaces.
 const TABULATION: usize = 4;
@@ -30,13 +30,12 @@ impl Ligne {
     }
 }
 
-/// Lit les lignes d'un fichier, et compte les caractères de contrôle retirés : un epub ne
+/// Lit des lignes, et compte les caractères de contrôle retirés : un epub ne
 /// peut pas les contenir.
-pub fn lire(fichier: &Fichier) -> (Vec<Ligne>, usize) {
+pub fn lire(lignes: &[texte_brut::Ligne]) -> (Vec<Ligne>, usize) {
     let interdit = |c: char| c.is_control() && c != '\t' || matches!(c, '\u{fffe}' | '\u{ffff}');
     let mut retires = 0;
-    let lignes = fichier
-        .lignes
+    let lignes = lignes
         .iter()
         .map(|ligne| {
             let mut texte = ligne.texte.clone();
@@ -82,7 +81,7 @@ mod tests {
     #[test]
     fn txt_11_le_retrait_est_mesure_et_le_texte_garde() {
         let retrait = |texte: &str| {
-            let fichier = Fichier::new("a.txt", vec![LigneBrute::new(1, texte)]);
+            let fichier = [LigneBrute::new(1, texte)];
             let ligne = lire(&fichier).0.remove(0);
             (ligne.retrait, ligne.texte)
         };

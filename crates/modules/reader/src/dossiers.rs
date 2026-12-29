@@ -83,6 +83,16 @@ impl Dossiers {
         divisions.position(|d| d.parent == parent && d.nom == nom.simple())
     }
 
+    /// Ajoute une division qui n'a pas de dossier : un fichier contient tous ses chapitres.
+    pub fn ajouter(&mut self, nom: &Nom, chemin: &str, numero: Option<u32>) {
+        self.divisions.push(Dossier {
+            chemin: chemin.to_string(),
+            nom: nom.simple().to_string(),
+            numero,
+            parent: self.de(chemin),
+        });
+    }
+
     /// Rend la division où se trouve un fichier.
     pub fn de(&self, chemin: &str) -> Option<usize> {
         *self.connus.get(dossier(chemin)?)?
@@ -124,8 +134,9 @@ pub fn dernier(chemin: &str) -> &str {
     chemin.rsplit('/').next().unwrap_or(chemin)
 }
 
-/// Fait un titre avec le nom d'un dossier : `partie_01` donne « Partie 1 ».
+/// Fait un titre avec le nom d'un dossier ou d'un `.txt` : `partie_01` donne « Partie 1 ».
 pub fn en_titre(chemin: &str) -> String {
+    let chemin = sans_txt(chemin);
     let mut mots: Vec<String> = Vec::new();
     let mut avant = ' ';
     for c in dernier(chemin).chars() {
@@ -154,6 +165,18 @@ pub fn en_titre(chemin: &str) -> String {
     premiere.chain(lettres).collect()
 }
 
+/// Rend un nom sans son extension `.txt`, s'il l'a. « 1. Teil » reste entier.
+pub fn sans_txt(nom: &str) -> &str {
+    let court = nom
+        .len()
+        .checked_sub(4)
+        .and_then(|fin| nom.split_at_checked(fin));
+    match court {
+        Some((avant, fin)) if fin.eq_ignore_ascii_case(".txt") => avant,
+        _ => nom,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,6 +191,7 @@ mod tests {
             ("2e partie", "2e partie"),
             ("1. Teil", "1. Teil"),
             ("tome 10", "Tome 10"),
+            ("textes/partie1.txt", "Partie 1"),
             ("часть 2", "Часть 2"),
         ] {
             assert_eq!(en_titre(nom), attendu, "{nom}");

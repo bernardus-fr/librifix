@@ -1,14 +1,19 @@
 //! Reconnaître les fichiers à leur nom : quelle partie du livre, ou les notes de laquelle.
 
+use std::collections::{HashMap, HashSet};
+use std::ops::Range;
+
 use librifix_contrat::livre::{Genre, Objet, Partie, SortePartie};
 use librifix_contrat::signalement::Signalement;
-use librifix_contrat::texte_brut::Fichier;
+use librifix_contrat::texte_brut::{Fichier, Ligne};
 use librifix_motifs::noms::Nom;
 use librifix_motifs::{Case, Motif};
 
 use crate::convention::Convention;
+use crate::decoupe::{self, Morceau};
 use crate::divisions::Noeud;
 use crate::dossiers::{Dossiers, dossier, numero_de_division};
+use crate::lignes;
 use crate::ordre;
 
 /// Une partie du livre et les fichiers qui la contiennent.
@@ -20,6 +25,8 @@ pub struct PartieTrouvee<'a> {
     pub division: Option<usize>,
     /// Sa place parmi les sortes de parties.
     pub rang: usize,
+    /// Ses lignes, si le fichier est coupé en plusieurs parties (FIC-16).
+    pub etendue: Option<Range<usize>>,
 }
 
 /// Les fichiers d'un livre, rangés selon leur rôle.
@@ -41,7 +48,10 @@ pub fn classer<'a>(
     let mut parties: Vec<PartieTrouvee> = Vec::new();
     let mut notes = Vec::new();
     let mut table: Option<&Fichier> = None;
-    let dossiers = Dossiers::relever(fichiers, convention);
+    let mut dossiers = Dossiers::relever(fichiers, convention);
+    let mut coupes = couper_les_divisions(fichiers, convention, &mut dossiers, &mut signalements);
+    let dossiers = dossiers;
+    let mut divisions_coupees = HashSet::new();
     for fichier in fichiers {
         let chemin = fichier.chemin.as_str();
         let nom = Nom::new(sans_extension(chemin));
@@ -70,25 +80,25 @@ pub fn classer<'a>(
             }
         } else if let Some(identite) = identifier(&nom) {
             montrer_role(chemin, "texte", Some(&identite), &dossiers);
-            let Identite {
-                rang,
-                genre,
-                division,
-            } = identite;
-            let meme = |p: &&PartieTrouvee| p.genre == genre && p.division == division;
-            if let Some(autre) = parties.iter().find(meme) {
-                // FIC-5 : choisir l'un des deux ferait disparaître l'autre.
-                let signalement = doublon(chemin, &autre.texte.chemin);
-                signalements.push(signalement.dans_fichier(chemin));
-                continue;
+            let division = identite.division;
+            let mut nouvelles = vec![identite.en_partie(fichier)];
+            if let Some(morceaux) = coupes.remove(chemin) {
+                divisions_coupees.extend(division);
+                nouvelles = en_parties(fichier, division, morceaux);
+            } else if nouvelles[0].genre.sorte != SortePartie::Division {
+                let lignes = lignes::lire(&fichier.lignes).0;
+                let genre = &nouvelles[0].genre;
+                signalements.extend(decoupe::chercher_ailleurs(
+                    chemin, genre, &lignes, convention,
+                ));
             }
-            parties.push(PartieTrouvee {
-                genre,
-                texte: fichier,
-                notes: None,
-                division,
-                rang,
-            });
+            for nouvelle in nouvelles {
+                if let Some(doublon) = chercher_doublon(&parties, &nouvelle) {
+                    signalements.push(doublon);
+                } else {
+                    parties.push(nouvelle);
+                }
+            }
         } else {
             montrer_role(chemin, "inconnu", None, &dossiers);
             let code = match numero_de_division(&nom, convention) {
@@ -100,6 +110,14 @@ pub fn classer<'a>(
         }
     }
     for (fichier, identite) in notes {
+        let division = identite.division.filter(|d| divisions_coupees.contains(d));
+        if division.is_some() && identite.genre.sorte == SortePartie::Division {
+            // TODO(NOT-12) : répartir ces notes par chapitre. En attendant, un appel pourrait
+            // mener à la mauvaise note.
+            let signalement = Signalement::bloquant("part-notes-not-shared");
+            signalements.push(signalement.dans_fichier(&fichier.chemin));
+            continue;
+        }
         if let Some(signalement) = placer_notes(fichier, &identite, &mut parties) {
             signalements.push(signalement.dans_fichier(&fichier.chemin));
         }
@@ -120,6 +138,98 @@ struct Identite {
     rang: usize,
     genre: Genre,
     division: Option<usize>,
+}
+
+impl Identite {
+    fn en_partie(self, texte: &Fichier) -> PartieTrouvee<'_> {
+        PartieTrouvee {
+            genre: self.genre,
+            texte,
+            notes: None,
+            division: self.division,
+            rang: self.rang,
+            etendue: None,
+        }
+    }
+}
+
+/// Coupe les fichiers au nom de division qui contiennent des chapitres. Celle qui n'a pas de
+/// dossier est ajoutée aux divisions du livre.
+fn couper_les_divisions<'a>(
+    fichiers: &'a [Fichier],
+    convention: &Convention,
+    dossiers: &mut Dossiers,
+    signalements: &mut Vec<Signalement>,
+) -> HashMap<&'a str, Vec<Morceau>> {
+    let mut coupes = HashMap::new();
+    for fichier in fichiers {
+        let chemin = fichier.chemin.as_str();
+        let nom = Nom::new(sans_extension(chemin));
+        if reconnaitre(&nom, convention).is_some() {
+            continue;
+        }
+        let Some(numero) = numero_de_division(&nom, convention) else {
+            continue;
+        };
+        let lignes = lignes::lire(&fichier.lignes).0;
+        let (morceaux, doutes) = decoupe::couper(chemin, &lignes, convention);
+        signalements.extend(doutes);
+        if let Some(morceaux) = morceaux {
+            if dossiers.nommee(&nom, chemin).is_none() {
+                dossiers.ajouter(&nom, chemin, numero);
+            }
+            coupes.insert(chemin, morceaux);
+        }
+    }
+    coupes
+}
+
+/// Fait une partie de chaque morceau d'un fichier. Le premier est le texte de la division, s'il
+/// n'est pas déjà un chapitre.
+fn en_parties(
+    fichier: &Fichier,
+    division: Option<usize>,
+    morceaux: Vec<Morceau>,
+) -> Vec<PartieTrouvee<'_>> {
+    let en_partie = |morceau: Morceau| {
+        let (rang, genre) = match morceau.debut {
+            Some(debut) => (debut.rang, debut.genre),
+            None => (usize::MAX, Partie::new(SortePartie::Division).genre),
+        };
+        PartieTrouvee {
+            genre,
+            texte: fichier,
+            notes: None,
+            division,
+            rang,
+            etendue: Some(morceau.etendue),
+        }
+    };
+    morceaux.into_iter().map(en_partie).collect()
+}
+
+/// Cherche une partie déjà connue qui serait la même : choisir l'une des deux ferait
+/// disparaître l'autre (FIC-5).
+fn chercher_doublon(parties: &[PartieTrouvee], nouvelle: &PartieTrouvee) -> Option<Signalement> {
+    let chemin = nouvelle.texte.chemin.as_str();
+    let autre = parties.iter().find(|p| {
+        // Dans un même fichier, des chapitres sans numéro sont différents.
+        let distincts = p.texte.chemin == chemin && p.genre.numero.is_none();
+        p.genre == nouvelle.genre && p.division == nouvelle.division && !distincts
+    })?;
+    let ligne = |partie: &PartieTrouvee| {
+        let premiere = partie.lignes().first();
+        premiere.map_or(1, |ligne| ligne.numero)
+    };
+    if autre.texte.chemin == chemin {
+        let signalement = Signalement::bloquant("duplicate-chapter").avec("other", ligne(autre));
+        return Some(signalement.dans(chemin, ligne(nouvelle)));
+    }
+    let signalement = doublon(chemin, &autre.texte.chemin);
+    Some(match nouvelle.etendue {
+        Some(_) => signalement.dans(chemin, ligne(nouvelle)),
+        None => signalement.dans_fichier(chemin),
+    })
 }
 
 /// Écrit dans les logs ce qu'un nom de fichier a voulu dire.
@@ -235,6 +345,13 @@ fn sans_extension(chemin: &str) -> &str {
 }
 
 impl PartieTrouvee<'_> {
+    /// Rend ses lignes : tout le fichier, ou un morceau.
+    pub fn lignes(&self) -> &[Ligne] {
+        let lignes = &self.texte.lignes;
+        let morceau = self.etendue.clone().and_then(|etendue| lignes.get(etendue));
+        morceau.unwrap_or(lignes)
+    }
+
     /// Crée la partie du livre, encore vide.
     pub fn creer(&self) -> Partie {
         let mut partie = Partie::new(SortePartie::Autre);

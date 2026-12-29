@@ -62,6 +62,7 @@ struct OptionsTexte {
 struct OptionsStructure {
     title: Value,
     paragraph: String,
+    chapter: Vec<String>,
     subheading: Vec<String>,
     #[serde(rename = "subheading-3")]
     subheading_3: Vec<String>,
@@ -141,6 +142,8 @@ pub struct Convention {
     pub html: bool,
     /// Vrai si les paragraphes sont séparés par une ligne vide, faux si chaque ligne en est un.
     pub ligne_vide: bool,
+    /// Les titres de chapitres écrits avec un signe, dans un fichier coupé.
+    pub chapitres: Vec<Motif>,
     /// Les intertitres, avec leur niveau.
     pub intertitres: Vec<(u8, Motif)>,
     pub deviner_intertitres: bool,
@@ -248,6 +251,7 @@ impl Convention {
             echappement: options.text.escape,
             html: options.text.html,
             ligne_vide: structure.paragraph == "blank-line",
+            chapitres: lecteur.motifs("structure.chapter", &structure.chapter, Some(Case::Texte)),
             intertitres,
             deviner_intertitres: structure.guess_subheading,
             divisions,

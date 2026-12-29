@@ -28,6 +28,7 @@ html = false                   # true : comprendre aussi <br>, <sup>, <sub> et &
 [structure]
 title = "first-line"
 paragraph = "line"             # une ligne = un paragraphe
+chapter = ["# {text}"]         # un chapitre, dans un fichier comme partie1.txt
 subheading = ["## {text}"]     # niveau 2
 subheading-3 = ["### {text}"]  # niveau 3, et ainsi de suite jusqu'à subheading-6
 guess-subheading = true        # reconnaître aussi les titres sans signe, à leur retrait
@@ -116,7 +117,28 @@ Rien ne t'y oblige : tu peux tout laisser au même endroit et indiquer les parti
 - **Les notes et les images** sont cherchées d'abord près de leur texte. Chaque partie peut avoir sa `carte.png`.
 - **Une partie peut en contenir d'autres** : `livre1/partie1/chapitre1.txt`.
 
-Pour l'instant, avec des dossiers, la table des matières ne sert qu'à trouver les titres à l'intérieur des chapitres.
+Tu peux aussi garder **toute la partie dans un seul fichier**, `partie1.txt`. Librifix le coupe en chapitres :
+
+```
+Les débuts                      titre de la partie
+
+Quelques mots d'introduction.   facultatif
+
+Chapitre 1 : Enfance            un chapitre commence
+Il naît à Londres[1]...
+
+NOTES
+[1] Le 23 juin 1912.
+
+Chapitre 2
+La guerre                       son titre peut être juste dessous
+
+# La paix                       un chapitre sans numéro
+```
+
+Un nom de chapitre est seul sur sa ligne. `#` sert pour un titre sans numéro. Si une ligne « Chapitre 2 » n'est qu'une phrase de ton texte, mets un `\` devant. Pour l'instant, les notes se mettent à la fin de chaque chapitre, ou dans `notes chapitre 1.txt`.
+
+Pour l'instant, avec des dossiers ou des parties en un seul fichier, la table des matières ne sert qu'à trouver les titres à l'intérieur des chapitres.
 
 ### Les notes
 
@@ -194,6 +216,7 @@ Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écr
 | `files` et ses parties | les noms de fichiers : `preface` (préface), `foreword` (avant-propos), `chapter` (chapitre), `afterword` (postface), `appendix` (annexe), `acknowledgments` (remerciements), `back-cover` (quatrième de couverture)... |
 | `cover` | l'image de couverture |
 | `table-of-contents` | la table des matières : `sommaire`, `index`... Ce n'est pas une partie du livre |
+| `chapter` | sous `[structure]` : le signe d'un titre de chapitre, dans une partie en un seul fichier |
 | `title`, `subheading`, `paragraph`, `separator` | titre, intertitre, paragraphe, coupure entre deux scènes |
 | `guess-subheading` | reconnaître aussi les intertitres écrits sans signe |
 | `escape`, `html` | le signe qui annule un appel ou un style, les balises HTML |

@@ -7,6 +7,7 @@ use librifix_motifs::Case;
 
 use crate::analyse::{Certitude, Habitudes, est_isolee};
 use crate::convention::Convention;
+use crate::decoupe::debut_de_chapitre;
 use crate::images::Images;
 use crate::lignes::Ligne;
 use crate::texte::{Morceau, analyser, visible};
@@ -198,7 +199,7 @@ fn finir_paragraphe(en_cours: &mut Vec<&Ligne>, blocs: &mut Vec<Bloc>, conventio
     en_cours.clear();
 }
 
-/// `\## Texte` et `\* * *` sont des paragraphes : le signe d'annulation est retiré.
+/// `\## Texte`, `\* * *` et `\Chapitre 2` sont des paragraphes : le signe d'annulation est retiré.
 fn sans_echappement_de_ligne<'a>(texte: &'a str, convention: &Convention) -> &'a str {
     let echappement = convention.echappement.as_str();
     match texte.strip_prefix(echappement) {
@@ -209,7 +210,8 @@ fn sans_echappement_de_ligne<'a>(texte: &'a str, convention: &Convention) -> &'a
                 .any(|m| m.ligne(suite).is_some());
             let mut intertitres = convention.intertitres.iter();
             let intertitre = intertitres.any(|(_, m)| m.ligne(suite).is_some());
-            if separateur || intertitre {
+            let chapitre = debut_de_chapitre(suite, convention).is_some();
+            if separateur || intertitre || chapitre {
                 suite
             } else {
                 texte

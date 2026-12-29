@@ -12,6 +12,7 @@ use librifix_motifs::Case;
 use librifix_motifs::noms::Nom;
 
 use crate::convention::Convention;
+use crate::decoupe;
 use crate::divisions::{self, Noeud};
 use crate::fichiers::reconnaitre;
 use crate::lignes::Ligne;
@@ -20,6 +21,9 @@ use crate::texte::{analyser, extrait, visible};
 /// Le niveau le plus bas d'un titre, comme en HTML.
 const NIVEAU_MAX: u8 = 6;
 
+/// Ce qui sépare le nom d'une partie de son titre : « Chapitre 3 : Enfance ».
+pub const SEPARATEURS: [&str; 5] = [":", "—", "–", " - ", ". "];
+
 /// Le début d'une clé qui nomme une partie. Aucun texte simplifié ne garde ce signe.
 const GENRE: char = '#';
 
@@ -27,7 +31,7 @@ const GENRE: char = '#';
 pub struct Partie<'a> {
     pub fichier: &'a str,
     pub genre: &'a Genre,
-    pub titre: Option<&'a Ligne>,
+    pub titre: &'a [Ligne],
     pub corps: &'a [Ligne],
 }
 
@@ -298,7 +302,7 @@ impl Recherche<'_> {
 
 /// Dit si une ligne porte un nom de division, comme « Partie II : La guerre ».
 fn est_une_division(texte: &str, convention: &Convention) -> bool {
-    let tete = [":", "—", "–", " - ", ". "]
+    let tete = SEPARATEURS
         .into_iter()
         .find_map(|separateur| texte.split_once(separateur));
     let porte = |texte: &str| {
@@ -374,7 +378,10 @@ pub fn texte_du_titre(ligne: &Ligne, convention: &Convention) -> String {
     let texte = ligne.texte.as_str();
     let mut motifs = convention.intertitres.iter();
     let sans_signe = motifs.find_map(|(_, motif)| motif.ligne(texte)?.place(Case::Texte));
-    let texte = sans_signe.map_or(texte, |place| &texte[place]);
+    let texte = match sans_signe {
+        Some(place) => &texte[place],
+        None => decoupe::sans_signe(texte, convention).unwrap_or(texte),
+    };
     visible(&analyser(texte, convention, 0)).trim().to_string()
 }
 
@@ -385,7 +392,7 @@ fn cles_de_partie(partie: &Partie, convention: &Convention) -> BTreeSet<String> 
         return BTreeSet::new();
     }
     let mut formes = BTreeSet::from([cle_du_genre(partie.genre)]);
-    if let Some(titre) = partie.titre {
+    for titre in partie.titre {
         formes.extend(cles_de_titre(
             &texte_du_titre(titre, convention),
             convention,
@@ -402,7 +409,7 @@ fn cles_de_titre(texte: &str, convention: &Convention) -> BTreeSet<String> {
     if let Some((_, genre)) = genre(texte) {
         formes.insert(cle_du_genre(&genre));
     }
-    for separateur in [":", "—", "–", " - ", ". "] {
+    for separateur in SEPARATEURS {
         let Some((nom, titre)) = texte.split_once(separateur) else {
             continue;
         };

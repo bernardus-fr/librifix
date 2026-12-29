@@ -226,32 +226,58 @@ prologue = [
     "prólóg",  # irlandais
 ]
 chapter = [
-    "chapitre {n}", "{n} chapitre", "chap {n}", "{n} chap",  # français
-    "chapter {n}", "{n} chapter", "chap {n}", "{n} chap", "ch {n}", "{n} ch",  # anglais
-    "capítulo {n}", "{n} capítulo", "cap {n}", "{n} cap",  # espagnol
-    "capítulo {n}", "{n} capítulo", "cap {n}", "{n} cap",  # portugais
-    "capitolo {n}", "{n} capitolo", "cap {n}", "{n} cap",  # italien
-    "capítol {n}", "{n} capítol", "cap {n}", "{n} cap",  # catalan
-    "capitol {n}", "{n} capitol", "capitolul {n}", "{n} capitolul",  # roumain
-    "capitulu {n}", "{n} capitulu",  # corse
-    "capitulum {n}", "{n} capitulum", "caput {n}", "{n} caput",  # latin
-    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",  # allemand
-    "hoofdstuk {n}", "{n} hoofdstuk",  # néerlandais
-    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",  # suédois
-    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",  # danois
-    "kapittel {n}", "{n} kapittel", "kap {n}", "{n} kap",  # norvégien
-    "kafli {n}", "{n} kafli",  # islandais
-    "luku {n}", "{n} luku",  # finnois
-    "fejezet {n}", "{n} fejezet",  # hongrois
-    "rozdział {n}", "{n} rozdział",  # polonais
-    "kapitola {n}", "{n} kapitola",  # tchèque
-    "poglavlje {n}", "{n} poglavlje",  # croate
-    "глава {n}", "{n} глава",  # russe
-    "розділ {n}", "{n} розділ", "глава {n}", "{n} глава",  # ukrainien
-    "κεφάλαιο {n}", "{n} κεφάλαιο",  # grec
-    "bölüm {n}", "{n} bölüm",  # turc
-    "caibidil {n}", "{n} caibidil",  # irlandais
-    "ĉapitro {n}", "{n} ĉapitro",  # espéranto
+    "chapitre {n}", "{n} chapitre", "chap {n}", "{n} chap",
+    "chapitre {roman}", "{roman} chapitre", "chap {roman}", "chapitre premier", "chapitre {n}er",  # français
+    "chapter {n}", "{n} chapter", "chap {n}", "{n} chap", "ch {n}", "{n} ch",
+    "chapter {roman}", "{roman} chapter", "chap {roman}", "ch {roman}",  # anglais
+    "capítulo {n}", "{n} capítulo", "cap {n}", "{n} cap",
+    "capítulo {roman}", "{roman} capítulo", "cap {roman}",  # espagnol
+    "capítulo {n}", "{n} capítulo", "cap {n}", "{n} cap",
+    "capítulo {roman}", "{roman} capítulo", "cap {roman}",  # portugais
+    "capitolo {n}", "{n} capitolo", "cap {n}", "{n} cap",
+    "capitolo {roman}", "{roman} capitolo", "cap {roman}",  # italien
+    "capítol {n}", "{n} capítol", "cap {n}", "{n} cap",
+    "capítol {roman}", "{roman} capítol", "cap {roman}",  # catalan
+    "capitol {n}", "{n} capitol", "capitolul {n}", "{n} capitolul",
+    "capitol {roman}", "{roman} capitol", "capitolul {roman}", "{roman} capitolul",  # roumain
+    "capitulu {n}", "{n} capitulu",
+    "capitulu {roman}", "{roman} capitulu",  # corse
+    "capitulum {n}", "{n} capitulum", "caput {n}", "{n} caput",
+    "capitulum {roman}", "{roman} capitulum", "caput {roman}", "{roman} caput",  # latin
+    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",
+    "kapitel {roman}", "{roman} kapitel", "kap {roman}",  # allemand
+    "hoofdstuk {n}", "{n} hoofdstuk",
+    "hoofdstuk {roman}", "{roman} hoofdstuk",  # néerlandais
+    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",
+    "kapitel {roman}", "{roman} kapitel", "kap {roman}",  # suédois
+    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",
+    "kapitel {roman}", "{roman} kapitel", "kap {roman}",  # danois
+    "kapittel {n}", "{n} kapittel", "kap {n}", "{n} kap",
+    "kapittel {roman}", "{roman} kapittel", "kap {roman}",  # norvégien
+    "kafli {n}", "{n} kafli",
+    "kafli {roman}", "{roman} kafli",  # islandais
+    "luku {n}", "{n} luku",
+    "luku {roman}", "{roman} luku",  # finnois
+    "fejezet {n}", "{n} fejezet",
+    "fejezet {roman}", "{roman} fejezet",  # hongrois
+    "rozdział {n}", "{n} rozdział",
+    "rozdział {roman}", "{roman} rozdział",  # polonais
+    "kapitola {n}", "{n} kapitola",
+    "kapitola {roman}", "{roman} kapitola",  # tchèque
+    "poglavlje {n}", "{n} poglavlje",
+    "poglavlje {roman}", "{roman} poglavlje",  # croate
+    "глава {n}", "{n} глава",
+    "глава {roman}", "{roman} глава",  # russe
+    "розділ {n}", "{n} розділ", "глава {n}", "{n} глава",
+    "розділ {roman}", "{roman} розділ", "глава {roman}", "{roman} глава",  # ukrainien
+    "κεφάλαιο {n}", "{n} κεφάλαιο",
+    "κεφάλαιο {roman}", "{roman} κεφάλαιο",  # grec
+    "bölüm {n}", "{n} bölüm",
+    "bölüm {roman}", "{roman} bölüm",  # turc
+    "caibidil {n}", "{n} caibidil",
+    "caibidil {roman}", "{roman} caibidil",  # irlandais
+    "ĉapitro {n}", "{n} ĉapitro",
+    "ĉapitro {roman}", "{roman} ĉapitro",  # espéranto
 ]
 epilogue = [
     "épilogue",  # français

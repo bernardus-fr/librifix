@@ -148,6 +148,9 @@ values = ["first-line"]
 type = "choice"
 values = ["line", "blank-line"]
 
+[options."structure.chapter"]
+type = "list"
+
 [options."structure.subheading"]
 type = "list"
 

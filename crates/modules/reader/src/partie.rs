@@ -9,9 +9,11 @@ use librifix_contrat::livre::{
 };
 use librifix_contrat::module::ErreurModule;
 use librifix_contrat::signalement::Signalement;
+use librifix_contrat::texte_brut;
 
 use crate::analyse::Habitudes;
 use crate::convention::{Convention, SorteStyle};
+use crate::decoupe;
 use crate::divisions::{self, Noeud};
 use crate::fichiers::{Classement, PartieTrouvee};
 use crate::fin_de_texte;
@@ -39,7 +41,7 @@ struct Lue<'a> {
 struct Separee<'a> {
     fichier: &'a str,
     fichier_notes: &'a str,
-    titre: Option<Ligne>,
+    titre: Vec<Ligne>,
     corps: Vec<Ligne>,
     notes: Notes,
 }
@@ -175,11 +177,11 @@ fn lire_table(
         .map(|(trouvee, separee)| sommaire::Partie {
             fichier: separee.fichier,
             genre: &trouvee.genre,
-            titre: separee.titre.as_ref(),
+            titre: &separee.titre,
             corps: &separee.corps,
         })
         .collect();
-    let lignes = lire_lignes(table, signalements);
+    let lignes = lire_lignes(&table.lignes, &table.chemin, signalements);
     let (lue, trouves) = sommaire::lire(&table.chemin, &lignes, &parties, convention);
     signalements.extend(trouves);
     lue
@@ -192,12 +194,16 @@ fn separer<'a>(
     signalements: &mut Vec<Signalement>,
 ) -> Separee<'a> {
     let fichier = trouvee.texte.chemin.as_str();
-    let mut lignes = lire_lignes(trouvee.texte, signalements);
+    let texte = trouvee.lignes();
+    let mut lignes = lire_lignes(texte, fichier, signalements);
     let mut fichier_notes = fichier;
     let mut notes = Notes::default();
     if let Some(texte_notes) = trouvee.notes {
         fichier_notes = texte_notes.chemin.as_str();
-        notes = notes::lire(&lire_lignes(texte_notes, signalements), convention);
+        notes = notes::lire(
+            &lire_lignes(&texte_notes.lignes, fichier_notes, signalements),
+            convention,
+        );
         if notes.notes.is_empty() {
             // Sans notes reconnues, ce texte n'aurait pas de place dans le livre.
             let signalement = Signalement::bloquant("no-note-found");
@@ -217,9 +223,14 @@ fn separer<'a>(
 
     // TXT-4 : les lignes vides avant le titre ne comptent pas.
     let debut = lignes.iter().position(|ligne| !ligne.est_vide());
-    let titre = debut.map(|debut| lignes.drain(..=debut).next_back());
-    let titre = titre.flatten();
-    if titre.is_none() {
+    let titre: Vec<Ligne> = debut.map_or_else(Vec::new, |debut| {
+        // Dans un fichier coupé, le titre peut être sous « Chapitre 2 ».
+        let deux =
+            trouvee.etendue.is_some() && decoupe::a_un_titre_dessous(&lignes, debut, convention);
+        let titre = lignes.drain(..=debut + usize::from(deux));
+        titre.skip(debut).collect()
+    });
+    if titre.is_empty() {
         signalements.push(Signalement::a_verifier("empty-text").dans_fichier(fichier));
     }
     Separee {
@@ -247,9 +258,7 @@ fn lire<'a>(
         corps,
         notes,
     } = separee;
-    let titre = titre.map_or_else(Vec::new, |ligne| {
-        analyser(&ligne.texte, convention, ligne.numero)
-    });
+    let titre = en_une_ligne(&titre, convention);
     // La table des matières ne cite pas les notes.
     let aucune = BTreeMap::new();
     let mut lire_blocs = |lignes: &[Ligne], notes: bool| {
@@ -269,13 +278,7 @@ fn lire<'a>(
         let blocs = lire_blocs(&note.lignes, true);
         (note, blocs)
     };
-    let mut titre_notes = Vec::new();
-    for ligne in &notes.titre {
-        if !titre_notes.is_empty() {
-            titre_notes.push(Morceau::Retour);
-        }
-        titre_notes.extend(analyser(&ligne.texte, convention, ligne.numero));
-    }
+    let titre_notes = en_une_ligne(&notes.titre, convention);
     Lue {
         fichier,
         fichier_notes,
@@ -286,14 +289,28 @@ fn lire<'a>(
     }
 }
 
+/// Lit les lignes d'un titre, séparées par un retour à la ligne.
+fn en_une_ligne(lignes: &[Ligne], convention: &Convention) -> Vec<Morceau> {
+    let mut titre = Vec::new();
+    for ligne in lignes {
+        if !titre.is_empty() {
+            titre.push(Morceau::Retour);
+        }
+        let texte = decoupe::sans_signe(&ligne.texte, convention).unwrap_or(&ligne.texte);
+        titre.extend(analyser(texte, convention, ligne.numero));
+    }
+    titre
+}
+
 fn lire_lignes(
-    fichier: &librifix_contrat::texte_brut::Fichier,
+    lignes: &[texte_brut::Ligne],
+    fichier: &str,
     signalements: &mut Vec<Signalement>,
 ) -> Vec<Ligne> {
-    let (lignes, retires) = lignes::lire(fichier);
+    let (lignes, retires) = lignes::lire(lignes);
     if retires > 0 {
         let signalement = Signalement::info("control-characters").avec("count", retires);
-        signalements.push(signalement.dans_fichier(&fichier.chemin));
+        signalements.push(signalement.dans_fichier(fichier));
     }
     lignes
 }

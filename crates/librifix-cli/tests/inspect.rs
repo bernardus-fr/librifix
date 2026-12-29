@@ -331,6 +331,25 @@ fn qua_7_un_log_ne_dit_pas_lues_pour_des_notes_laissees_dans_le_texte() {
 }
 
 #[test]
+fn qua_7_les_logs_disent_si_une_partie_est_coupee() {
+    let coupee = "Un\n\nChapitre 1\n\na\n\nChapitre 2\n\nb";
+    let liste = "Deux\n\nChapitre 3\nChapitre 4";
+    let fichiers: [(&str, &[u8]); 2] = [
+        ("partie1.txt", coupee.as_bytes()),
+        ("partie2.txt", liste.as_bytes()),
+    ];
+    let reponse = librifix(&["inspect", &dossier("logs-coupe", &fichiers), "-d"]);
+    for (fichier, coupe) in [
+        ("partie1.txt", "coupe=true"),
+        ("partie2.txt", "coupe=false"),
+    ] {
+        let mut logs = reponse.erreurs.lines();
+        let log = logs.find(|l| l.contains("chapitres cherchés") && l.contains(fichier));
+        assert!(log.unwrap().contains(coupe), "{}", reponse.erreurs);
+    }
+}
+
+#[test]
 fn qua_7_les_logs_restent_a_leur_place() {
     let livre = livre_a_decisions("logs-a-leur-place");
     let logs = |option: &str| {

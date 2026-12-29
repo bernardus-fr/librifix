@@ -40,6 +40,7 @@ fn la_fiche_et_les_phrases_sont_justes() {
         "partie",
         "structure",
         "convention",
+        "decoupe",
         "lib",
     ] {
         let chemin = format!("{}/src/{source}.rs", env!("CARGO_MANIFEST_DIR"));
@@ -102,6 +103,7 @@ fn fic_2_chaque_nom_fourni_designe_la_bonne_partie() {
             if let (false, Some(motif)) = (hors_texte, motifs.get(i)) {
                 let nom = motif.as_str().unwrap();
                 let nom = nom.replace("{n}", "3").replace("{text}", "Cartes");
+                let nom = nom.replace("{roman}", "IV");
                 // En majuscules et sans espaces, le nom doit être reconnu aussi.
                 let nom = [nom.clone(), nom.to_uppercase().replace(' ', "_")][i % 2].clone();
                 fichiers.push((format!("{nom}.txt"), "Titre"));
@@ -1406,6 +1408,309 @@ fn img_3_l_image_la_plus_proche_l_emporte() {
     assert_eq!(blocs(0), attendus);
     assert_eq!(blocs(1), ["img partie2/images/carte.png | ", "p deux.png"]);
     assert_eq!(lu.livre.couverture.as_deref(), Some("cover.png"));
+}
+
+// Une partie dans un seul fichier
+
+/// Montre un livre entier, sans les lignes d'origine, qui changent avec les fichiers.
+fn contenu(parties: &[librifix_contrat::livre::Partie]) -> Vec<String> {
+    let mut lignes = Vec::new();
+    for partie in parties {
+        lignes.push(format!("{} = {}", partie.id, montrer(&partie.titre)));
+        lignes.extend(partie.blocs.iter().map(montrer_bloc));
+        for note in &partie.notes {
+            lignes.push(note.id.clone());
+            lignes.extend(note.blocs.iter().map(montrer_bloc));
+        }
+        lignes.extend(contenu(&partie.sous_parties));
+    }
+    lignes
+}
+
+#[test]
+fn fic_16_un_fichier_coupe_donne_le_meme_livre_que_des_dossiers() {
+    let (un, deux) = (
+        "Chapitre 1 : Enfance\n\nIl naît[1].\n\nNotes\n[1] En juin.\n",
+        "Chapitre 2 : Guerre\n\nBletchley[1].\n\n[1] Au nord.\n",
+    );
+    let intro = "Les débuts\n\nQuelques mots.\n";
+    let trois = "Chapitre 3 : Paix\n\nManchester.\n";
+    let coupes = lire(&[
+        ("introduction.txt", "Avant"),
+        ("partie1.txt", &format!("{intro}\n{un}\n{deux}")),
+        ("partie2.txt", trois),
+    ]);
+    let ranges = lire(&[
+        ("introduction.txt", "Avant"),
+        ("partie1/partie1.txt", intro),
+        ("partie1/chapitre1.txt", un),
+        ("partie1/chapitre2.txt", deux),
+        ("partie2/chapitre3.txt", trois),
+    ]);
+    assert_eq!(
+        contenu(&coupes.livre.parties),
+        contenu(&ranges.livre.parties)
+    );
+    let attendu = "introduction \
+                   part-1[Les débuts: part-1/chapter-1 part-1/chapter-2] \
+                   part-2[Partie 2: part-2/chapter-3]";
+    assert_eq!(plan(&coupes.livre.parties), attendu);
+    // Les signalements donnent la vraie ligne du fichier.
+    let codes = [
+        "division-title-from-folder partie2.txt",
+        "end-notes-found partie1.txt:10",
+        "end-notes-guessed partie1.txt:16",
+    ];
+    assert_eq!(coupes.codes(), codes);
+    let ligne = |partie: &librifix_contrat::livre::Partie| {
+        let origine = partie.sous_parties[0].blocs[0].origine.clone().unwrap();
+        (origine.fichier.unwrap(), origine.ligne.unwrap())
+    };
+    assert_eq!(
+        ligne(&coupes.livre.parties[1]),
+        ("partie1.txt".to_string(), 7)
+    );
+}
+
+/// Lit une partie en un seul fichier, et rend les titres de ses chapitres et les anomalies.
+fn partie_coupee(texte: &str) -> (Vec<String>, Vec<String>) {
+    let lu = lire(&[("partie1.txt", texte)]);
+    let mut titres = Vec::new();
+    for partie in &lu.livre.parties {
+        titres.extend(partie.sous_parties.iter().map(|c| montrer(&c.titre)));
+    }
+    let mut codes = lu.codes();
+    codes.retain(|code| !code.starts_with("division-title"));
+    (titres, codes)
+}
+
+#[test]
+fn fic_16_les_facons_de_nommer_un_chapitre() {
+    for (ligne, titre) in [
+        ("Chapitre 1", "Chapitre 1"),
+        ("CHAPITRE 1.", "CHAPITRE 1."),
+        ("Chapitre 1 :", "Chapitre 1 :"),
+        ("Chapitre I", "Chapitre I"),
+        ("Chapitre premier", "Chapitre premier"),
+        ("Chapitre 1er", "Chapitre 1er"),
+        ("*Chapitre 1*", "_Chapitre 1_"),
+        ("Chapitre 1 – Que faire ?", "Chapitre 1 – Que faire ?"),
+        ("Chapitre 1 Enfance", "Chapitre 1 Enfance"),
+        ("1. Kapitel: Kindheit", "1. Kapitel: Kindheit"),
+        ("Глава 1. Детство", "Глава 1. Детство"),
+        ("# Enfance", "Enfance"),
+        ("# Chapitre 1 : Enfance", "Chapitre 1 : Enfance"),
+        ("Chapitre 1\nEnfance", "Chapitre 1⏎Enfance"),
+        ("Chapitre 1\nOù est Ada ?", "Chapitre 1⏎Où est Ada ?"),
+        ("# Autre histoire", "Autre histoire"),
+        ("Chapitre 1 : Enfance\nIl pleut", "Chapitre 1 : Enfance"),
+    ] {
+        let texte = format!("Les débuts\n\n{ligne}\n\n{LONG}\n\nChapitre 2\n\n{LONG}");
+        let (titres, codes) = partie_coupee(&texte);
+        assert_eq!(titres, [titre, "Chapitre 2"], "{ligne}");
+        assert!(codes.is_empty(), "{ligne} : {codes:?}");
+    }
+}
+
+#[test]
+fn fic_16_une_phrase_ne_commence_pas_un_chapitre() {
+    for ligne in [
+        "Voir le chapitre 2",
+        "chapitre 2",
+        "Chapitre 2 montre le contraire",
+        "Chapitre 2 : il y arrive enfin, et ne repart plus.",
+        "Les chapitres 2",
+        "#Chapitre",
+        "\\Chapitre 2",
+        "\\# Titre",
+    ] {
+        let texte = format!("Chapitre 1\n\n{LONG}\n\n{ligne}\n\n{LONG}");
+        let (titres, _) = partie_coupee(&texte);
+        assert_eq!(titres, ["Chapitre 1"], "{ligne}");
+    }
+    // Le signe d'annulation ne reste pas dans le livre.
+    let lu = lire(&[("partie1.txt", "# Un\n\na\n\\Chapitre 2\nb")]);
+    let blocs = &lu.livre.parties[0].sous_parties[0].blocs;
+    assert_eq!(montrer_bloc(&blocs[1]), "p Chapitre 2");
+    // Sous « Chapitre 1 », ce qui touche un paragraphe n'est pas un titre.
+    let (titres, _) = partie_coupee("Chapitre 1\nIl pleut\nIl vente");
+    assert_eq!(titres, ["Chapitre 1"]);
+}
+
+#[test]
+fn fic_16_des_titres_sans_numero_gardent_l_ordre_du_fichier() {
+    let (titres, codes) =
+        partie_coupee("# Zoé\n\na\n\n# Ada\n\nb\n\nChapitre 7\n\nc\n\n# Eve\n\nd");
+    assert_eq!(titres, ["Zoé", "Ada", "Chapitre 7", "Eve"]);
+    assert_eq!(codes, ["missing-number partie1.txt:9"]);
+    // « Chapitre premier » compte pour un, dans chaque partie.
+    let partie = "Chapitre premier\n\na\n\nChapitre II\n\nb";
+    let lu = lire(&[("partie1.txt", partie), ("partie2.txt", partie)]);
+    assert_eq!(compter(&lu, "missing-number"), 0);
+    // « # Épilogue » est un épilogue, à sa place dans le fichier.
+    let lu = lire(&[(
+        "partie1.txt",
+        "Chapitre 1\n\na\n\n# Épilogue\n\nb\n\nChapitre 2\n\nc",
+    )]);
+    let attendu = "part-1[Partie 1: part-1/chapter-1 part-1/epilogue part-1/chapter-2]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+}
+
+#[test]
+fn fic_16_un_chapitre_vide_reste_un_chapitre() {
+    for texte in ["Chapitre 1\n\nChapitre 2\n\nb", "# Un\n\n# Deux\n\nb"] {
+        assert_eq!(partie_coupee(texte).0.len(), 2, "{texte}");
+    }
+}
+
+#[test]
+fn fic_16_seul_un_fichier_coupe_a_un_titre_sur_deux_lignes() {
+    // Dans `chapitre1.txt`, le titre est la première ligne (TXT-4).
+    let lu = lire(&[("chapitre1.txt", "Chapitre 1\nEnfance\n\nTexte.")]);
+    assert_eq!(montrer(&lu.livre.parties[0].titre), "Chapitre 1");
+    assert_eq!(lu.blocs()[0], "p Enfance");
+    // Une note n'est pas un titre, même si elle commence par un chiffre.
+    let texte = "# A\n\nTexte (1).\n\nChapitre 2\n1) Une note seule";
+    let lu = lire_avec(&options("parentheses", ""), &[("partie1.txt", texte)]);
+    let chapitre = &lu.livre.parties[0].sous_parties[1];
+    assert_eq!(montrer(&chapitre.titre), "Chapitre 2");
+}
+
+#[test]
+fn fic_16_un_sommaire_dans_la_partie_ne_la_coupe_pas() {
+    let suite = format!("Chapitre 1\n\n{LONG}\n\nChapitre 2\n\n{LONG}");
+    // Un sommaire, puis de l'introduction, puis les vrais chapitres.
+    let texte = format!("Les débuts\n\nChapitre 1\nChapitre 2\nUn mot.\n\n{suite}");
+    let lu = lire(&[("partie1.txt", &texte)]);
+    assert_eq!(lu.livre.parties[0].blocs.len(), 3);
+    assert_eq!(lu.livre.parties[0].sous_parties.len(), 2);
+    assert_eq!(lu.codes(), ["chapter-names-kept partie1.txt:3"]);
+
+    // Seulement une liste : rien ne dit où sont les chapitres.
+    let (titres, codes) = partie_coupee("Les débuts\n\nChapitre 1\nChapitre 2\nChapitre 3");
+    assert!(titres.is_empty());
+    let attendus = [
+        "chapter-list partie1.txt:3",
+        "division-without-folder partie1.txt",
+        "no-text -",
+    ];
+    assert_eq!(codes, attendus);
+    // Avec un dossier, c'est l'introduction de la partie, et le texte y reste.
+    let lu = lire(&[
+        (
+            "partie1/partie1.txt",
+            "Les débuts\n\nChapitre 1\nChapitre 2",
+        ),
+        ("partie1/chapitre1.txt", "Un"),
+        ("partie1/chapitre2.txt", "Deux"),
+    ]);
+    assert_eq!(lu.livre.parties[0].blocs.len(), 2);
+    assert_eq!(lu.codes(), ["chapter-list partie1/partie1.txt:3"]);
+}
+
+#[test]
+fn fic_16_un_chapitre_en_double_bloque() {
+    let (_, codes) = partie_coupee("Chapitre 1\n\na\n\nChapitre 1\n\nb");
+    assert_eq!(codes, ["duplicate-chapter partie1.txt:5"]);
+    let lu = lire(&[
+        ("partie1/chapitre2.txt", "Deux"),
+        ("partie1/partie1.txt", "Chapitre 1\n\na\n\nChapitre 2\n\nb"),
+    ]);
+    assert!(
+        lu.codes()
+            .contains(&"duplicate-part partie1/partie1.txt:5".to_string())
+    );
+}
+
+#[test]
+fn fic_16_un_fichier_coupe_se_complete_avec_un_dossier() {
+    let lu = lire(&[
+        (
+            "partie1.txt",
+            "Les débuts\n\nChapitre 1\n\na\n\nChapitre 3\n\nc\n\n# Sans numéro\n\nd",
+        ),
+        ("partie1/chapitre2.txt", "Deux"),
+    ]);
+    let attendu =
+        "part-1[Les débuts: part-1/chapter part-1/chapter-1 part-1/chapter-2 part-1/chapter-3]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    // Rien ne dit où va celui qui n'a pas de numéro.
+    assert_eq!(lu.codes(), ["chapter-order-unknown partie1.txt:11"]);
+    // Le dossier où est rangé le fichier coupé n'est pas une division possible.
+    let lu = lire(&[
+        (
+            "textes/partie1.txt",
+            "Un\n\nChapitre 1\n\na\n\nChapitre 2\n\nb",
+        ),
+        ("textes/partie1/chapitre3.txt", "Trois"),
+    ]);
+    assert!(lu.codes().is_empty(), "{:?}", lu.codes());
+}
+
+#[test]
+fn fic_13_une_autre_partie_dans_le_texte_est_signalee() {
+    let texte = format!("Chapitre 1\n\n{LONG}\n\nÉpilogue\n\n{LONG}\n\nPartie 2\n\n{LONG}");
+    let (titres, codes) = partie_coupee(&texte);
+    assert_eq!(titres, ["Chapitre 1"]);
+    let attendus = [
+        "part-name-in-text partie1.txt:5",
+        "part-name-in-text partie1.txt:9",
+    ];
+    assert_eq!(codes[..2], attendus);
+    // Un fichier de chapitre n'est jamais coupé, mais c'est dit.
+    let texte = "Chapitre 1\n\nTexte.\n\nChapitre 1\n\nChapitre 2\nLa guerre\n\nChapitre 3";
+    let lu = lire(&[("chapitre1.txt", texte)]);
+    assert_eq!(plan(&lu.livre.parties), "chapter-1");
+    assert_eq!(lu.blocs().len(), 5);
+    assert_eq!(lu.codes()[0], "chapter-in-text chapitre1.txt:7");
+    assert_eq!(lu.signalements[0].valeurs["count"], 2);
+}
+
+#[test]
+fn fic_16_les_notes_d_une_partie_coupee_attendent_leur_lot() {
+    let texte = "Les débuts\n\nChapitre 1\n\na[1]\n\nChapitre 2\n\nb[1]";
+    let lu = lire(&[("partie1.txt", texte), ("notes partie 1.txt", "[1] Une.")]);
+    let bloquants = lu.signalements.iter();
+    let bloquants: Vec<&str> = bloquants
+        .filter(|s| s.gravite == Gravite::Bloquant)
+        .map(|s| s.code.as_str())
+        .collect();
+    assert_eq!(bloquants, ["part-notes-not-shared"]);
+    // Celles d'un seul chapitre lui reviennent.
+    let lu = lire(&[("partie1.txt", texte), ("notes chapitre 2.txt", "[1] Une.")]);
+    assert_eq!(lu.livre.parties[0].sous_parties[1].notes.len(), 1);
+    // Sous un titre de notes, « Chapitre 1 » ne recommence pas le chapitre 1.
+    let texte = format!("{texte}\n\nNotes\n\nChapitre 1\n[1] Une.\n\nChapitre 2\n[1] Deux.");
+    let (titres, codes) = partie_coupee(&texte);
+    assert_eq!(titres, ["Chapitre 1", "Chapitre 2"]);
+    assert!(codes.contains(&"chapter-names-kept partie1.txt:13".to_string()));
+}
+
+#[test]
+fn fic_3_l_ordre_peut_citer_un_fichier_coupe() {
+    let fichiers = [
+        ("partie1.txt", "# A\n\na\n\n# B\n\nb"),
+        ("partie2.txt", "# C\n\nc"),
+    ];
+    let options = options("librifix", "order = [\"partie2\", \"partie1\"]");
+    let lu = lire_avec(&options, &fichiers);
+    assert_eq!(
+        plan(&lu.livre.parties),
+        "part-2[Partie 2: part-2/chapter] part-1[Partie 1: part-1/chapter part-1/chapter#2]"
+    );
+    assert_eq!(compter(&lu, "not-in-order"), 0);
+}
+
+#[test]
+fn txt_13_la_table_trouve_les_deux_lignes_d_un_titre() {
+    let texte = format!("Chapitre 1\nEnfance\n\nUn\n{LONG}\n\nChapitre 2\nGuerre\n\nb");
+    let lu = lire(&[
+        ("partie1.txt", &texte),
+        ("index.txt", "Enfance\n  Un\nGuerre"),
+    ]);
+    let enfance = &lu.livre.parties[0].sous_parties[0];
+    assert_eq!(montrer_bloc(&enfance.blocs[0]), "h2 Un");
+    assert_eq!(compter(&lu, "contents-line-unknown"), 0);
 }
 
 // Notes
