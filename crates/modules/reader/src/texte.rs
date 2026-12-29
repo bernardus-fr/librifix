@@ -31,6 +31,17 @@ pub struct Appel {
     pub ligne: u32,
 }
 
+/// Relève les appels dans l'ordre du texte, styles compris.
+pub fn relever<'t>(morceaux: &'t [Morceau], appels: &mut Vec<&'t Appel>) {
+    for morceau in morceaux {
+        match morceau {
+            Morceau::Appel(appel) => appels.push(appel),
+            Morceau::Style(_, dedans) => relever(dedans, appels),
+            Morceau::Texte(_) | Morceau::Retour => {}
+        }
+    }
+}
+
 /// Lit une ligne de texte.
 pub fn analyser(texte: &str, convention: &Convention, ligne: u32) -> Vec<Morceau> {
     analyser_dans(texte, convention, ligne, 0)

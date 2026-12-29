@@ -82,6 +82,8 @@ struct OptionsNotes {
     reference_order: String,
     start: Vec<String>,
     placement: String,
+    heading: Vec<String>,
+    divider: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -114,6 +116,17 @@ pub enum SorteStyle {
     Indice,
 }
 
+/// Où sont les notes (NOT-2).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Placement {
+    /// Dans leur fichier, ou à la fin du texte si elles y sont reconnues.
+    Auto,
+    /// Dans leur fichier seulement.
+    Fichier,
+    /// À la fin du texte, même si rien ne le prouve.
+    Fin,
+}
+
 /// Une convention prête à l'emploi.
 pub struct Convention {
     /// L'ordre voulu par l'utilisateur, vide s'il garde celui d'un livre ordinaire.
@@ -138,8 +151,11 @@ pub struct Convention {
     /// Vrai si les premiers appels doivent suivre la numérotation (NOT-8).
     pub appels_en_ordre: bool,
     pub debuts_notes: Vec<Motif>,
-    /// Vrai si les notes sont à la fin du texte, faux si elles ont leur fichier.
-    pub notes_a_la_fin: bool,
+    pub placement: Placement,
+    /// Les titres écrits au-dessus des notes, comme « Notes ».
+    pub titres_notes: Vec<Motif>,
+    /// Les signes qui, répétés, font un trait au-dessus des notes.
+    pub traits_notes: Vec<String>,
     pub images: Vec<Motif>,
     /// Les mises en valeur, du signe le plus long au plus court (MOT-6).
     pub styles: Vec<Style>,
@@ -239,7 +255,13 @@ impl Convention {
             appels: lecteur.numeros("notes.reference", &notes.reference),
             appels_en_ordre: notes.reference_order == "sequential",
             debuts_notes: lecteur.numeros("notes.start", &notes.start),
-            notes_a_la_fin: notes.placement == "end",
+            placement: match notes.placement.as_str() {
+                "file" => Placement::Fichier,
+                "end" => Placement::Fin,
+                _ => Placement::Auto,
+            },
+            titres_notes: lecteur.noms("notes.heading", &notes.heading, None),
+            traits_notes: notes.divider.clone(),
             images: lecteur.motifs("images.line", &options.images.line, Some(Case::Fichier)),
             styles,
         };

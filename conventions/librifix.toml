@@ -25,7 +25,8 @@ separator = ["* * *", "***", "⁂"]   # une coupure entre deux scènes
 reference = ["[{n}]"]
 reference-order = "any"        # la note existe : ça suffit
 start = ["[{n}] {text}", "[{n}]{text}", "[{n}]"]
-placement = "file"             # un fichier de notes par partie
+placement = "auto"             # un fichier de notes, ou la fin du texte
+divider = ["-", "_", "=", "*", "–", "—"]   # répété, un trait au-dessus des notes
 
 [images]
 line = ["{file}: {caption}", "{file}:{caption}", "{file}"]

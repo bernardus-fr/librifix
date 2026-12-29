@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.22. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.25. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -64,7 +64,7 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 
 Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
 
-Dix lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
+Treize lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
 
 | Lot | Contenu |
 |---|---|
@@ -75,9 +75,12 @@ Dix lots s'y ajoutent, pour que les titres et les conventions se reconnaissent a
 | **1.17** | Les divisions (« Première partie ») et l'ordre des chapitres, tirés de cette table |
 | **1.18** | Les noms de divisions dans les 26 langues, et des doutes plus clairs sur la structure |
 | **1.19** | Les dossiers. Un par partie est la convention recommandée, pas obligatoire : `partie1/chapitre1.txt`, avec une numérotation qui peut repartir à 1. `partie1.txt` donne le titre et l'introduction de la partie. Notes et images sont cherchées d'abord près de leur texte |
-| **1.20** | Croiser les dossiers et la table des matières. Le dossier décide du contenu, la table donne les titres et l'ordre, et chaque désaccord est signalé. `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
-| **1.21** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
-| **1.22** | `librifix convention` : lister, montrer, créer et vérifier une convention |
+| **1.20** | Les notes écrites à la fin d'un texte, trouvées sans rien régler (NOT-2, NOT-11) |
+| **1.21** | Couper `partie1.txt` en chapitres, et signaler les chapitres trouvés dans un autre fichier (FIC-16) |
+| **1.22** | Les notes d'une partie ou du livre entier, réparties par chapitre (NOT-12) |
+| **1.23** | Croiser les dossiers et la table des matières. Le dossier décide du contenu, la table donne les titres et l'ordre, et chaque désaccord est signalé. `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
+| **1.24** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
+| **1.25** | `librifix convention` : lister, montrer, créer et vérifier une convention |
 
 Relire la structure du livre, la corriger et retenir ces choix, avec `librifix review` (CMD-16), demande un projet où les enregistrer : c'est à l'étape 3.
 

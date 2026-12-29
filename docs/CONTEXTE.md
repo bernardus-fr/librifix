@@ -69,6 +69,9 @@ Validées par Tom le 27 décembre 2026, sauf date indiquée. Une décision peut 
 | Contenu d'un livre | Avec listes, vers, tableaux, liens, exposants et indices dès le départ | Décidé le 28 décembre |
 | Intertitres | Des blocs dans leur partie. Les sous-parties sont réservées aux vraies divisions | Décidé le 28 décembre |
 | Notes répétées | La note est écrite une seule fois dans les sources, et appelée autant de fois qu'on veut. Dans l'epub, un retour par appel, ou une copie par appel sur demande | Décidé le 28 décembre |
+| Place des notes | Trouvées seules : fichier à part, fin du chapitre, fin de la partie ou du livre. Une vraie note est appelée dans le texte : sans cette preuve, rien n'est retiré | Décidé le 29 décembre |
+| Notes dans l'epub | Dans un fichier séparé de leur chapitre, numérotées par chapitre. Un réglage garde les numéros de l'auteur | Décidé le 29 décembre |
+| Partie en un seul fichier | `partie1.txt` peut contenir ses chapitres. Librifix le coupe | Décidé le 29 décembre |
 | Convention d'un projet | Copiée dans le projet. Elle ne change que sur demande | Décidé le 28 décembre |
 | Fichiers de configuration | Oui, en TOML, pour les conventions, les modules et les projets | Décidé |
 | Forme des modules | Interne en Rust, ou programme externe dans n'importe quel langage | Décidé |

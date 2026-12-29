@@ -14,12 +14,13 @@ use crate::analyse::Habitudes;
 use crate::convention::{Convention, SorteStyle};
 use crate::divisions::{self, Noeud};
 use crate::fichiers::{Classement, PartieTrouvee};
+use crate::fin_de_texte;
 use crate::images::Images;
 use crate::lignes::{self, Ligne};
 use crate::notes::{self, Decision, Notes};
 use crate::sommaire::{self, Table};
 use crate::structure::{self, Contenu, Lecture};
-use crate::texte::{Appel, Morceau, analyser, restes_html};
+use crate::texte::{Appel, Morceau, analyser, relever, restes_html};
 
 /// Combien d'exemples donner dans un signalement regroupé.
 const EXEMPLES: usize = 5;
@@ -197,10 +198,12 @@ fn separer<'a>(
             let signalement = Signalement::a_verifier("text-before-notes");
             signalements.push(signalement.dans(fichier_notes, notes.titre[0].numero));
         }
-    } else if convention.notes_a_la_fin
-        && let Some(debut) = notes::debut_a_la_fin(&lignes, convention)
-    {
-        notes = notes::lire(&lignes.split_off(debut), convention);
+    }
+    let ailleurs = trouvee.notes.is_some();
+    let (a_la_fin, trouves) = fin_de_texte::separer(&mut lignes, ailleurs, convention, fichier);
+    signalements.extend(trouves);
+    if !ailleurs {
+        notes = a_la_fin;
     }
 
     // TXT-4 : les lignes vides avant le titre ne comptent pas.
@@ -513,17 +516,6 @@ impl<'a> Conversion<'a> {
             signalements.push(signalement.dans_fichier(self.fichier));
         }
         signalements
-    }
-}
-
-/// Relève les appels dans l'ordre du texte, comme [`Conversion::convertir`] les reprendra.
-fn relever<'t>(morceaux: &'t [Morceau], appels: &mut Vec<&'t Appel>) {
-    for morceau in morceaux {
-        match morceau {
-            Morceau::Appel(appel) => appels.push(appel),
-            Morceau::Style(_, dedans) => relever(dedans, appels),
-            Morceau::Texte(_) | Morceau::Retour => {}
-        }
     }
 }
 

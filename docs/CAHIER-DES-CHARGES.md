@@ -114,6 +114,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | FIC-13 | Un doute sur la structure n'est jamais tranché en silence. La table reste sans effet sur ce point, et c'est à vérifier : une ligne qui est peut-être une division, une division sans chapitre, une partie citée sans fichier. Pour les dossiers : des chapitres hors des parties, un ordre que rien ne donne, un dossier au nom libre qui ne contient que certains chapitres | jamais |
 | FIC-14 | Un dossier qui porte un nom de division est une division, et contient ce qui s'y trouve. Elles peuvent s'emboîter : `livre1/partie1/`. Ce n'est jamais obligatoire. Un dossier d'un autre nom, comme `textes/`, ne sert qu'à ranger. Le dossier l'emporte sur la table des matières. Les divisions suivent leur numéro, sinon celui de leurs chapitres | coûteux |
 | FIC-15 | `partie1.txt`, dans le dossier `partie1/` ou à côté, donne le titre de la partie et son introduction. Il est facultatif : sans lui, le titre vient du nom du dossier. Sans dossier `partie1/`, ce fichier est bloquant, car rien ne dit quels chapitres il annonce | facile |
+| FIC-16 | Un fichier au nom de division, comme `partie1.txt`, est coupé en chapitres s'il en contient. Un chapitre y commence à son nom, seul sur sa ligne (« Chapitre 1 », « Chapitre 1 : Enfance »), ou à un titre écrit avec `#`. Son titre peut être sur la ligne suivante. Ce qui précède est le titre et l'introduction de la division. Des noms de chapitres sans texte entre eux sont une liste : rien n'est coupé, et c'est à vérifier. Dans un autre fichier, une ligne « Chapitre 2 » est seulement signalée. Un chapitre qui a aussi son propre fichier est un doublon (FIC-5) | facile |
 
 ### Texte
 
@@ -158,7 +159,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | N° | Exigence | Changer |
 |---|---|---|
 | NOT-1 | Un appel ne devient un lien que si la note existe dans la même partie, et si l'ordre demandé est respecté (NOT-8). Sinon le texte reste intact | jamais |
-| NOT-2 | Les notes sont dans un fichier à part ou en fin de fichier, selon `placement`. À la fin, elles commencent à la dernière suite de numéros croissants. Pour le bas de page, voir NOT-9 | facile |
+| NOT-2 | `placement` dit où sont les notes. `auto`, par défaut : dans un fichier à part, sinon à la fin du texte si elles y sont prouvées. `file` et `end` l'imposent. À la fin, elles commencent à la dernière suite de numéros croissants. Sous un titre de notes ou un trait, il suffit qu'une soit appelée. Sans rien au-dessus, elles doivent toutes l'être, et c'est à vérifier. Sinon, le texte reste tel quel, et c'est à vérifier dès qu'une note est annoncée ou appelée. Un fichier de notes l'emporte. Pour le bas de page, voir NOT-9 | facile |
 | NOT-3 | Aucune limite de nombre. Une note continue jusqu'au début de la suivante, et peut donc avoir plusieurs paragraphes | facile |
 | NOT-4 | Une même note peut être appelée autant de fois qu'on veut, quelle que soit la convention. Elle n'est écrite qu'une fois dans les sources et dans le livre | jamais |
 | NOT-5 | Note jamais appelée : gardée dans le livre, à vérifier | facile |
@@ -167,6 +168,9 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | NOT-8 | Avec `reference-order = "any"`, l'existence de la note suffit. Avec `"sequential"`, le premier appel d'une note doit aussi se trouver après ceux des notes précédentes et avant ceux des suivantes. Une note sans appel est sautée. Ensuite, le même numéro est un nouvel appel de cette note : il est lié, et listé à vérifier, car ce peut être le « ² » de « 5 m² ». Un nombre qui arrive avant son tour n'est pas lié, et il est listé à vérifier | facile |
 | NOT-9 | Avec `placement = "page-bottom"`, un appel et sa note se cherchent dans la même page. La numérotation peut donc repartir à chaque page sans que NOT-6 s'applique | facile |
 | NOT-10 | Ce qui est écrit avant la première note, comme « Notes du chapitre 1 », devient le titre des notes. S'il y a plusieurs lignes, c'est à vérifier. Un fichier de notes où aucune note n'est reconnue est bloquant | facile |
+| NOT-11 | À la fin d'un texte, un titre écrit avec un signe ou au nom d'une partie connue, comme « Bibliographie », arrête les notes : la suite reste dans le texte. Si la dernière note est la seule à avoir plusieurs lignes, c'est à vérifier | facile |
+| NOT-12 | Les notes d'une partie coupée en chapitres (FIC-16), ou de tout le livre dans `notes.txt`, vont chacune dans le chapitre qui l'appelle. Si les numéros repartent à 1, des lignes comme « Chapitre 2 » disent à quel chapitre sont les notes. Sans elles, chaque retour à 1 est le chapitre suivant, seulement si tout correspond, et c'est à vérifier. Sinon, c'est bloquant : un appel pourrait mener à la mauvaise note. Une note appelée depuis deux chapitres est copiée dans chacun, et signalée | facile |
+| NOT-13 | `reader` garde toujours le numéro écrit par l'auteur, pour que les signalements correspondent aux sources. Le numéro affiché est choisi par `epub` (EPB-19) | coûteux |
 
 ### Images
 
@@ -469,7 +473,7 @@ Info (18)            --verbose pour les voir
 |---|---|---|
 | EPB-1 | EPUB 3.3, avec `toc.ncx` et `guide` pour les anciennes liseuses | facile |
 | EPB-2 | Zéro erreur et zéro avertissement epubcheck pour tous les livres de test | jamais |
-| EPB-3 | Notes en liens aller et retour, avec `epub:type` pour l'affichage en bulle | facile |
+| EPB-3 | Les notes d'un chapitre sont dans un fichier séparé du sien, avec des liens aller et retour, et `epub:type` pour l'affichage en bulle | facile |
 | EPB-4 | Une note appelée plusieurs fois est écrite une fois, avec un lien de retour par appel : `12. Texte ↩a ↩b`. Avec `repeated-notes = "copies"`, elle est recopiée pour chaque appel, et chaque copie revient à son appel. À comparer sur de vraies liseuses à l'étape 2 | facile |
 | EPB-5 | Une page de garde et un sommaire sont créés s'ils manquent | facile |
 | EPB-6 | La quatrième de couverture est à la fin du livre | facile |
@@ -485,6 +489,7 @@ Info (18)            --verbose pour les voir
 | EPB-16 | Le nom de la série et le numéro du tome sont écrits dans les métadonnées, sous la forme prévue par EPUB 3 (`belongs-to-collection`) | facile |
 | EPB-17 | `default-alt` décide de la description des images qui n'en ont pas : `"caption"` (le sous-titre, par défaut), `"none"`, ou un texte fixe. Ce n'est pas une vraie description : l'epub ne déclare donc pas que ses images sont décrites, et un seul signalement groupé donne leur liste | facile |
 | EPB-18 | Toutes les sortes de blocs et de textes de la section 5 ont leur mise en forme | facile |
+| EPB-19 | `note-numbering` choisit le numéro affiché des notes : `"chapter"`, elles repartent à 1 à chaque chapitre (par défaut), ou `"source"`, le numéro écrit par l'auteur, sans modification | facile |
 
 L'epub doit pouvoir être ouvert dans un éditeur comme Sigil et repris à la main, comme s'il avait été écrit par quelqu'un de soigneux.
 
@@ -524,7 +529,7 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 15, TXT-1 à 13, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 16, TXT-1 à 13, NOT-1 à 8, NOT-10 à 13, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
 
 Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 
@@ -539,7 +544,7 @@ Trois lots : les pages et les notes en XHTML, l'archive avec son sommaire et ses
 - Le texte extrait de l'epub est identique, espaces compris, à celui de `book.json`, une fois mis de côté ce que le module ajoute (page de garde, sommaire, numéros de note, liens de retour, copies de notes). Aucun identifiant de travail ne s'y trouve.
 - Un fichier déjà présent n'est pas remplacé sans `--force`, et une coupure ne laisse pas de livre à moitié écrit.
 
-Exigences : PRJ-3, PRJ-6, PRJ-7, EPB-1 à 5, EPB-7 à 14, CMD-13, QUA-1, QUA-3.
+Exigences : PRJ-3, PRJ-6, PRJ-7, EPB-1 à 5, EPB-7 à 14, EPB-19, CMD-13, QUA-1, QUA-3.
 
 ### Étape 3, projets et modules externes
 
@@ -564,7 +569,7 @@ Exigences : PRJ-9, FIC-4, IMG-4, EPB-6, EPB-15 à 18.
 
 ### Étape 5, vieux txt
 
-`detect`, lignes recollées, mots coupés, numéros de page et titres courants retirés, notes en bas de page, numérotation des notes qui repart à chaque page. Les mots coupés, les numéros de page et les titres courants se corrigent sur le texte brut, avant `reader`. À préciser à partir de tes vrais fichiers.
+`detect`, lignes recollées, mots coupés, numéros de page et titres courants retirés, notes en bas de page, numérotation des notes qui repart à chaque page. S'y ajoutent les notes écrites autrement que leur appel (`[1]` dans le texte, `1.` ou `1)` à la fin), que `detect` proposera, celles marquées `*` ou `a`, et celles placées au milieu du texte. Les mots coupés, les numéros de page et les titres courants se corrigent sur le texte brut, avant `reader`. À préciser à partir de tes vrais fichiers.
 
 Exigences : BRU-4, NOT-9, CMD-9.
 

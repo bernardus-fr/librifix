@@ -14,5 +14,6 @@ Version 2 is a complete rewrite in Rust. It cannot make a book yet.
 - Subheadings are recognized by their indentation, whatever the number of spaces, or written with `##` to `######`
 - Your own table of contents (`index.txt`, `table of contents.txt`...) is used to find the headings in the text, the order of the parts, and divisions such as "Part One"
 - A folder per part, such as `part 1/chapter 1.txt`, gives the divisions of the book. Chapter numbers may start again in each one
+- Footnotes are found in their own file or at the end of the text, under a title such as "Notes", a line, or nothing at all
 - Old text encodings are recognized: UTF-16, Windows-1252 and Windows-1250
 - Messages in French and English

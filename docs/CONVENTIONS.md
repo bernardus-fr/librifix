@@ -37,7 +37,8 @@ separator = ["* * *", "***", "⁂"]   # une coupure entre deux scènes
 reference = ["[{n}]"]
 reference-order = "any"        # la note existe : ça suffit
 start = ["[{n}] {text}", "[{n}]{text}", "[{n}]"]
-placement = "file"             # un fichier de notes par partie
+placement = "auto"             # un fichier de notes, ou la fin du texte
+divider = ["-", "_", "=", "*", "–", "—"]   # répété, un trait au-dessus des notes
 
 [images]
 line = ["{file}: {caption}", "{file}:{caption}", "{file}"]
@@ -117,6 +118,23 @@ Rien ne t'y oblige : tu peux tout laisser au même endroit et indiquer les parti
 
 Pour l'instant, avec des dossiers, la table des matières ne sert qu'à trouver les titres à l'intérieur des chapitres.
 
+### Les notes
+
+Deux façons de les écrire, au choix. Dans leur fichier, `notes chapitre 1.txt`, ou à la fin du chapitre :
+
+```
+Il naît à Londres[1] en juin, et grandit chez des amis[2].
+
+NOTES
+
+[1] Le 23 juin 1912.
+[2] À Hastings.
+```
+
+Un trait (`---`, `* * *`) peut remplacer le titre ou s'y ajouter. Sans rien au-dessus, les notes sont lues si elles sont toutes appelées dans le texte, et Librifix te demande de vérifier. Une liste numérotée ordinaire reste donc du texte.
+
+Un titre comme « Bibliographie » ou `## Sources` après les notes les arrête.
+
 ### Les intertitres
 
 Deux façons de les écrire, au choix : avec des `#`, ou simplement en décalant la ligne.
@@ -182,7 +200,8 @@ Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écr
 | `reference`, `start` | l'appel dans le texte, le début de la note |
 | `reference-order` | `any` : un appel est accepté dès que la note existe. `sequential` : le premier appel de chaque note doit aussi suivre la numérotation |
 | `division` | les noms de divisions : « Partie II », « Section 3 » |
-| `placement` | où sont les notes : `file` (à part), `end` (fin du fichier), `page-bottom` (bas de page) |
+| `placement` | où sont les notes : `auto` (trouvées seules), `file` (à part), `end` (fin du fichier), `page-bottom` (bas de page) |
+| `heading`, `divider` | sous `[notes]` : les titres et les traits qui annoncent des notes à la fin d'un texte |
 | `first-line`, `line`, `blank-line` | première ligne, chaque ligne, séparé par une ligne vide |
 | `italic`, `bold`, `superscript`, `subscript` | italique, gras, exposant, indice |
 

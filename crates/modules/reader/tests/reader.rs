@@ -35,6 +35,7 @@ fn la_fiche_et_les_phrases_sont_justes() {
         "sommaire",
         "analyse",
         "fichiers",
+        "fin_de_texte",
         "ordre",
         "partie",
         "structure",
@@ -1490,6 +1491,171 @@ fn not_2_les_notes_peuvent_etre_a_la_fin_du_texte() {
     ];
     assert_eq!(lu.blocs(), attendus);
     assert_eq!(lu.livre.parties[0].notes[1].blocs.len(), 2);
+}
+
+/// Lit un chapitre qui finit par `fin`, et rend ses blocs, ses notes et les anomalies.
+fn avec_fin(convention: &str, fin: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let texte = format!("Titre\n\nAlpha[1], bêta[2].\n\n{fin}");
+    let lu = lire_avec(
+        &options("librifix", convention),
+        &[("chapitre1.txt", &texte)],
+    );
+    let partie = &lu.livre.parties[0];
+    let notes = partie.notes.iter().map(|note| {
+        let blocs: Vec<String> = note.blocs.iter().map(montrer_bloc).collect();
+        format!("{} {}", note.marque, blocs.join(" / "))
+    });
+    let titre = Some(montrer(&partie.titre_notes)).filter(|titre| !titre.is_empty());
+    let notes = titre.into_iter().chain(notes).collect();
+    (lu.blocs(), notes, lu.codes())
+}
+
+const LIEES: &str = "p Alpha<chapter-1/note-1>, bêta<chapter-1/note-2>.";
+
+#[test]
+fn not_2_des_notes_annoncees_sont_lues_a_la_fin_du_texte() {
+    for (annonce, titre) in [
+        ("NOTES\n\n", Some("NOTES")),
+        ("## Notes :\n", Some("Notes :")),
+        ("Notes du chapitre 1\n", Some("Notes du chapitre 1")),
+        ("------------\nFußnoten\n---\n", Some("Fußnoten")),
+        ("* * *\n", None),
+        ("---\n\n", None),
+        ("⁂\n", None),
+    ] {
+        let (blocs, notes, codes) = avec_fin("", &format!("{annonce}[1] Un.\n[2] Deux.\n"));
+        assert_eq!(blocs, [LIEES], "{annonce}");
+        let attendues: Vec<&str> = titre.into_iter().chain(["1 p Un.", "2 p Deux."]).collect();
+        assert_eq!(notes, attendues, "{annonce}");
+        let ligne = 5 + annonce.matches('\n').count();
+        assert_eq!(codes, [format!("end-notes-found chapitre1.txt:{ligne}")]);
+    }
+    // Une seule note appelée suffit. L'autre est signalée, comme d'habitude.
+    let (_, notes, codes) = avec_fin("", "Notes\n[1] Un.\n[7] Sept.");
+    assert_eq!(notes.len(), 3);
+    assert!(codes.contains(&"unreferenced-note chapitre1.txt:7".to_string()));
+}
+
+#[test]
+fn not_2_sans_annonce_toutes_les_notes_doivent_etre_appelees() {
+    let (blocs, notes, codes) = avec_fin("", "[1] Un.\n[2] Deux.");
+    assert_eq!(blocs, [LIEES]);
+    assert_eq!(notes, ["1 p Un.", "2 p Deux."]);
+    assert_eq!(codes, ["end-notes-guessed chapitre1.txt:5"]);
+
+    let (blocs, notes, codes) = avec_fin("", "[1] Un.\n[2] Deux.\n[3] Trois.");
+    assert_eq!(blocs.len(), 4);
+    assert!(notes.is_empty());
+    assert_eq!(codes[0], "maybe-end-notes chapitre1.txt:5");
+}
+
+#[test]
+fn not_2_une_liste_numerotee_n_est_pas_une_suite_de_notes() {
+    let liste = "[1] il lit beaucoup\n[2] il court beaucoup";
+    let lu = chapitre(&format!("Trois choses :\n{liste}"));
+    assert_eq!(lu.blocs().len(), 3);
+    assert_eq!(lu.codes(), ["reference-without-note chapitre1.txt"]);
+    // La même liste écrite deux fois ne s'appelle pas elle-même.
+    let lu = chapitre(&format!("{liste}\nEt encore :\n{liste}"));
+    assert_eq!(lu.livre.parties[0].notes.len(), 0);
+    // Même sous une coupure entre deux scènes, mais là, on le dit.
+    let lu = chapitre(&format!("Trois choses :\n***\n{liste}"));
+    assert_eq!(lu.blocs().len(), 4);
+    assert_eq!(lu.codes()[0], "maybe-end-notes chapitre1.txt:5");
+}
+
+#[test]
+fn not_2_une_ligne_du_texte_peut_commencer_par_un_appel() {
+    let texte = "Alpha[1].\n[1] aussi, bêta[2].\n\n[1] Un.\n[2] Deux.";
+    let lu = chapitre(texte);
+    assert_eq!(lu.livre.parties[0].notes.len(), 2);
+    assert_eq!(lu.blocs().len(), 2);
+    // Une note en double reste une note si un titre les annonce (NOT-6).
+    let (_, notes, codes) = avec_fin("", "Notes\n[1] Un.\n[2] Deux.\n[2] Bis.");
+    assert_eq!(notes, ["Notes", "1 p Un.", "2 p Deux.", "2 p Bis."]);
+    assert!(codes.contains(&"duplicate-note chapitre1.txt:8".to_string()));
+}
+
+#[test]
+fn not_11_un_titre_arrete_les_notes() {
+    // Une bibliographie, numérotée ou non, reste dans le texte.
+    for suite in ["Turing, 1936.", "[1] Turing, 1936.\n[2] Church, 1936."] {
+        for titre in ["Bibliographie", "## À lire"] {
+            let fin = format!("Notes\n[1] Un.\n[2] Deux.\n\n{titre}\n{suite}");
+            let (blocs, notes, codes) = avec_fin("", &fin);
+            assert_eq!(notes, ["Notes", "1 p Un.", "2 p Deux."], "{fin}");
+            assert_eq!(blocs.len(), 2 + suite.lines().count(), "{blocs:?}");
+            assert_eq!(codes[0], "end-notes-found chapitre1.txt:6");
+        }
+    }
+    // Sans titre connu, la suite est gardée dans la note, et c'est à vérifier.
+    let (_, notes, codes) = avec_fin("", "Notes\n[1] Un.\n[2] Deux.\n\nÀ suivre.");
+    assert_eq!(notes[2], "2 p Deux. / p À suivre.");
+    assert!(codes.contains(&"text-after-notes chapitre1.txt:9".to_string()));
+    // Si d'autres notes ont plusieurs paragraphes, c'est l'habitude de l'auteur.
+    let (_, _, codes) = avec_fin("", "Notes\n[1] Un.\nSuite.\n[2] Deux.\nSuite.");
+    assert_eq!(codes, ["end-notes-found chapitre1.txt:6"]);
+}
+
+#[test]
+fn not_2_un_fichier_de_notes_l_emporte() {
+    let texte = "Titre\n\nAlpha[1].\n\nNotes\n[1] Dans le texte.";
+    let lu = lire(&[
+        ("chapitre1.txt", texte),
+        ("notes chapitre 1.txt", "[1] À part."),
+    ]);
+    let note = &lu.livre.parties[0].notes[0];
+    assert_eq!(montrer_bloc(&note.blocs[0]), "p À part.");
+    assert_eq!(lu.blocs().len(), 3);
+    assert_eq!(lu.codes()[0], "end-notes-ignored chapitre1.txt:6");
+}
+
+#[test]
+fn not_2_le_placement_peut_etre_impose() {
+    let fin = "Notes\n[1] Un.\n[2] Deux.";
+    let (blocs, notes, _) = avec_fin("[notes]\nplacement = \"file\"", fin);
+    assert_eq!((blocs.len(), notes.len()), (4, 0));
+    // Imposé, le placement se passe de preuve, et le titre ne reste pas dans le texte.
+    let fin = "Notes\n[8] Huit.\n[9] Neuf.";
+    let (blocs, notes, _) = avec_fin("[notes]\nplacement = \"end\"", fin);
+    assert_eq!((blocs.len(), notes.len()), (1, 3));
+    // Un fichier qui n'a que des lignes numérotées garde son titre et son texte.
+    let options = options("librifix", "[notes]\nplacement = \"end\"");
+    let lu = lire_avec(&options, &[("chapitre1.txt", "[1] Un.\n[2] Deux.")]);
+    assert_eq!(montrer(&lu.livre.parties[0].titre), "[1] Un.");
+}
+
+#[test]
+fn not_2_ce_qui_ressemble_a_une_annonce_reste_du_texte() {
+    // Ces lignes ne sont ni un trait, ni un titre : les notes ne sont que devinées.
+    for ligne in ["—", "a - b - c - d", "Notes", "Notre époque"] {
+        let suite = if ligne == "Notes" {
+            "Notes de cours\n"
+        } else {
+            ""
+        };
+        let fin = format!("{ligne}\n{suite}[1] Un.\n[2] Deux.");
+        let (blocs, notes, _) = avec_fin("", &fin);
+        assert_eq!(blocs, [LIEES.to_string(), format!("p {ligne}")]);
+        assert!(notes.ends_with(&["1 p Un.".to_string(), "2 p Deux.".to_string()]));
+    }
+}
+
+#[test]
+fn not_11_la_suite_d_une_note_n_est_pas_un_titre() {
+    let (_, notes, _) = avec_fin("", "Notes\n[1] Un.\n[2] Deux.\nAutre hypothèse.");
+    assert_eq!(notes[2], "2 p Deux. / p Autre hypothèse.");
+    // Une seule note de deux paragraphes n'a rien d'étonnant.
+    let lu = chapitre("Alpha[1].\n\nNotes\n[1] Un.\nSuite.");
+    assert_eq!(lu.codes(), ["end-notes-found chapitre1.txt:6"]);
+}
+
+#[test]
+fn not_2_les_autres_conventions_trouvent_aussi_leurs_notes() {
+    let texte = "Titre\n\nEn (1954), alpha (1), 5 (2) fois bêta (2).\n\n1) Un.\n2) Deux.";
+    let lu = lire_avec(&options("parentheses", ""), &[("chapitre1.txt", texte)]);
+    assert_eq!(lu.livre.parties[0].notes.len(), 2);
+    assert_eq!(lu.codes()[0], "end-notes-guessed chapitre1.txt:5");
 }
 
 #[test]

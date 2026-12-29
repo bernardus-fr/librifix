@@ -13,6 +13,7 @@ mod convention;
 mod divisions;
 mod dossiers;
 mod fichiers;
+mod fin_de_texte;
 mod images;
 mod lignes;
 mod notes;

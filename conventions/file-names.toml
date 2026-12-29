@@ -953,3 +953,35 @@ cover = [
     "clúdach", "clúdach tosaigh",  # irlandais
     "kovrilo", "antaŭa kovrilo",  # espéranto
 ]
+
+# Le titre écrit au-dessus des notes, à la fin d'un texte : « Notes », « Notes du chapitre 1 ».
+# Il ne compte que juste avant une note.
+[notes]
+heading = [
+    "notes", "notes {text}",  # français
+    "notes", "notes {text}", "footnotes", "footnotes {text}",  # anglais
+    "notas", "notas {text}",  # espagnol
+    "notas", "notas {text}",  # portugais
+    "note", "note {text}",  # italien
+    "notes", "notes {text}",  # catalan
+    "note", "note {text}",  # roumain
+    "note", "note {text}",  # corse
+    "notae", "notae {text}", "adnotationes", "adnotationes {text}",  # latin
+    "anmerkungen", "anmerkungen {text}", "fußnoten", "fußnoten {text}",  # allemand
+    "noten", "noten {text}", "voetnoten", "voetnoten {text}",  # néerlandais
+    "noter", "noter {text}", "fotnoter", "fotnoter {text}",  # suédois
+    "noter", "noter {text}", "fodnoter", "fodnoter {text}",  # danois
+    "noter", "noter {text}", "fotnoter", "fotnoter {text}",  # norvégien
+    "athugasemdir", "athugasemdir {text}",  # islandais
+    "viitteet", "viitteet {text}", "alaviitteet", "alaviitteet {text}",  # finnois
+    "jegyzetek", "jegyzetek {text}", "lábjegyzetek", "lábjegyzetek {text}",  # hongrois
+    "przypisy", "przypisy {text}",  # polonais
+    "poznámky", "poznámky {text}",  # tchèque
+    "bilješke", "bilješke {text}", "fusnote", "fusnote {text}",  # croate
+    "примечания", "примечания {text}", "сноски", "сноски {text}",  # russe
+    "примітки", "примітки {text}", "виноски", "виноски {text}",  # ukrainien
+    "σημειώσεις", "σημειώσεις {text}", "υποσημειώσεις", "υποσημειώσεις {text}",  # grec
+    "notlar", "notlar {text}", "dipnotlar", "dipnotlar {text}",  # turc
+    "nótaí", "nótaí {text}", "fonótaí", "fonótaí {text}",  # irlandais
+    "notoj", "notoj {text}", "piednotoj", "piednotoj {text}",  # espéranto
+]

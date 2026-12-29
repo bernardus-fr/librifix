@@ -27,7 +27,7 @@ pub struct Notes {
 }
 
 /// Reconnaît le début d'une note : son numéro, et la ligne sans ce numéro.
-fn debut(ligne: &Ligne, convention: &Convention) -> Option<(String, Ligne)> {
+pub fn debut(ligne: &Ligne, convention: &Convention) -> Option<(String, Ligne)> {
     let texte = ligne.texte.as_str();
     convention.debuts_notes.iter().find_map(|motif| {
         let trouve = motif.ligne(texte)?;
@@ -59,14 +59,15 @@ pub fn lire(lignes: &[Ligne], convention: &Convention) -> Notes {
 /// Cherche où commencent les notes écrites à la fin d'un texte (NOT-2).
 ///
 /// Part de la dernière et remonte tant que les numéros diminuent : un paragraphe du texte
-/// qui commence par un numéro n'est pas pris pour une note.
-pub fn debut_a_la_fin(lignes: &[Ligne], convention: &Convention) -> Option<usize> {
+/// qui commence par un numéro n'est pas pris pour une note. Avec `strict`, un numéro répété
+/// arrête aussi la recherche.
+pub fn debut_a_la_fin(lignes: &[Ligne], strict: bool, convention: &Convention) -> Option<usize> {
     let mut place = None;
     let mut suivant = u64::MAX;
     for (i, ligne) in lignes.iter().enumerate().rev() {
         if let Some((marque, _)) = debut(ligne, convention) {
             let numero = marque.parse().ok()?;
-            if numero > suivant {
+            if numero > suivant || strict && numero == suivant {
                 break;
             }
             suivant = numero;

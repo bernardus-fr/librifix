@@ -351,7 +351,7 @@ fn lire_entrees<'a>(lignes: &'a [Ligne], convention: &Convention) -> Vec<Entree<
 }
 
 /// Rend ce que verra le lecteur dans une ligne de titre, sans les `#`.
-fn texte_du_titre(ligne: &Ligne, convention: &Convention) -> String {
+pub fn texte_du_titre(ligne: &Ligne, convention: &Convention) -> String {
     let texte = ligne.texte.as_str();
     let mut motifs = convention.intertitres.iter();
     let sans_signe = motifs.find_map(|(_, motif)| motif.ligne(texte)?.place(Case::Texte));

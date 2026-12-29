@@ -181,7 +181,14 @@ type = "list"
 
 [options."notes.placement"]
 type = "choice"
-values = ["file", "end", "page-bottom"]
+values = ["auto", "file", "end", "page-bottom"]
+
+[options."notes.heading"]
+type = "list"
+merge = "add"
+
+[options."notes.divider"]
+type = "list"
 
 [options."images.line"]
 type = "list"
