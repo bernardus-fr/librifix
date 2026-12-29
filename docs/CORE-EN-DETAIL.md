@@ -177,7 +177,8 @@ Le même lancement, avec `--verbose` :
 ```
 INFO  projet ouvert dossier=turing etapes=4
 INFO  étape commencée module=import
-INFO  étape terminée module=import duree=3ms fichiers=4 lignes=58
+INFO  module{nom=import}: textes lus fichiers=4 lignes=58
+INFO  étape terminée module=import duree=3ms signalements=0
 INFO  étape commencée module=reader
 INFO  étape terminée module=reader duree=12ms parties=2 notes=2 signalements=1
 INFO  étape commencée module=epub
@@ -186,4 +187,13 @@ INFO  étape commencée module=epubcheck
 INFO  étape terminée module=epubcheck duree=1900ms verdict=passed
 ```
 
-`--debug` ajoute le pourquoi : quel fichier a fixé quel réglage, pourquoi une étape est reprise ou refaite, quel encodage a été choisi. Les règles sont dans `CLAUDE.md`.
+`--debug` ajoute le pourquoi : quel fichier a fixé quel réglage, pourquoi une étape est reprise ou refaite, quel encodage a été choisi. Pour `reader`, chaque décision et sa raison :
+
+```
+DEBUG module{nom=reader}: dossier lu dossier="partie1" effet="division" numero=1
+DEBUG module{nom=reader}: fichier reconnu fichier="partie1/chapitre1.txt" role="texte" partie=Chapitre numero=1 division="partie1"
+DEBUG module{nom=reader}: structure choisie source="dossiers" ordre_choisi=false
+DEBUG module{nom=reader}: titres trouvés fichier="partie1/chapitre1.txt" lignes="3:h2 (signe)"
+```
+
+`librifix inspect mon_livre -d 2> journal.txt` les garde dans un fichier. Les règles sont dans `CLAUDE.md`.

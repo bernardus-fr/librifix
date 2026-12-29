@@ -53,8 +53,10 @@ pub fn classer<'a>(
         });
         // Les notes d'abord : « notes chapitre 1 » ne doit pas être pris pour autre chose.
         if let Some(identite) = de_la_partie.into_iter().next() {
+            montrer_role(chemin, "notes", Some(&identite), &dossiers);
             notes.push((fichier, identite));
         } else if porte_un_nom(chemin, &convention.table_des_matieres) {
+            montrer_role(chemin, "table des matières", None, &dossiers);
             // Celle du livre est à la racine, avant celle d'un dossier.
             let profondeur = |fichier: &Fichier| fichier.chemin.matches('/').count();
             let laissee = match table {
@@ -66,12 +68,13 @@ pub fn classer<'a>(
                     .avec("other", table.chemin.as_str());
                 signalements.push(signalement.dans_fichier(&laissee.chemin));
             }
-        } else if let Some(Identite {
-            rang,
-            genre,
-            division,
-        }) = identifier(&nom)
-        {
+        } else if let Some(identite) = identifier(&nom) {
+            montrer_role(chemin, "texte", Some(&identite), &dossiers);
+            let Identite {
+                rang,
+                genre,
+                division,
+            } = identite;
             let meme = |p: &&PartieTrouvee| p.genre == genre && p.division == division;
             if let Some(autre) = parties.iter().find(meme) {
                 // FIC-5 : choisir l'un des deux ferait disparaître l'autre.
@@ -87,6 +90,7 @@ pub fn classer<'a>(
                 rang,
             });
         } else {
+            montrer_role(chemin, "inconnu", None, &dossiers);
             let code = match numero_de_division(&nom, convention) {
                 // FIC-13 : rien ne dit quels chapitres vont dans cette partie.
                 Some(_) => Signalement::bloquant("division-without-folder"),
@@ -116,6 +120,19 @@ struct Identite {
     rang: usize,
     genre: Genre,
     division: Option<usize>,
+}
+
+/// Écrit dans les logs ce qu'un nom de fichier a voulu dire.
+fn montrer_role(fichier: &str, role: &str, identite: Option<&Identite>, dossiers: &Dossiers) {
+    let division = identite.and_then(|identite| identite.division);
+    tracing::debug!(
+        fichier,
+        role,
+        partie = identite.map(|identite| tracing::field::debug(&identite.genre.sorte)),
+        numero = identite.and_then(|identite| identite.genre.numero),
+        division = division.map(|d| dossiers.divisions[d].chemin.as_str()),
+        "fichier reconnu"
+    );
 }
 
 /// Reconnaît une partie, ou le texte d'une division comme `partie1.txt`.
@@ -173,6 +190,8 @@ fn placer_notes<'a>(
     };
     match parties[partie].notes {
         None => {
+            let texte = parties[partie].texte.chemin.as_str();
+            tracing::debug!(notes = fichier.chemin.as_str(), texte, "notes jointes");
             parties[partie].notes = Some(fichier);
             None
         }

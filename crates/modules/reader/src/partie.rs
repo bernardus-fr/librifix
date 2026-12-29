@@ -88,8 +88,17 @@ pub fn assembler(
                 separee.corps.iter().filter_map(annonce)
             });
         habitudes.apprendre(titres);
+        habitudes.montrer();
         signalements.extend(habitudes.signalements());
     }
+
+    let source = match classement.table {
+        _ if par_dossiers => "dossiers",
+        Some(_) => "table des matières",
+        None => "noms de fichiers",
+    };
+    let ordre_choisi = !convention.ordre.is_empty();
+    tracing::debug!(source, ordre_choisi, "structure choisie");
 
     let mut lues = Vec::new();
     let a_lire = parties.iter_mut().zip(separees).zip(&annonces);
@@ -344,6 +353,14 @@ fn remplir(
             signalements.push(signalement.dans(lue.fichier_notes, note.numero_ligne));
         }
     }
+    tracing::debug!(
+        fichier = lue.fichier,
+        blocs = partie.blocs.len(),
+        notes = partie.notes.len(),
+        appelees = texte.appelees.len(),
+        sans_note = texte.sans_note.len(),
+        "partie lue"
+    );
     signalements.extend(texte.signalements());
     if !convention.appels_en_ordre {
         signalements.extend(dans_notes.signalements());

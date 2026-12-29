@@ -72,6 +72,8 @@ Validées par Tom le 27 décembre 2026, sauf date indiquée. Une décision peut 
 | Place des notes | Trouvées seules : fichier à part, fin du chapitre, fin de la partie ou du livre. Une vraie note est appelée dans le texte : sans cette preuve, rien n'est retiré | Décidé le 29 décembre |
 | Notes dans l'epub | Dans un fichier séparé de leur chapitre, numérotées par chapitre. Un réglage garde les numéros de l'auteur | Décidé le 29 décembre |
 | Partie en un seul fichier | `partie1.txt` peut contenir ses chapitres. Librifix le coupe | Décidé le 29 décembre |
+| Logs | Prioritaires : ils doivent permettre de contrôler finement le programme. Chaque décision y figure avec sa raison, et c'est testé. Relecture complète avant la 2.0 | Décidé le 29 décembre |
+| Aide | Une aide par commande, et un guide court qui sert aussi d'aide au terminal | Décidé le 29 décembre |
 | Convention d'un projet | Copiée dans le projet. Elle ne change que sur demande | Décidé le 28 décembre |
 | Fichiers de configuration | Oui, en TOML, pour les conventions, les modules et les projets | Décidé |
 | Forme des modules | Interne en Rust, ou programme externe dans n'importe quel langage | Décidé |

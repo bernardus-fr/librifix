@@ -10,6 +10,7 @@ librifix-contrat = { path = "../../librifix-contrat" }
 librifix-motifs = { path = "../../librifix-motifs" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 toml = "1"

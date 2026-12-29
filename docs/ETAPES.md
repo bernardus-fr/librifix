@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.25. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.27. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -16,6 +16,11 @@ Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, s
 | **5. Vieux txt** | `librifix detect` reconnaît la convention. Lignes recollées, mots coupés réparés, numéros de page retirés, notes de bas de page retrouvées | expressions régulières, algorithmes sur le texte |
 
 **La 2.0 sort ici** : un core au terminal, complet pour les textes. La v1.3 reste disponible pour qui veut des fenêtres en attendant.
+
+**Avant de la sortir**, deux relectures complètes, en plus des tests de chaque lot :
+
+- **les logs** : sur de vrais livres, y compris abîmés, chaque problème doit s'expliquer avec `--debug` seul, sans lire le code ;
+- **l'aide et le guide**, vers lequel le README renverra.
 
 Ensuite, chaque chantier est indépendant et sort à son rythme :
 
@@ -64,7 +69,7 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 
 Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
 
-Treize lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
+Quinze lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
 
 | Lot | Contenu |
 |---|---|
@@ -76,11 +81,13 @@ Treize lots s'y ajoutent, pour que les titres et les conventions se reconnaissen
 | **1.18** | Les noms de divisions dans les 26 langues, et des doutes plus clairs sur la structure |
 | **1.19** | Les dossiers. Un par partie est la convention recommandée, pas obligatoire : `partie1/chapitre1.txt`, avec une numérotation qui peut repartir à 1. `partie1.txt` donne le titre et l'introduction de la partie. Notes et images sont cherchées d'abord près de leur texte |
 | **1.20** | Les notes écrites à la fin d'un texte, trouvées sans rien régler (NOT-2, NOT-11) |
-| **1.21** | Couper `partie1.txt` en chapitres, et signaler les chapitres trouvés dans un autre fichier (FIC-16) |
-| **1.22** | Les notes d'une partie ou du livre entier, réparties par chapitre (NOT-12) |
-| **1.23** | Croiser les dossiers et la table des matières. Le dossier décide du contenu, la table donne les titres et l'ordre, et chaque désaccord est signalé. `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
-| **1.24** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
-| **1.25** | `librifix convention` : lister, montrer, créer et vérifier une convention |
+| **1.21** | `librifix help`, les options `-v`, `-d` et `-q`, et les décisions de `reader` dans les logs (CMD-17, QUA-7) |
+| **1.22** | Couper `partie1.txt` en chapitres, et signaler les chapitres trouvés dans un autre fichier (FIC-16) |
+| **1.23** | Les notes d'une partie ou du livre entier, réparties par chapitre (NOT-12) |
+| **1.24** | Croiser les dossiers et la table des matières. Le dossier décide du contenu, la table donne les titres et l'ordre, et chaque désaccord est signalé. `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
+| **1.25** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
+| **1.26** | `librifix convention` : lister, montrer, créer et vérifier une convention |
+| **1.27** | Les sujets d'aide et les premières pages du guide (CMD-18) |
 
 Relire la structure du livre, la corriger et retenir ces choix, avec `librifix review` (CMD-16), demande un projet où les enregistrer : c'est à l'étape 3.
 

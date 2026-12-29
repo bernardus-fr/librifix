@@ -53,7 +53,15 @@ impl Dossiers {
             return *connue;
         }
         let nom = Nom::new(dernier(chemin));
-        let division = match numero_de_division(&nom, convention) {
+        let numero = numero_de_division(&nom, convention);
+        let effet = numero.map_or("rangement", |_| "division");
+        tracing::debug!(
+            dossier = chemin,
+            effet,
+            numero = numero.flatten(),
+            "dossier lu"
+        );
+        let division = match numero {
             None => parent,
             // `textes/partie1` et `notes/partie1` sont la même division.
             Some(numero) => self.enfant(parent, &nom).or_else(|| {

@@ -54,17 +54,22 @@ pub fn lire(lignes: &[Ligne], lecture: &Lecture) -> (Vec<Bloc>, Vec<Signalement>
     let mut signalements = Vec::new();
     // Les lignes du paragraphe en cours, quand une ligne vide les sépare.
     let mut en_cours: Vec<&Ligne> = Vec::new();
+    // Pour les logs : ce qui a fait lire chaque ligne comme un titre ou une image.
+    let mut titres: Vec<String> = Vec::new();
+    let mut images: Vec<String> = Vec::new();
     for (i, ligne) in lignes.iter().enumerate() {
         if ligne.est_vide() {
             finir_paragraphe(&mut en_cours, &mut blocs, convention);
             continue;
         }
         let mut contenu = reconnaitre(ligne, lecture, &mut signalements);
+        let mut raison = "signe";
         if let Some(annonce) = lecture.annonces.get(&ligne.numero) {
             match &contenu {
                 None => {
                     let texte = analyser(&ligne.texte, convention, ligne.numero);
                     contenu = Some(Contenu::Intertitre(*annonce, texte));
+                    raison = "table des matières";
                 }
                 // Le signe écrit dans le texte l'emporte, mais les deux devraient s'accorder.
                 Some(Contenu::Intertitre(niveau, _)) if niveau != annonce => {
@@ -83,10 +88,18 @@ pub fn lire(lignes: &[Ligne], lecture: &Lecture) -> (Vec<Bloc>, Vec<Signalement>
         {
             let signalement = signalement.avec("text", ligne.texte.as_str());
             signalements.push(signalement.dans(lecture.fichier, ligne.numero));
+            raison = "retrait ou place";
             contenu = niveau.map(|niveau| {
                 let texte = analyser(&ligne.texte, convention, ligne.numero);
                 Contenu::Intertitre(niveau, texte)
             });
+        }
+        match &contenu {
+            Some(Contenu::Intertitre(niveau, _)) => {
+                titres.push(format!("{}:h{niveau} ({raison})", ligne.numero));
+            }
+            Some(Contenu::Image(image, _)) => images.push(format!("{}:{image}", ligne.numero)),
+            _ => {}
         }
         match contenu {
             Some(contenu) => {
@@ -106,6 +119,20 @@ pub fn lire(lignes: &[Ligne], lecture: &Lecture) -> (Vec<Bloc>, Vec<Signalement>
         }
     }
     finir_paragraphe(&mut en_cours, &mut blocs, convention);
+    if !titres.is_empty() {
+        tracing::debug!(
+            fichier = lecture.fichier,
+            lignes = titres.join(", "),
+            "titres trouvés"
+        );
+    }
+    if !images.is_empty() {
+        tracing::debug!(
+            fichier = lecture.fichier,
+            lignes = images.join(", "),
+            "images trouvées"
+        );
+    }
     (blocs, signalements)
 }
 

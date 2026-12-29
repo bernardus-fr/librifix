@@ -53,11 +53,22 @@ pub fn separer(
     } else {
         trouvees.appelees == nombre
     };
+    let lues = !ailleurs && (force || prouvees);
+    tracing::debug!(
+        fichier,
+        ligne = numero,
+        nombre,
+        appelees = trouvees.appelees,
+        annoncees = trouvees.annoncees,
+        fichier_a_part = ailleurs,
+        lues,
+        "notes cherchées à la fin du texte"
+    );
     if ailleurs {
         let doute = prouvees.then(|| signalement(Signalement::a_verifier("end-notes-ignored")));
         return (rien.0, doute.into_iter().collect());
     }
-    if !force && !prouvees {
+    if !lues {
         // Une liste numérotée dont rien n'est appelé n'a rien d'une suite de notes.
         let douteux = trouvees.annoncees || trouvees.appelees > 0;
         let doute = douteux.then(|| {

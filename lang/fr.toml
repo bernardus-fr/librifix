@@ -18,6 +18,22 @@ help-threads = "Le nombre de tâches à mener en même temps"
 help-ui-lang = "La langue des messages : fr ou en"
 help-help = "Montre cette aide"
 help-version = "Montre la version"
+help-command = "La commande à expliquer"
+help-help-command = "Explique une commande"
+help-help-examples = """
+Exemple :
+  librifix help inspect"""
+help-inspect-examples = """
+Exemples :
+  librifix inspect mon_livre
+  librifix inspect mon_livre -v
+  librifix inspect mon_livre --set reader.convention=braces
+  librifix inspect mon_livre -d 2> journal.txt     garde les logs dans un fichier"""
+help-exit-codes = """
+Codes de sortie :
+  0  terminé
+  1  échec, ou un problème bloque le livre
+  2  commande ou réglage mal écrit"""
 
 # Commande mal écrite
 usage-hint = "Tape « librifix --help » pour voir les commandes."

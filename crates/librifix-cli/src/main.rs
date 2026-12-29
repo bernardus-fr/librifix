@@ -60,6 +60,8 @@ fn lancer() -> Result<u8, Box<dyn Error>> {
         .or_else(|| preferee.and_then(langue::reconnaitre))
         .unwrap_or_else(langue::du_systeme);
     let langue = Langue::new(nom, &catalogue)?;
+    let (version, systeme) = (librifix_core::version(), env::consts::OS);
+    tracing::debug!(version, systeme, langue = nom, "librifix lancé");
 
     match arguments::analyser(&arguments, &langue) {
         Ok(Demande::Texte(texte)) => {

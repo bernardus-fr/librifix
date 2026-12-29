@@ -181,6 +181,19 @@ impl Rangement<'_, '_> {
         Some(self.rangees.len() - 1)
     }
 
+    fn montrer_ordre(&self, divisions: &[usize], critere: &str) {
+        // Une seule division n'a pas d'ordre à choisir.
+        if let [premiere, _, ..] = divisions {
+            let premiere = self.dossiers.divisions[*premiere].chemin.as_str();
+            tracing::debug!(
+                premiere,
+                nombre = divisions.len(),
+                critere,
+                "ordre des divisions"
+            );
+        }
+    }
+
     /// Donne à des divisions voisines de quoi les trier, et dit si leur ordre est sûr.
     fn ordre_des_divisions(&self, divisions: &[usize]) -> (Vec<u32>, bool) {
         let distincts =
@@ -190,6 +203,7 @@ impl Rangement<'_, '_> {
         if let Some(numeros) = numeros.iter().copied().collect::<Option<Vec<u32>>>()
             && distincts(&numeros)
         {
+            self.montrer_ordre(divisions, "numéros");
             return (numeros, true);
         }
         // « Première partie » n'a pas de numéro, mais les chapitres 1 à 3 passent avant 4 à 6.
@@ -198,10 +212,13 @@ impl Rangement<'_, '_> {
             let mut tries = chapitres.clone();
             tries.sort_unstable();
             if tries.windows(2).all(|deux| deux[0].1 < deux[1].0) {
+                self.montrer_ordre(divisions, "chapitres");
                 return (chapitres.iter().map(|(min, _)| *min).collect(), true);
             }
         }
         let choisi = divisions.iter().all(|d| self.apercus[*d].place.is_some());
+        let raison = if choisi { "réglage order" } else { "aucun" };
+        self.montrer_ordre(divisions, raison);
         let numeros = numeros.into_iter().map(|n| n.unwrap_or(u32::MAX));
         (numeros.collect(), choisi || divisions.len() < 2)
     }

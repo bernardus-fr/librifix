@@ -18,6 +18,22 @@ help-threads = "The number of tasks to run at the same time"
 help-ui-lang = "The language of the messages: fr or en"
 help-help = "Shows this help"
 help-version = "Shows the version"
+help-command = "The command to explain"
+help-help-command = "Explains a command"
+help-help-examples = """
+Example:
+  librifix help inspect"""
+help-inspect-examples = """
+Examples:
+  librifix inspect my_book
+  librifix inspect my_book -v
+  librifix inspect my_book --set reader.convention=braces
+  librifix inspect my_book -d 2> log.txt     keeps the logs in a file"""
+help-exit-codes = """
+Exit codes:
+  0  done
+  1  failure, or a problem blocks the book
+  2  wrong command or setting"""
 
 # Wrong command
 usage-hint = "Type \"librifix --help\" to see the commands."

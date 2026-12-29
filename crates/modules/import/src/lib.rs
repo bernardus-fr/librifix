@@ -55,8 +55,12 @@ impl Module for Import {
         for trouve in fichiers::lister(demande.entree)? {
             let chemin = trouve.chemin.as_str();
             if ignorer(chemin, &mut a_ignorer) {
+                tracing::debug!(fichier = chemin, "fichier ignoré, comme demandé");
                 signalements.push(Signalement::info("ignored-file").dans_fichier(chemin));
                 continue;
+            }
+            if trouve.sorte != Sorte::Texte {
+                tracing::debug!(fichier = chemin, sorte = ?trouve.sorte, "fichier transmis ou laissé");
             }
             match trouve.sorte {
                 Sorte::Texte => {
@@ -103,6 +107,8 @@ impl Module for Import {
                 signalements.push(signalement.avec("name", nom).sur_reglage("ignore"));
             }
         }
+        let lignes: usize = textes.iter().map(|texte| texte.lignes.len()).sum();
+        tracing::info!(fichiers = textes.len(), lignes, "textes lus");
         matiere::ecrire_texte(demande.sortie, &TexteBrut::new(textes))?;
         Ok(signalements)
     }

@@ -15,7 +15,7 @@ use crate::convention::Convention;
 use crate::divisions::{self, Noeud};
 use crate::fichiers::reconnaitre;
 use crate::lignes::Ligne;
-use crate::texte::{analyser, visible};
+use crate::texte::{analyser, extrait, visible};
 
 /// Le niveau le plus bas d'un titre, comme en HTML.
 const NIVEAU_MAX: u8 = 6;
@@ -124,6 +124,7 @@ pub fn lire(
 
     let sortes: Vec<&SortePartie> = parties.iter().map(|p| &p.genre.sorte).collect();
     let mut signalements = Vec::new();
+    let mut introuvables = BTreeSet::new();
     for (i, signalement) in inconnues {
         let entree = &entrees[i];
         let nommee = est_une_division(&entree.texte, convention);
@@ -132,6 +133,7 @@ pub fn lire(
             comprises[i].1 = divisions::Ligne::Division(entree.texte.clone());
             continue;
         }
+        introuvables.insert(i);
         // Sans nom connu ni retrait, un chapitre juste après ne suffit pas pour décider.
         let signalement = if signalement.code == "contents-line-unknown" && chapitre_apres {
             Signalement::a_verifier("maybe-division")
@@ -140,6 +142,23 @@ pub fn lire(
         };
         let signalement = signalement.avec("text", entree.texte.as_str());
         signalements.push(signalement.dans(fichier, entree.ligne.numero));
+    }
+    for (i, (entree, (_, comprise))) in entrees.iter().zip(&comprises).enumerate() {
+        let (effet, partie) = match comprise {
+            divisions::Ligne::Partie(partie) => ("partie", Some(parties[*partie].fichier)),
+            divisions::Ligne::Division(_) => ("division", None),
+            divisions::Ligne::Autre if introuvables.contains(&i) => ("introuvable", None),
+            divisions::Ligne::Autre => ("titre", None),
+        };
+        let (ligne, texte) = (entree.ligne.numero, extrait(&entree.texte));
+        tracing::debug!(
+            fichier,
+            ligne,
+            texte,
+            effet,
+            partie,
+            "ligne de la table lue"
+        );
     }
     let retrouvees = entrees.len() - signalements.len();
     let plan = divisions::ranger(&comprises, &sortes);

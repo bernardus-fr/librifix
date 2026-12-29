@@ -184,6 +184,27 @@ impl Habitudes {
         niveaux.any(|niveau| niveau.certitude == Certitude::Sure)
     }
 
+    /// Écrit dans les logs ce qui servira à reconnaître les titres.
+    pub fn montrer(&self) {
+        let niveaux: Vec<String> = self
+            .niveaux
+            .iter()
+            .map(|n| {
+                format!(
+                    "h{}={} ({} fois, {:?})",
+                    n.niveau, n.retrait, n.nombre, n.certitude
+                )
+            })
+            .collect();
+        tracing::debug!(
+            alinea = self.alinea.as_ref().map(|alinea| alinea.retrait),
+            niveaux = niveaux.join(", "),
+            centres = self.centres,
+            irreguliers = self.irreguliers,
+            "habitudes du livre"
+        );
+    }
+
     /// Dit à l'utilisateur ce qui a été observé.
     pub fn signalements(&self) -> Vec<Signalement> {
         let mut signalements = Vec::new();

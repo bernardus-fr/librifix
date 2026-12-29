@@ -42,6 +42,16 @@ pub fn relever<'t>(morceaux: &'t [Morceau], appels: &mut Vec<&'t Appel>) {
     }
 }
 
+/// Rend le début d'un texte, pour les logs : ils ne contiennent jamais le livre lui-même.
+pub fn extrait(texte: &str) -> String {
+    const LONGUEUR: usize = 40;
+    let mut court: String = texte.chars().take(LONGUEUR).collect();
+    if court.len() < texte.len() {
+        court.push('…');
+    }
+    court
+}
+
 /// Lit une ligne de texte.
 pub fn analyser(texte: &str, convention: &Convention, ligne: u32) -> Vec<Morceau> {
     analyser_dans(texte, convention, ligne, 0)

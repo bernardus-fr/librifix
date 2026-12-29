@@ -52,19 +52,22 @@ pub fn derouler(
             livre: &livre,
             threads,
         };
-        let mut signalements = etape
-            .disponible
-            .module
-            .travailler(&demande)
-            .map_err(echec)?;
+        // Chaque log écrit par le module portera son nom, à tous les niveaux.
+        let nom = tracing::error_span!("module", nom = %module.nom);
+        let travail = || etape.disponible.module.travailler(&demande);
+        let mut signalements = nom.in_scope(travail).map_err(echec)?;
+        let mut contenu = None;
         if module.sortie == Matiere::Livre {
             let livre = ranger_livre(&sortie, &mut signalements).map_err(echec)?;
+            contenu = Some(compter(&livre));
             resultat.livre = Some(livre);
         }
 
         tracing::info!(
             module = %module.nom,
             duree = ?debut.elapsed(),
+            parties = contenu.map(|(parties, _)| parties),
+            notes = contenu.map(|(_, notes)| notes),
             signalements = signalements.len(),
             "étape terminée"
         );
@@ -79,6 +82,18 @@ pub fn derouler(
         }
     }
     Ok(resultat)
+}
+
+/// Compte les parties d'un livre, divisions comprises, et ses notes.
+fn compter(livre: &Livre) -> (usize, usize) {
+    let mut a_voir: Vec<_> = livre.parties.iter().collect();
+    let (mut parties, mut notes) = (0, 0);
+    while let Some(partie) = a_voir.pop() {
+        parties += 1;
+        notes += partie.notes.len();
+        a_voir.extend(&partie.sous_parties);
+    }
+    (parties, notes)
 }
 
 /// Complète le livre qu'un module vient d'écrire : ses identifiants, et ses liens cassés.

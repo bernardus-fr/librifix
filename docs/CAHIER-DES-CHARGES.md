@@ -436,7 +436,7 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | CMD-3 | `--json` donne un message par ligne, avec les codes et les valeurs, pour la gui | coûteux |
 | CMD-4 | Codes de sortie, détaillés dans le tableau plus bas : 0, 1, 2 et 3 | coûteux |
 | CMD-5 | Français et anglais au départ. La langue du système est utilisée, `--ui-lang` la remplace. Les autres langues s'ajoutent par un fichier | facile |
-| CMD-6 | Options communes : `--verbose`, `--debug`, `--quiet`, `--json`, `--threads` | facile |
+| CMD-6 | Options communes : `--verbose` (`-v`), `--debug` (`-d`), `--quiet` (`-q`), `--json`, `--threads`. Les options courtes se réunissent : `-vd` | facile |
 | CMD-7 | Un message d'erreur dit ce qui s'est passé, où, et quoi faire | facile |
 | CMD-8 | Dans un projet, les logs détaillés du dernier lancement sont gardés dans `work/librifix.log`, même sans `--debug` : un problème peut être compris après coup | facile |
 | CMD-9 | `detect` montre la convention qui colle le mieux, et ce qui reste douteux. Il n'écrit rien, sauf avec `--save nom`, qui l'enregistre dans tes conventions | facile |
@@ -447,6 +447,8 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | CMD-14 | Quand un livre n'est pas vérifié parce qu'epubcheck manque, la fin de `build` donne la commande à taper : `librifix install epubcheck`. Elle installe le module s'il est absent, et télécharge la version officielle d'epubcheck prévue par Librifix, dont elle contrôle l'empreinte. Rien n'est téléchargé sans cette commande. Si c'est Java qui manque, Librifix dit comment l'installer et ne le fait pas lui-même | facile |
 | CMD-15 | `add module mon_livre` active un module dans un projet : il le place (MOD-21) et l'écrit dans `librifix.toml`, sans toucher au reste du fichier | facile |
 | CMD-16 | `review mon_livre` montre la structure comprise, comme un sommaire, avec les doutes à leur place. L'utilisateur la relit et la corrige : titre, ordre, nature d'une partie, division qui la contient. Ses choix sont écrits dans le projet, jamais dans les sources, et restent valables quand le livre est relu. C'est la seule commande qui pose des questions (CMD-1). La gui fera la même chose avec les mêmes choix | facile |
+| CMD-17 | `librifix help` et `librifix help commande` répondent comme `--help`. Chaque commande a une description et un exemple, chaque option une explication, et l'aide donne les codes de sortie. Un test échoue s'il en manque une, dans l'une des langues | facile |
+| CMD-18 | Un guide court, en français et en anglais, dans `docs/guide/` : premier livre, noms de fichiers, notes, parties, images, conventions, et comment le programme travaille. `librifix help notes` affiche la page du guide, intégrée au programme : un seul texte pour les deux. Les tests donnent les exemples du guide à Librifix, et vérifient qu'il en comprend ce que le guide annonce | facile |
 
 | Code | Sens |
 |---|---|
@@ -510,6 +512,7 @@ Pour l'installer : librifix install epubcheck
 | QUA-4 | Même résultat sous Linux, Windows et macOS | facile |
 | QUA-5 | Rien n'est envoyé sur le réseau. Seul `librifix install` s'y connecte, pour télécharger (CMD-14) | jamais |
 | QUA-6 | Commentaires et logs suivent les règles de `CLAUDE.md`. Un élément public sans description fait échouer les contrôles | facile |
+| QUA-7 | `--debug` montre chaque décision et sa raison : rôle de chaque fichier, structure choisie, titres, notes, images, réglages. Chaque log d'un module porte son nom. Un lot qui ajoute une décision ajoute son log, et un test le vérifie. Un log ne contredit jamais ce qui a été fait | facile |
 
 ## 11. Ce que chaque étape doit prouver
 
@@ -529,7 +532,7 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 16, TXT-1 à 13, NOT-1 à 8, NOT-10 à 13, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 16, TXT-1 à 13, NOT-1 à 8, NOT-10 à 13, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, CMD-17, CMD-18, QUA-2, QUA-4 à 7.
 
 Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 

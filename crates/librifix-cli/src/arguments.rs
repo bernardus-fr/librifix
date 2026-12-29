@@ -35,11 +35,25 @@ pub struct Communes {
     pub json: bool,
 }
 
+/// Les options courtes qui changent la façon de répondre.
+const COURTES: [(&str, char); 3] = [("verbose", 'v'), ("debug", 'd'), ("quiet", 'q')];
+
 /// Cherche les options qui changent la façon de répondre, avant toute analyse : même une
 /// commande mal écrite doit recevoir sa réponse dans la bonne langue et la bonne forme.
 pub fn reperer(arguments: &[String]) -> (Communes, Option<&str>) {
     let arguments = arguments.split(|a| a == "--").next().unwrap_or_default();
-    let contient = |nom: &str| arguments.iter().any(|a| a == nom);
+    // `-vd` réunit deux options courtes.
+    let courtes = |a: &str| {
+        let lettres = a.strip_prefix('-').unwrap_or_default();
+        let connues = lettres.chars().all(|c| "hvdqV".contains(c));
+        connues.then(|| lettres.to_string())
+    };
+    let contient = |nom: &str| {
+        let courte = COURTES.iter().find(|(longue, _)| nom.ends_with(longue));
+        let est_courte =
+            |a: &String| courte.is_some_and(|(_, c)| courtes(a).is_some_and(|l| l.contains(*c)));
+        arguments.iter().any(|a| a == nom || est_courte(a))
+    };
     let communes = Communes {
         verbose: contient("--verbose"),
         debug: contient("--debug"),
@@ -62,6 +76,13 @@ pub fn analyser(arguments: &[String], langue: &Langue) -> Result<Demande, String
     }
     match commande.try_get_matches_from_mut(arguments) {
         Ok(choix) => {
+            if let Some(("help", choix)) = choix.subcommand() {
+                // `help inspect` donne exactement la réponse de `inspect --help`.
+                let voulue = choix.get_one::<String>("command").cloned();
+                let arguments: Vec<String> =
+                    voulue.into_iter().chain(["--help".to_string()]).collect();
+                return analyser(&arguments, langue);
+            }
             let texte = Demande::Texte(commande.render_help().to_string());
             Ok(choix
                 .subcommand()
@@ -92,12 +113,14 @@ fn commande(langue: &Langue) -> Command {
     let dire = |code: &str| langue.dire(code);
     let options = dire("help-options");
     let modele = format!(
-        "{{about}}\n\n{} {{usage}}\n\n{{all-args}}",
+        "{{about}}\n\n{} {{usage}}\n\n{{all-args}}{{after-help}}",
         dire("help-usage")
     );
     let drapeau = |nom: &'static str| {
         let aide = dire(&format!("help-{nom}"));
         let arg = Arg::new(nom).long(nom).help(aide).global(true);
+        let courte = COURTES.iter().find(|(longue, _)| *longue == nom);
+        let arg = arg.short(courte.map(|(_, courte)| *courte));
         arg.action(ArgAction::SetTrue).help_heading(options.clone())
     };
     let valeur = |nom: &'static str, exemple: &'static str| {
@@ -112,6 +135,7 @@ fn commande(langue: &Langue) -> Command {
     };
     let inspect = Command::new("inspect")
         .about(dire("help-inspect"))
+        .after_help(dire("help-inspect-examples"))
         .help_template(modele.clone())
         .disable_help_flag(true)
         .arg(aide(true))
@@ -125,11 +149,24 @@ fn commande(langue: &Langue) -> Command {
         )
         .arg(valeur("lang", "CODE").value_parser(NonEmptyStringValueParser::new()))
         .arg(valeur("set", "MODULE.SETTING=VALUE").action(ArgAction::Append));
+    let help = Command::new("help")
+        .about(dire("help-help-command"))
+        .after_help(dire("help-help-examples"))
+        .help_template(modele.clone())
+        .disable_help_flag(true)
+        .arg(aide(true))
+        .arg(
+            Arg::new("command")
+                .value_name("COMMAND")
+                .help(dire("help-command"))
+                .help_heading(dire("help-arguments")),
+        );
     Command::new("librifix")
         .no_binary_name(true)
         .bin_name("librifix")
         .version(librifix_core::version())
         .about(dire("help-about"))
+        .after_help(dire("help-exit-codes"))
         .help_template(modele)
         .subcommand_help_heading(dire("help-commands"))
         .disable_help_subcommand(true)
@@ -159,6 +196,7 @@ fn commande(langue: &Langue) -> Command {
                 .value_parser(|texte: &str| langue::reconnaitre(texte).ok_or("langue non fournie")),
         )
         .subcommand(inspect)
+        .subcommand(help)
 }
 
 /// Explique ce qui ne va pas dans la commande, dans la langue de l'utilisateur (CMD-7).
@@ -191,4 +229,64 @@ fn expliquer(erreur: &clap::Error, langue: &Langue) -> String {
         _ => langue.dire("usage-other"),
     };
     format!("{phrase}\n{}", langue.dire("usage-hint"))
+}
+
+#[cfg(test)]
+mod tests {
+    use librifix_core::chaine::catalogue::Catalogue;
+
+    use super::*;
+
+    /// Relève ce qui n'est pas expliqué dans une commande et celles qu'elle contient.
+    fn sans_aide(commande: &Command, manques: &mut Vec<String>) {
+        // Une phrase absente de `lang/` est remplacée par son code.
+        let absente = |aide: Option<String>| {
+            aide.is_none_or(|aide| aide.trim().is_empty() || aide.contains("help-"))
+        };
+        let nom = commande.get_name();
+        if absente(commande.get_about().map(ToString::to_string)) {
+            manques.push(nom.to_string());
+        }
+        if absente(commande.get_after_help().map(ToString::to_string)) {
+            manques.push(format!("{nom}, exemples"));
+        }
+        for argument in commande.get_arguments() {
+            if absente(argument.get_help().map(ToString::to_string)) {
+                manques.push(format!("{nom} {}", argument.get_id()));
+            }
+        }
+        for dedans in commande.get_subcommands() {
+            sans_aide(dedans, manques);
+        }
+    }
+
+    #[test]
+    fn cmd_17_chaque_commande_et_chaque_option_sont_expliquees() {
+        let catalogue = Catalogue::new(crate::modules::internes()).unwrap();
+        for nom in ["fr", "en"] {
+            let mut manques = Vec::new();
+            let commande = commande(&Langue::new(nom, &catalogue).unwrap());
+            sans_aide(&commande, &mut manques);
+            assert!(
+                manques.is_empty(),
+                "sans explication en {nom} : {manques:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn cmd_6_les_options_courtes_sont_reperees() {
+        let reperer = |texte: &str| {
+            let arguments: Vec<String> = texte.split(' ').map(str::to_string).collect();
+            let communes = reperer(&arguments).0;
+            (communes.verbose, communes.debug, communes.quiet)
+        };
+        assert_eq!(reperer("inspect a -v"), (true, false, false));
+        assert_eq!(reperer("-d inspect a"), (false, true, false));
+        assert_eq!(reperer("inspect -qv a"), (true, false, true));
+        assert_eq!(reperer("inspect a --debug"), (false, true, false));
+        // Un dossier nommé `-d`, une version, une option inconnue.
+        assert_eq!(reperer("inspect -- -d"), (false, false, false));
+        assert_eq!(reperer("-V -dbg vd"), (false, false, false));
+    }
 }

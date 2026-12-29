@@ -90,6 +90,12 @@ fn la_commande_affiche_sa_version_et_son_aide() {
     }
     let aide = librifix(&["inspect", "--help"]);
     assert!(aide.sortie.contains("--set"), "{}", aide.sortie);
+    // `help` répond exactement comme `--help` (CMD-17).
+    assert_eq!(librifix(&["help", "inspect"]).sortie, aide.sortie);
+    assert_eq!(librifix(&["help"]).sortie, librifix(&["--help"]).sortie);
+    let inconnue = librifix(&["help", "rien"]);
+    assert_eq!(inconnue.code, 2);
+    assert!(inconnue.erreurs.contains("« rien » n'est pas reconnu"));
 }
 
 /// Le critère de fin de l'étape 1.
@@ -187,7 +193,160 @@ fn sig_5_verbose_montre_tout_et_quiet_presque_rien() {
         "{}",
         complet.erreurs
     );
-    assert_eq!(librifix(&["inspect", &livre, "--quiet"]).sortie.trim(), "");
+    for quiet in ["--quiet", "-q"] {
+        assert_eq!(librifix(&["inspect", &livre, quiet]).sortie.trim(), "");
+    }
+    assert_eq!(librifix(&["inspect", &livre, "-v"]).sortie, complet.sortie);
+}
+
+/// Un livre dont la structure vient de dossiers, avec une décision de chaque sorte.
+fn livre_a_decisions(nom: &str) -> String {
+    let long = "Un paragraphe assez long pour ne pas être pris pour un titre, avec un secret[1].";
+    let chapitre = format!("Enfance\n\n## Un\n\nDeux\n{long}\n\ncarte.png\n\nNotes\n[1] Une.\n");
+    dossier(
+        nom,
+        &[
+            ("textes/partie1/chapitre1.txt", chapitre.as_bytes()),
+            ("textes/partie1/carte.png", b"1"),
+            ("textes/partie2/chapitre1.txt", b"Guerre[1]\n\nTexte."),
+            ("textes/partie2/notes chapitre 1.txt", b"[1] Autre."),
+            (
+                "index.txt",
+                "Partie 1\n  Enfance\n    Deux\n  Rien".as_bytes(),
+            ),
+        ],
+    )
+}
+
+#[test]
+fn qua_7_debug_montre_chaque_decision_et_sa_raison() {
+    let livre = livre_a_decisions("logs-decisions");
+    let reponse = librifix(&["inspect", &livre, "-d"]);
+    assert_eq!(reponse.code, 0, "{}", reponse.erreurs);
+    // Chaque ligne attendue : son niveau, sa phrase, puis des valeurs.
+    let attendus: [(&str, &str, &[&str]); 18] = [
+        (
+            "DEBUG",
+            "librifix lancé",
+            &["version=", "systeme=", "langue=\"fr\""],
+        ),
+        ("INFO", "dossier ouvert", &["etapes=2"]),
+        (
+            "DEBUG",
+            "fichier lu",
+            &["chapitre1.txt", "encodage=\"unicode\""],
+        ),
+        ("DEBUG", "fichier transmis ou laissé", &["carte.png"]),
+        ("INFO", "textes lus", &["fichiers=4", "nom=import"]),
+        (
+            "DEBUG",
+            "dossier lu",
+            &["dossier=\"textes\"", "effet=\"rangement\""],
+        ),
+        (
+            "DEBUG",
+            "dossier lu",
+            &["textes/partie1", "effet=\"division\"", "numero=1"],
+        ),
+        (
+            "DEBUG",
+            "fichier reconnu",
+            &["index.txt", "role=\"table des matières\""],
+        ),
+        (
+            "DEBUG",
+            "fichier reconnu",
+            &[
+                "role=\"texte\"",
+                "partie=Chapitre",
+                "division=\"textes/partie2\"",
+            ],
+        ),
+        (
+            "DEBUG",
+            "notes jointes",
+            &[
+                "partie2/notes chapitre 1.txt",
+                "texte=\"textes/partie2/chapitre1.txt\"",
+            ],
+        ),
+        (
+            "DEBUG",
+            "ordre des divisions",
+            &["nombre=2", "critere=\"numéros\""],
+        ),
+        (
+            "DEBUG",
+            "notes cherchées à la fin du texte",
+            &["ligne=11", "appelees=1", "lues=true"],
+        ),
+        (
+            "DEBUG",
+            "ligne de la table lue",
+            &["texte=\"Rien\"", "effet=\"introuvable\""],
+        ),
+        ("DEBUG", "habitudes du livre", &["niveaux="]),
+        ("DEBUG", "structure choisie", &["source=\"dossiers\""]),
+        (
+            "DEBUG",
+            "titres trouvés",
+            &["3:h2 (signe)", "5:h2 (table des matières)"],
+        ),
+        (
+            "DEBUG",
+            "images trouvées",
+            &["8:textes/partie1/carte.png", "nom=reader"],
+        ),
+        (
+            "DEBUG",
+            "partie lue",
+            &["partie1/chapitre1.txt", "notes=1", "appelees=1"],
+        ),
+    ];
+    for (niveau, phrase, valeurs) in attendus {
+        let trouve = reponse.erreurs.lines().any(|ligne| {
+            ligne.trim_start().starts_with(niveau)
+                && ligne.contains(phrase)
+                && valeurs.iter().all(|valeur| ligne.contains(valeur))
+        });
+        assert!(trouve, "{phrase} {valeurs:?} :\n{}", reponse.erreurs);
+    }
+    let fin = "étape terminée module=reader";
+    let fin = reponse.erreurs.lines().find(|l| l.contains(fin)).unwrap();
+    assert!(fin.contains("parties=4 notes=2"), "{fin}");
+}
+
+#[test]
+fn qua_7_un_log_ne_dit_pas_lues_pour_des_notes_laissees_dans_le_texte() {
+    let fichiers: [(&str, &[u8]); 2] = [
+        ("chapitre1.txt", b"Un\n\nTexte[1].\n\nNotes\n[1] Ici."),
+        ("notes chapitre 1.txt", b"[1] Ailleurs."),
+    ];
+    let reponse = librifix(&["inspect", &dossier("logs-notes", &fichiers), "-d"]);
+    let mut logs = reponse.erreurs.lines();
+    let log = logs
+        .find(|ligne| ligne.contains("notes cherchées"))
+        .unwrap();
+    assert!(log.contains("fichier_a_part=true lues=false"), "{log}");
+}
+
+#[test]
+fn qua_7_les_logs_restent_a_leur_place() {
+    let livre = livre_a_decisions("logs-a-leur-place");
+    let logs = |option: &str| {
+        let reponse = librifix(&["inspect", &livre, option]);
+        // Les logs ne se mélangent jamais au résultat (CMD-2).
+        assert!(!reponse.sortie.contains("DEBUG") && !reponse.sortie.contains("INFO "));
+        reponse.erreurs
+    };
+    assert!(!logs("-v").contains("DEBUG"));
+    assert!(logs("-v").contains("INFO"));
+    assert!(!logs("-q").contains("INFO"));
+    // Le texte du livre n'y est jamais, même avec `--debug`.
+    assert!(!logs("--debug").contains("secret"));
+    let json = librifix(&["inspect", &livre, "--json", "-d"]);
+    assert!(json.erreurs.contains("DEBUG"));
+    messages(&json);
 }
 
 #[test]
