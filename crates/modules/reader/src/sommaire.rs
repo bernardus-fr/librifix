@@ -361,6 +361,10 @@ fn texte_du_titre(ligne: &Ligne, convention: &Convention) -> String {
 
 /// Rend les façons d'écrire une partie : son titre, et « Chapitre 3 » si elle a un numéro.
 fn cles_de_partie(partie: &Partie, convention: &Convention) -> BTreeSet<String> {
+    if partie.genre.sorte == SortePartie::Division {
+        // Une division n'est pas un chapitre : la table la cite autrement.
+        return BTreeSet::new();
+    }
     let mut formes = BTreeSet::from([cle_du_genre(partie.genre)]);
     if let Some(titre) = partie.titre {
         formes.extend(cles_de_titre(

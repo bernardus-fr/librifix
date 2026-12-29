@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use librifix_contrat::identifiants;
 use librifix_contrat::livre::{
     self, AppelNote, Bloc, Groupe, Image, Intertitre, Livre, Objet, Origine, Paragraphe, Partie,
-    RetourLigne, Separateur, SortePartie, Texte,
+    RetourLigne, Separateur, Texte,
 };
 use librifix_contrat::module::ErreurModule;
 use librifix_contrat::signalement::Signalement;
@@ -62,7 +62,18 @@ pub fn assembler(
         Habitudes::observer(&corps, convention)
     });
     let Table { annonces, mut plan } = lire_table(classement, &separees, convention, signalements);
-    if !convention.ordre.is_empty() {
+    let par_dossiers = classement
+        .plan
+        .iter()
+        .any(|n| matches!(n, Noeud::Division(..)));
+    if par_dossiers {
+        // Le dossier décide de ce que contient une division (FIC-14).
+        if let Some(table) = classement.table {
+            let signalement = Signalement::info("contents-divisions-unused");
+            signalements.push(signalement.dans_fichier(&table.chemin));
+        }
+        plan = classement.plan.clone();
+    } else if !convention.ordre.is_empty() {
         // L'ordre choisi dans les réglages l'emporte sur celui de la table.
         divisions::trier(&mut plan);
     }
@@ -101,37 +112,36 @@ pub fn assembler(
         }
         lues.push(lue);
     }
-    let ordre = divisions::feuilles(&plan);
     if let Some(table) = classement.table
-        && !ordre.is_sorted()
+        && !divisions::feuilles(&plan).is_sorted()
     {
         let signalement = Signalement::info("order-from-contents");
         signalements.push(signalement.dans_fichier(&table.chemin));
     }
+    let textes = divisions::textes(&plan);
     let mut parties: Vec<Option<Partie>> = parties.into_iter().map(Some).collect();
     let mut livre = Livre::new(divisions::appliquer(plan, &mut parties));
 
     // Un appel a besoin de l'identifiant de sa note : ils sont donnés maintenant, alors que
     // le livre n'a encore que ses parties et ses notes. Le core fera ceux des blocs.
     identifiants::completer(&mut livre).map_err(|c| ErreurModule::Autre(c.to_string()))?;
-    let mut lues = ordre.into_iter().map(|partie| &lues[partie]);
+    let mut lues = textes.into_iter().map(|texte| Some(&lues[texte?]));
     remplir_tout(&mut livre.parties, &mut lues, convention, signalements);
     Ok(livre)
 }
 
-/// Remplit toutes les parties, dans l'ordre du livre. Une division n'a pas de texte à elle.
+/// Remplit toutes les parties, dans l'ordre du livre. Une division a rarement un texte à elle.
 fn remplir_tout<'l>(
     parties: &mut [Partie],
-    lues: &mut impl Iterator<Item = &'l Lue<'l>>,
+    lues: &mut impl Iterator<Item = Option<&'l Lue<'l>>>,
     convention: &Convention,
     signalements: &mut Vec<Signalement>,
 ) {
     for partie in parties {
-        if partie.genre.sorte == SortePartie::Division {
-            remplir_tout(&mut partie.sous_parties, lues, convention, signalements);
-        } else if let Some(lue) = lues.next() {
+        if let Some(Some(lue)) = lues.next() {
             remplir(partie, lue, convention, signalements);
         }
+        remplir_tout(&mut partie.sous_parties, lues, convention, signalements);
     }
 }
 
@@ -145,7 +155,7 @@ fn lire_table(
     let Some(table) = classement.table else {
         return Table {
             annonces: vec![BTreeMap::new(); separees.len()],
-            plan: (0..separees.len()).map(Noeud::Partie).collect(),
+            plan: classement.plan.clone(),
         };
     };
     let parties: Vec<sommaire::Partie> = classement
@@ -301,7 +311,10 @@ fn remplir(
     texte.decider(
         std::iter::once(lue.titre.as_slice()).chain(lue.blocs.iter().filter_map(morceaux)),
     );
-    partie.titre = texte.convertir(&lue.titre);
+    if !lue.titre.is_empty() {
+        // Sinon, une division garde le nom de son dossier.
+        partie.titre = texte.convertir(&lue.titre);
+    }
     partie.blocs = texte.blocs(&lue.blocs);
 
     // Dans les notes, un numéro entre parenthèses est trop douteux : si la convention demande

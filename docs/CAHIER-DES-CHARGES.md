@@ -101,17 +101,19 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 |---|---|---|
 | FIC-1 | Majuscules, accents, espaces, tirets, points, `_`, apostrophes et zéros en tête sont ignorés dans les noms | facile |
 | FIC-2 | Les parties connues sont, dans l'ordre du livre : page de garde, du même auteur, mentions légales, dédicace, épigraphe, préface, avant-propos, introduction, prologue, chapitre, épilogue, conclusion, postface, annexe, chronologie, glossaire, abréviations, bibliographie, index, remerciements, à propos de l'auteur, `other` avec un nom libre, achevé d'imprimer, quatrième de couverture. Leurs noms de fichiers viennent de la convention | facile |
-| FIC-3 | L'ordre est celui de la liste ci-dessus, puis le numéro. La table des matières le remplace (FIC-12), et `order = [...]` dans les options de `reader` l'emporte sur les deux | facile |
+| FIC-3 | L'ordre est celui de la liste ci-dessus, puis le numéro. La table des matières le remplace (FIC-12), et `order = [...]` dans les options de `reader` l'emporte sur les deux. On y cite un fichier, un dossier, ou un fichier dans son dossier : `partie2/chapitre1` | facile |
 | FIC-4 | Un livre peut tenir dans un seul fichier, découpé grâce au motif de titre | facile |
-| FIC-5 | Deux fichiers pour la même partie : bloquant | facile |
+| FIC-5 | Deux fichiers pour la même partie : bloquant. `partie1/chapitre1` et `partie2/chapitre1` sont deux parties différentes | facile |
 | FIC-6 | Un `.txt` non reconnu : bloquant, jusqu'à ce qu'on le renomme ou qu'on l'ajoute à `ignore = [...]` dans les options de `import`. Un fichier ignoré n'est pas lu du tout | facile |
-| FIC-7 | Un trou dans les numéros (chapitres 1, 2, 4) : à vérifier | facile |
+| FIC-7 | Un trou dans les numéros (chapitres 1, 2, 4) : à vérifier. D'une division à la suivante, les chapitres peuvent continuer leur numérotation ou repartir à 1 | facile |
 | FIC-8 | Un autre fichier inconnu (`.odt`, `.pdf`) est signalé en info et laissé de côté | facile |
 | FIC-9 | Les noms sont reconnus dans 26 langues, quelle que soit celle du livre. Un nom qui désigne deux sortes de parties est une erreur de convention | facile |
 | FIC-10 | `index`, `sommaire` et `table des matières` désignent la table des matières, qui n'est pas une partie du livre. L'index de fin de livre s'appelle `index alphabétique` | coûteux |
 | FIC-11 | La table des matières crée les divisions du livre (LIV-13). Une ligne est une division si des parties sont en retrait dessous, quel que soit son nom, ou si elle porte un nom de division (`division`, sous `[files]`) et qu'un chapitre la suit au même retrait. Dans ce dernier cas, elle contient les chapitres qui suivent, jusqu'à la division suivante ou une partie d'une autre sorte. Une division peut en contenir une autre. En retrait sous un chapitre, « Section 1 » est un de ses titres, pas une division | facile |
 | FIC-12 | Les parties suivent l'ordre de la table des matières, et c'est dit en info s'il change. Une partie qu'elle ne cite pas reste après celle qui la précède d'habitude : aucune ne disparaît | facile |
-| FIC-13 | Un doute sur la structure n'est jamais tranché en silence. La table reste sans effet sur ce point, et c'est à vérifier : une ligne qui est peut-être une division, une division sans chapitre, une partie citée sans fichier | jamais |
+| FIC-13 | Un doute sur la structure n'est jamais tranché en silence. La table reste sans effet sur ce point, et c'est à vérifier : une ligne qui est peut-être une division, une division sans chapitre, une partie citée sans fichier. Pour les dossiers : des chapitres hors des parties, un ordre que rien ne donne, un dossier au nom libre qui ne contient que certains chapitres | jamais |
+| FIC-14 | Un dossier qui porte un nom de division est une division, et contient ce qui s'y trouve. Elles peuvent s'emboîter : `livre1/partie1/`. Ce n'est jamais obligatoire. Un dossier d'un autre nom, comme `textes/`, ne sert qu'à ranger. Le dossier l'emporte sur la table des matières. Les divisions suivent leur numéro, sinon celui de leurs chapitres | coûteux |
+| FIC-15 | `partie1.txt`, dans le dossier `partie1/` ou à côté, donne le titre de la partie et son introduction. Il est facultatif : sans lui, le titre vient du nom du dossier. Sans dossier `partie1/`, ce fichier est bloquant, car rien ne dit quels chapitres il annonce | facile |
 
 ### Texte
 
@@ -172,7 +174,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 |---|---|---|
 | IMG-1 | Une ligne n'est une image que si elle correspond au motif **et** que le fichier existe | jamais |
 | IMG-2 | Une ligne faite seulement d'un nom d'image introuvable reste du texte, à vérifier | facile |
-| IMG-3 | Les images peuvent être dans des sous-dossiers, citées par leur chemin, ou par leur nom s'il est unique. Une image jamais citée est signalée en info | facile |
+| IMG-3 | Les images peuvent être dans des sous-dossiers, citées par leur chemin, ou par leur nom s'il est unique. La plus proche du texte l'emporte : d'abord son dossier, puis ceux qui le contiennent. Une image jamais citée est signalée en info | facile |
 | IMG-4 | La description d'une image ne s'écrit pas dans le texte. On peut la donner dans le projet, sous `[options.reader.alt]`, avec le nom de l'image. Un nom d'image introuvable y est signalé | facile |
 
 ## 5. Le langage commun : le livre et le texte brut
@@ -425,7 +427,7 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 
 | N° | Exigence | Changer |
 |---|---|---|
-| CMD-1 | Aucune question posée : la commande marche dans un script | coûteux |
+| CMD-1 | Aucune question posée, sauf par `review` (CMD-16) : la commande marche dans un script | coûteux |
 | CMD-2 | Les résultats vont sur la sortie standard, les messages et les logs sur la sortie d'erreur | coûteux |
 | CMD-3 | `--json` donne un message par ligne, avec les codes et les valeurs, pour la gui | coûteux |
 | CMD-4 | Codes de sortie, détaillés dans le tableau plus bas : 0, 1, 2 et 3 | coûteux |
@@ -440,6 +442,7 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | CMD-13 | `build` sans chaîne écrite utilise celle par défaut : `["import", "reader", "epub", "epubcheck"]`. Elle est dans un fichier de configuration intégré à la commande, pas dans le code du core. `inspect` et `detect` utilisent la même | facile |
 | CMD-14 | Quand un livre n'est pas vérifié parce qu'epubcheck manque, la fin de `build` donne la commande à taper : `librifix install epubcheck`. Elle installe le module s'il est absent, et télécharge la version officielle d'epubcheck prévue par Librifix, dont elle contrôle l'empreinte. Rien n'est téléchargé sans cette commande. Si c'est Java qui manque, Librifix dit comment l'installer et ne le fait pas lui-même | facile |
 | CMD-15 | `add module mon_livre` active un module dans un projet : il le place (MOD-21) et l'écrit dans `librifix.toml`, sans toucher au reste du fichier | facile |
+| CMD-16 | `review mon_livre` montre la structure comprise, comme un sommaire, avec les doutes à leur place. L'utilisateur la relit et la corrige : titre, ordre, nature d'une partie, division qui la contient. Ses choix sont écrits dans le projet, jamais dans les sources, et restent valables quand le livre est relu. C'est la seule commande qui pose des questions (CMD-1). La gui fera la même chose avec les mêmes choix | facile |
 
 | Code | Sens |
 |---|---|
@@ -521,7 +524,7 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 13, TXT-1 à 13, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 15, TXT-1 à 13, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
 
 Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 
@@ -551,7 +554,7 @@ Quatre lots : projets et modèles, atelier, modules externes, module `epubcheck`
 - Changer sa convention ne change pas un projet déjà fabriqué.
 - Un livre abîmé exprès est annoncé non conforme, avec le code 3. Sans Java, il est annoncé non vérifié.
 
-Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 16, CFG-5, CFG-7, CNV-4, LIV-12, MOD-1 à 14, MOD-16 à 24, SIG-4, CMD-8, CMD-11, CMD-12, CMD-14, CMD-15.
+Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 16, CFG-5, CFG-7, CNV-4, LIV-12, MOD-1 à 14, MOD-16 à 24, SIG-4, CMD-8, CMD-11, CMD-12, CMD-14 à 16.
 
 ### Étape 4, un vrai livre
 

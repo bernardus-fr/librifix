@@ -35,6 +35,7 @@ fn la_fiche_et_les_phrases_sont_justes() {
         "sommaire",
         "analyse",
         "fichiers",
+        "ordre",
         "partie",
         "structure",
         "convention",
@@ -1086,6 +1087,324 @@ fn fic_12_l_ordre_des_reglages_l_emporte_sur_la_table() {
         "part-1[Partie I: part-1/chapter-2 part-1/chapter-1]"
     );
     assert_eq!(compter(&lu, "order-from-contents"), 0);
+}
+
+// Dossiers
+
+#[test]
+fn fic_14_un_dossier_par_partie_donne_les_divisions() {
+    let lu = lire(&[
+        ("introduction.txt", "Avant tout"),
+        ("partie1/partie1.txt", "Les débuts[1]\n\nDeux mots."),
+        ("partie1/notes partie 1.txt", "[1] Une note de partie."),
+        ("partie1/introduction.txt", "Ouverture"),
+        ("partie1/chapitre1.txt", "Enfance"),
+        ("partie1/chapitre2.txt", "École[1]"),
+        ("partie1/notes chapitre 2.txt", "[1] Une note."),
+        ("Partie 2/chapitre1.txt", "Guerre[1]"),
+        ("Partie 2/notes chapitre 1.txt", "[1] Une autre."),
+        ("annexe1.txt", "Cartes"),
+    ]);
+    let attendu = "introduction \
+                   part-1[Les débuts<part-1/note-1>: part-1/introduction part-1/chapter-1 part-1/chapter-2] \
+                   part-2[Partie 2: part-2/chapter-1] \
+                   appendix-1";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    // La numérotation repart à 1 sans être une anomalie.
+    assert_eq!(lu.codes(), ["division-title-from-folder Partie 2"]);
+
+    // Chaque texte et chaque note est resté à sa place.
+    let [_, premiere, seconde, _] = &lu.livre.parties[..] else {
+        panic!("quatre parties");
+    };
+    assert_eq!(montrer_bloc(&premiere.blocs[0]), "p Deux mots.");
+    assert_eq!(
+        montrer_bloc(&premiere.notes[0].blocs[0]),
+        "p Une note de partie."
+    );
+    let ecole = &premiere.sous_parties[2];
+    assert_eq!(montrer(&ecole.titre), "École<part-1/chapter-2/note-1>");
+    let guerre = &seconde.sous_parties[0];
+    assert_eq!(montrer_bloc(&guerre.notes[0].blocs[0]), "p Une autre.");
+    assert_eq!(librifix_contrat::liens::verifier(&lu.livre).unwrap(), []);
+}
+
+#[test]
+fn fic_14_les_divisions_s_emboitent_et_le_rangement_ne_compte_pas() {
+    let lu = lire(&[
+        ("textes/livre1/partie1/chapitre1.txt", "Un"),
+        ("textes/livre1/partie2/suite/chapitre2.txt", "Deux"),
+        ("textes/livre1/livre1.txt", "Origines"),
+        ("textes/livre2/chapitre3.txt", "Trois[1]"),
+        ("notes/livre2/notes chapitre 3.txt", "[1] Ailleurs."),
+        ("textes/livre2.txt", "Suites"),
+    ]);
+    let attendu = "part-1[Origines: part-1/part-1[Partie 1: part-1/part-1/chapter-1] \
+                   part-1/part-2[Partie 2: part-1/part-2/chapter-2]] \
+                   part-2[Suites: part-2/chapter-3]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    assert_eq!(lu.livre.parties[1].sous_parties[0].notes.len(), 1);
+    assert_eq!(compter(&lu, "division-title-from-folder"), 2);
+    assert_eq!(lu.signalements.len(), 2, "{:?}", lu.codes());
+}
+
+/// Lit des chapitres rangés dans des dossiers, et rend l'ordre obtenu et les anomalies.
+fn chapitres(chemins: &[&str], ordre: &str) -> (Vec<String>, Vec<String>) {
+    let fichiers: Vec<(String, &str)> = chemins
+        .iter()
+        .map(|chemin| (format!("{chemin}.txt"), *chemin))
+        .collect();
+    let fichiers: Vec<(&str, &str)> = fichiers.iter().map(|(n, t)| (n.as_str(), *t)).collect();
+    let lu = lire_avec(&options("librifix", ordre), &fichiers);
+    let mut titres = Vec::new();
+    let mut a_voir: Vec<_> = lu.livre.parties.iter().rev().collect();
+    while let Some(partie) = a_voir.pop() {
+        if partie.sous_parties.is_empty() {
+            titres.push(montrer(&partie.titre));
+        }
+        a_voir.extend(partie.sous_parties.iter().rev());
+    }
+    let mut codes = lu.codes();
+    codes.retain(|code| !code.starts_with("division-title-from-folder"));
+    (titres, codes)
+}
+
+#[test]
+fn fic_7_la_numerotation_peut_continuer_ou_repartir() {
+    let codes = |chemins: &[&str]| chapitres(chemins, "").1;
+    let aucun: [&str; 0] = [];
+    assert_eq!(
+        codes(&[
+            "partie1/chapitre1",
+            "partie1/chapitre2",
+            "partie2/chapitre3"
+        ]),
+        aucun
+    );
+    assert_eq!(
+        codes(&[
+            "partie1/chapitre1",
+            "partie1/chapitre2",
+            "partie2/chapitre1"
+        ]),
+        aucun
+    );
+    let trou = chapitres(&["partie1/chapitre1", "partie2/chapitre4"], "").1;
+    assert_eq!(trou, ["missing-number partie2/chapitre4.txt"]);
+    let trou = ["partie1/chapitre1", "partie3/chapitre1"];
+    assert_eq!(codes(&trou), ["missing-number partie3"]);
+    // La partie 2 recommence, mais sans son chapitre 1.
+    let trou = [
+        "partie1/chapitre1",
+        "partie1/chapitre2",
+        "partie2/chapitre2",
+    ];
+    assert_eq!(codes(&trou), ["missing-number partie2/chapitre2.txt"]);
+}
+
+#[test]
+fn fic_14_l_ordre_des_dossiers_vient_du_numero_ou_des_chapitres() {
+    let (titres, codes) = chapitres(&["partie 10/chapitre1", "partie 9/chapitre1"], "");
+    assert_eq!(titres, ["partie 9/chapitre1", "partie 10/chapitre1"]);
+    assert!(codes.is_empty(), "{codes:?}");
+
+    let (titres, codes) = chapitres(
+        &["deuxième partie/chapitre2", "première partie/chapitre1"],
+        "",
+    );
+    let attendus = ["première partie/chapitre1", "deuxième partie/chapitre2"];
+    assert_eq!(titres, attendus);
+    assert!(codes.is_empty(), "{codes:?}");
+
+    let (_, codes) = chapitres(&["tome 2/chapitre1", "partie 2/chapitre1"], "");
+    let douteux = [
+        "division-order-unknown partie 2",
+        "division-order-unknown tome 2",
+    ];
+    assert_eq!(codes.len(), 2, "{codes:?}");
+    assert!(douteux.iter().all(|d| codes.contains(&d.to_string())));
+
+    // Ici, rien ne dit laquelle est la première.
+    let sans_ordre = ["deuxième partie/chapitre1", "première partie/chapitre1"];
+    let (_, codes) = chapitres(&sans_ordre, "");
+    let douteux = [
+        "division-order-unknown deuxième partie",
+        "division-order-unknown première partie",
+    ];
+    assert_eq!(codes, douteux);
+    let ordre = "order = [\"première partie\", \"deuxième partie\"]";
+    let (titres, codes) = chapitres(&sans_ordre, ordre);
+    assert_eq!(titres, [sans_ordre[1], sans_ordre[0]]);
+    assert!(codes.is_empty(), "{codes:?}");
+}
+
+#[test]
+fn fic_14_deux_livres_peuvent_avoir_leur_partie_1() {
+    let lu = lire(&[
+        ("livre2/partie1/chapitre1.txt", "Un"),
+        ("livre3/partie1/chapitre1.txt", "Deux"),
+    ]);
+    // Le numéro est celui du dossier, pas sa place dans le livre.
+    let attendu = "part-2[Livre 2: part-2/part-1[Partie 1: part-2/part-1/chapter-1]] \
+                   part-3[Livre 3: part-3/part-1[Partie 1: part-3/part-1/chapter-1]]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+}
+
+#[test]
+fn fic_15_un_texte_vide_laisse_son_nom_au_dossier() {
+    let lu = lire(&[("partie1/partie1.txt", ""), ("partie1/chapitre1.txt", "Un")]);
+    assert_eq!(montrer(&lu.livre.parties[0].titre), "Partie 1");
+    assert_eq!(lu.codes(), ["empty-text partie1/partie1.txt"]);
+}
+
+#[test]
+fn fic_3_l_ordre_peut_citer_un_chapitre_dans_son_dossier() {
+    let chemins = [
+        "partie1/chapitre1",
+        "partie1/chapitre2",
+        "partie2/chapitre1",
+        "partie2/chapitre2",
+    ];
+    let ordre = "order = [\"partie1\", \"partie2/chapitre2.txt\", \"partie2/chapitre1\"]";
+    let (titres, codes) = chapitres(&chemins, ordre);
+    assert_eq!(titres, [chemins[0], chemins[1], chemins[3], chemins[2]]);
+    assert!(codes.is_empty(), "{codes:?}");
+}
+
+#[test]
+fn fic_13_un_doute_sur_un_dossier_est_signale() {
+    // Un chapitre hors des parties, et un dossier au nom libre.
+    let chemins = ["chapitre1", "chapitre2", "partie1/chapitre3"];
+    let (titres, codes) = chapitres(&chemins, "");
+    assert_eq!(titres, chemins);
+    assert_eq!(codes, ["chapters-outside-divisions chapitre1.txt"]);
+
+    let debuts = ["Les débuts/chapitre1", "Les débuts/chapitre2", "chapitre3"];
+    let codes = chapitres(&debuts, "").1;
+    assert_eq!(codes, ["maybe-division-folder Les débuts"]);
+
+    // Ranger tous les textes ensemble, ou un chapitre par dossier, n'a rien de douteux.
+    let rangements = [
+        ["textes/chapitre1", "textes/chapitre2", "textes/chapitre3"],
+        ["a/chapitre1", "b/chapitre2", "c/chapitre3"],
+        [
+            "partie1/chapitre1",
+            "partie1/chapitre2",
+            "partie1/x/chapitre3",
+        ],
+    ];
+    for chemins in rangements {
+        let (titres, codes) = chapitres(&chemins, "");
+        assert_eq!(titres, chemins);
+        assert!(codes.is_empty(), "{codes:?}");
+    }
+}
+
+#[test]
+fn fic_13_ce_qui_ne_peut_pas_etre_range_bloque() {
+    let lu = lire(&[
+        ("Les débuts/chapitre1.txt", "a"),
+        ("La suite/chapitre1.txt", "b"),
+        ("partie3.txt", "Sans dossier"),
+        ("partie1/chapitre2.txt", "c"),
+        ("partie2/chapitre2.txt", "d"),
+        ("notes chapitre 2.txt", "[1] À qui ?"),
+        ("notes partie 1.txt", "[1] Une partie sans texte."),
+    ]);
+    let bloquants: Vec<String> = lu
+        .signalements
+        .iter()
+        .zip(lu.codes())
+        .filter(|(s, _)| s.gravite == Gravite::Bloquant)
+        .map(|(_, code)| code)
+        .collect();
+    let attendus = [
+        "duplicate-part-in-folders La suite/chapitre1.txt",
+        "division-without-folder partie3.txt",
+        "ambiguous-notes notes chapitre 2.txt",
+        "notes-without-text notes partie 1.txt",
+    ];
+    assert_eq!(bloquants, attendus);
+
+    // Les notes de la partie 1 ne vont pas à la partie 2, même si elle seule a un texte.
+    let lu = lire(&[
+        ("partie1/chapitre1.txt", "a"),
+        ("partie1/notes partie 1.txt", "[1] b"),
+        ("partie2/partie2.txt", "c"),
+    ]);
+    let attendu = "notes-without-text partie1/notes partie 1.txt".to_string();
+    assert!(lu.codes().contains(&attendu));
+}
+
+#[test]
+fn fic_14_la_table_ne_prend_pas_une_division_pour_un_chapitre() {
+    let lu = lire(&[
+        (
+            "partie1/partie1.txt",
+            &format!("Les débuts\n\nEnfance\n{LONG}"),
+        ),
+        ("partie1/chapitre1.txt", "Enfance"),
+        ("index.txt", "Les débuts\n  Enfance"),
+    ]);
+    let bloc = &lu.livre.parties[0].blocs[0];
+    // Le « Enfance » de la table est le chapitre : dans la partie, ce n'est qu'un doute.
+    assert_eq!(compter(&lu, "guessed-subheading"), 1, "{bloc:?}");
+}
+
+#[test]
+fn fic_14_les_dossiers_l_emportent_sur_la_table() {
+    let lu = lire(&[
+        ("partie1/chapitre1.txt", &format!("Enfance\n\nUn\n{LONG}")),
+        ("partie2/chapitre1.txt", "Guerre"),
+        ("Partie1/index.txt", "Rien"),
+        ("index.txt", "Tome I\n  Guerre\n  Enfance\n    Un"),
+    ]);
+    let attendu = "part-1[Partie 1: part-1/chapter-1] part-2[Partie 2: part-2/chapter-1]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    // Les titres à l'intérieur des chapitres servent, eux.
+    let un = &lu.livre.parties[0].sous_parties[0].blocs[0];
+    assert_eq!(montrer_bloc(un), "h2 Un");
+    assert_eq!(compter(&lu, "contents-divisions-unused"), 1);
+    assert_eq!(compter(&lu, "order-from-contents"), 0);
+    // La table du livre est à la racine, avant celle d'un dossier.
+    let codes = lu.codes();
+    assert!(codes.contains(&"duplicate-contents Partie1/index.txt".to_string()));
+}
+
+#[test]
+fn img_3_l_image_la_plus_proche_l_emporte() {
+    let lu = lire(&[
+        (
+            "partie1/chapitre1.txt",
+            "a\n\ncarte.png\nplan.png\nseule.png\nimg/x.png",
+        ),
+        ("partie2/chapitre1.txt", "b\n\ncarte.png\ndeux.png"),
+        ("partie1/carte.png", "1"),
+        ("partie1/images/carte.png", "1 bis"),
+        ("partie2/images/carte.png", "2"),
+        ("plan.png", "3"),
+        ("ailleurs/seule.png", "4"),
+        ("img/x.png", "5"),
+        // Le même nom deux fois dans la partie 2 : rien ne dit laquelle.
+        ("partie2/a/deux.png", "6"),
+        ("partie2/b/deux.png", "7"),
+        // La couverture du livre est à la racine.
+        ("Partie1/cover.png", "8"),
+        ("cover.png", "9"),
+    ]);
+    let blocs = |partie: usize| -> Vec<String> {
+        let chapitre = &lu.livre.parties[partie].sous_parties[0];
+        chapitre.blocs.iter().map(montrer_bloc).collect()
+    };
+    let attendus = [
+        "img partie1/carte.png | ",
+        "img plan.png | ",
+        "img ailleurs/seule.png | ",
+        "img img/x.png | ",
+    ];
+    assert_eq!(blocs(0), attendus);
+    assert_eq!(blocs(1), ["img partie2/images/carte.png | ", "p deux.png"]);
+    assert_eq!(lu.livre.couverture.as_deref(), Some("cover.png"));
 }
 
 // Notes

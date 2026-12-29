@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.21. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.22. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -11,7 +11,7 @@ Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, s
 | **0. Installer** | `cargo run` affiche la version. Les contrôles automatiques tournent sur GitHub | cargo, crates, modules, tests |
 | **1. Langage commun et lecture** | `librifix inspect` lit le même chapitre écrit avec `[1]`, `{1}` ou `(1)` | `String` et `&str`, possession et emprunt, `enum`, `match`, `Result` |
 | **2. Un premier epub** | `librifix build mon_dossier` fabrique un epub simple, que les tests vérifient avec epubcheck | traits, bibliothèques XML et zip, gestion d'erreurs |
-| **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `librifix review` propose de corriger les anomalies une par une. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
+| **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `librifix review` montre la structure comprise, et permet de la corriger à la main. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
 | **4. Un vrai livre** | Images, couvertures, langues, métadonnées complètes, accessibilité, styles au choix | threads avec rayon, traitement d'images |
 | **5. Vieux txt** | `librifix detect` reconnaît la convention. Lignes recollées, mots coupés réparés, numéros de page retirés, notes de bas de page retrouvées | expressions régulières, algorithmes sur le texte |
 
@@ -64,7 +64,7 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 
 Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
 
-Neuf lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
+Dix lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
 
 | Lot | Contenu |
 |---|---|
@@ -74,10 +74,11 @@ Neuf lots s'y ajoutent, pour que les titres et les conventions se reconnaissent 
 | **1.16** | La table des matières : ses niveaux, et chaque titre retrouvé dans son chapitre. Un titre introuvable est signalé |
 | **1.17** | Les divisions (« Première partie ») et l'ordre des chapitres, tirés de cette table |
 | **1.18** | Les noms de divisions dans les 26 langues, et des doutes plus clairs sur la structure |
-| **1.19** | Comprendre la structure du livre. Un dossier par partie est la convention recommandée : `partie1/chapitre1.txt`, avec une numérotation qui peut repartir à 1. `partie1.txt` donne le titre et l'introduction de la partie. Sans dossiers, la structure vient de la table des matières ou des noms. Un désaccord ou un dossier au nom libre est un doute |
-| **1.20** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
-| **1.21** | `librifix convention` : lister, montrer, créer et vérifier une convention |
+| **1.19** | Les dossiers. Un par partie est la convention recommandée, pas obligatoire : `partie1/chapitre1.txt`, avec une numérotation qui peut repartir à 1. `partie1.txt` donne le titre et l'introduction de la partie. Notes et images sont cherchées d'abord près de leur texte |
+| **1.20** | Croiser les dossiers et la table des matières. Le dossier décide du contenu, la table donne les titres et l'ordre, et chaque désaccord est signalé. `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
+| **1.21** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
+| **1.22** | `librifix convention` : lister, montrer, créer et vérifier une convention |
 
-Choisir une solution et la retenir, avec `librifix review`, demande un projet où l'enregistrer : c'est à l'étape 3.
+Relire la structure du livre, la corriger et retenir ces choix, avec `librifix review` (CMD-16), demande un projet où les enregistrer : c'est à l'étape 3.
 
 L'étape est finie quand le même chapitre, écrit dans trois conventions, donne le même `Livre`, hors indication d'origine.

@@ -138,7 +138,7 @@ fn reconnaitre(
         };
         let nom = trouve.place(Case::Fichier).map_or("", |p| &texte[p]).trim();
         // IMG-1 : il faut aussi que le fichier existe.
-        if let Some(image) = lecture.images.trouver(nom) {
+        if let Some(image) = lecture.images.trouver(nom, lecture.fichier) {
             let legende = trouve.place(Case::Legende).map_or("", |p| &texte[p]);
             let legende = analyser(legende.trim(), convention, ligne.numero);
             return Some(Contenu::Image(image.to_string(), legende));

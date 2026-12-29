@@ -11,10 +11,12 @@
 mod analyse;
 mod convention;
 mod divisions;
+mod dossiers;
 mod fichiers;
 mod images;
 mod lignes;
 mod notes;
+mod ordre;
 mod partie;
 mod sommaire;
 mod structure;
@@ -135,8 +137,11 @@ fn lister(
 /// Place l'image de couverture, et celle de la quatrième de couverture à la fin du livre.
 fn placer_couvertures(livre: &mut Livre, images: &[&str], convention: &Convention) {
     let trouver = |motifs: &[_]| {
-        let mut images = images.iter();
-        images.find(|image| fichiers::porte_un_nom(image, motifs))
+        // Celle du livre est à la racine, avant celle d'un dossier.
+        let couvertures = images
+            .iter()
+            .filter(|image| fichiers::porte_un_nom(image, motifs));
+        couvertures.min_by_key(|image| image.matches('/').count())
     };
     livre.couverture = trouver(&convention.couverture).map(|image| image.to_string());
     let quatrieme = SortePartie::QuatriemeDeCouverture;

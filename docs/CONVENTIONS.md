@@ -90,6 +90,33 @@ chapter = ["épisode {n}"]
 
 Un nom ne peut désigner qu'une sorte de partie : sinon, Librifix refuse et dit laquelle des deux.
 
+### Un livre en plusieurs parties
+
+Le plus simple est un dossier par partie :
+
+```
+page de garde.txt
+introduction.txt
+partie1/
+    partie1.txt              titre et introduction de la partie, facultatif
+    chapitre1.txt
+    notes chapitre 1.txt
+    carte.png
+    chapitre2.txt
+partie2/
+    chapitre1.txt            la numérotation peut repartir à 1, ou continuer
+épilogue.txt
+```
+
+Rien ne t'y oblige : tu peux tout laisser au même endroit et indiquer les parties dans la table des matières.
+
+- **Le nom du dossier** est un nom de division, avec ou sans numéro : `partie1`, `Section II`, `tome 3`, `première partie`. Un autre nom, comme `textes`, ne sert qu'à ranger.
+- **Le titre de la partie** est la première ligne de `partie1.txt`. Sans ce fichier, c'est le nom du dossier : « Partie 1 ».
+- **Les notes et les images** sont cherchées d'abord près de leur texte. Chaque partie peut avoir sa `carte.png`.
+- **Une partie peut en contenir d'autres** : `livre1/partie1/chapitre1.txt`.
+
+Pour l'instant, avec des dossiers, la table des matières ne sert qu'à trouver les titres à l'intérieur des chapitres.
+
 ### Les intertitres
 
 Deux façons de les écrire, au choix : avec des `#`, ou simplement en décalant la ligne.

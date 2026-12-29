@@ -1,6 +1,6 @@
 //! Le plan du livre : ses divisions, comme « Première partie », et l'ordre des parties.
 //!
-//! Il vient de la table des matières de l'auteur. Ce fichier range les parties, il ne regarde
+//! Il vient des dossiers, ou de la table des matières de l'auteur. Ce fichier range les parties, il ne regarde
 //! pas ce qu'elles contiennent. Aucune ne peut disparaître : celles que la table ne cite pas
 //! gardent leur place à côté de leurs voisines.
 
@@ -21,7 +21,18 @@ pub enum Ligne {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Noeud {
     Partie(usize),
-    Division(String, Vec<Noeud>),
+    Division(Division, Vec<Noeud>),
+}
+
+/// Une division du plan, sans son contenu.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Division {
+    /// Son titre, si elle n'a pas de texte pour lui en donner un.
+    pub titre: String,
+    /// Son numéro. Sans lui, elle prend celui de sa place.
+    pub numero: Option<u32>,
+    /// Le texte qui lui donne son titre et son introduction, comme `partie1.txt`.
+    pub texte: Option<usize>,
 }
 
 /// Une division dont on lit encore le contenu.
@@ -76,7 +87,11 @@ pub fn ranger(lignes: &[(usize, Ligne)], sortes: &[&SortePartie]) -> Vec<Noeud> 
 fn fermer(plan: &mut Vec<Noeud>, ouvertes: &mut Vec<Ouverte>, garder: impl Fn(&Ouverte) -> bool) {
     while let Some(ouverte) = ouvertes.pop_if(|ouverte| !garder(ouverte)) {
         let contenu = ouvertes.last_mut().map_or(&mut *plan, |o| &mut o.contenu);
-        contenu.push(Noeud::Division(ouverte.titre, ouverte.contenu));
+        let division = Division {
+            titre: ouverte.titre,
+            ..Division::default()
+        };
+        contenu.push(Noeud::Division(division, ouverte.contenu));
     }
 }
 
@@ -126,6 +141,20 @@ pub fn feuilles(noeuds: &[Noeud]) -> Vec<usize> {
     noeuds.iter().flat_map(de_noeud).collect()
 }
 
+/// Rend le texte de chaque élément du plan, division comprise, dans l'ordre de lecture.
+/// `None` : une division sans texte à elle.
+pub fn textes(noeuds: &[Noeud]) -> Vec<Option<usize>> {
+    let de_noeud = |noeud: &Noeud| match noeud {
+        Noeud::Partie(partie) => vec![Some(*partie)],
+        Noeud::Division(division, contenu) => {
+            let mut textes_du_contenu = textes(contenu);
+            textes_du_contenu.insert(0, division.texte);
+            textes_du_contenu
+        }
+    };
+    noeuds.iter().flat_map(de_noeud).collect()
+}
+
 /// Remet le plan dans l'ordre ordinaire, sans défaire les divisions.
 pub fn trier(noeuds: &mut [Noeud]) {
     for noeud in noeuds.iter_mut() {
@@ -143,13 +172,17 @@ pub fn appliquer(plan: Vec<Noeud>, parties: &mut [Option<livre::Partie>]) -> Vec
     for noeud in plan {
         match noeud {
             Noeud::Partie(partie) => rangees.extend(parties[partie].take()),
-            Noeud::Division(titre, contenu) => {
+            Noeud::Division(division, contenu) => {
                 numero += 1;
-                let mut division = livre::Partie::new(SortePartie::Division);
-                division.genre.numero = Some(numero);
-                division.titre = vec![Texte::brut(&titre)];
-                division.sous_parties = appliquer(contenu, parties);
-                rangees.push(division);
+                let mut partie = livre::Partie::new(SortePartie::Division);
+                // Ses notes sont déjà dans la partie créée pour son texte.
+                if let Some(texte) = division.texte.and_then(|texte| parties[texte].take()) {
+                    partie = texte;
+                }
+                partie.genre.numero = division.numero.or(Some(numero));
+                partie.titre = vec![Texte::brut(&division.titre)];
+                partie.sous_parties = appliquer(contenu, parties);
+                rangees.push(partie);
             }
         }
     }
@@ -182,7 +215,7 @@ mod tests {
     fn montrer(noeuds: &[Noeud]) -> String {
         let montrer_noeud = |noeud: &Noeud| match noeud {
             Noeud::Partie(partie) => partie.to_string(),
-            Noeud::Division(titre, contenu) => format!("[{titre} {}]", montrer(contenu)),
+            Noeud::Division(d, contenu) => format!("[{} {}]", d.titre, montrer(contenu)),
         };
         noeuds
             .iter()
@@ -233,7 +266,16 @@ mod tests {
 
     #[test]
     fn fic_12_l_ordre_ordinaire_peut_etre_remis() {
-        let division = |titre: &str, contenu| Noeud::Division(titre.to_string(), contenu);
+        let division = |titre: &str, contenu| {
+            let titre = titre.to_string();
+            Noeud::Division(
+                Division {
+                    titre,
+                    ..Division::default()
+                },
+                contenu,
+            )
+        };
         let mut plan = vec![
             Noeud::Partie(3),
             division("A", vec![Noeud::Partie(2), Noeud::Partie(1)]),
