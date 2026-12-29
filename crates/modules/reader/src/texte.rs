@@ -97,6 +97,17 @@ fn analyser_dans(
     morceaux
 }
 
+/// Rend le texte que verra le lecteur : sans signe de style ni appel de note.
+pub fn visible(morceaux: &[Morceau]) -> String {
+    let en_texte = |morceau: &Morceau| match morceau {
+        Morceau::Texte(texte) => texte.clone(),
+        Morceau::Style(_, dedans) => visible(dedans),
+        Morceau::Retour => " ".to_string(),
+        Morceau::Appel(_) => String::new(),
+    };
+    morceaux.iter().map(en_texte).collect()
+}
+
 fn vider(courant: &mut String, morceaux: &mut Vec<Morceau>) {
     if !courant.is_empty() {
         morceaux.push(Morceau::Texte(std::mem::take(courant)));

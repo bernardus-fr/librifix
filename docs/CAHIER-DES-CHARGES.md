@@ -122,19 +122,20 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | TXT-6 | Les autres balises HTML d'un `.txt` ne sont **pas** interprétées : `<u>` et `&amp;` s'affichent tels quels, avec un signalement. `html = true` ajoute `<sup>`, `<sub>`, `<br>` et les codes comme `&amp;` ou `&#233;`, pour les anciens livres | facile |
 | TXT-7 | La typographie (guillemets, espaces insécables) n'est pas touchée par la lecture. Ce sera un module | facile |
 | TXT-8 | Une ligne qui correspond à `separator` devient une coupure entre deux scènes. Elle est cherchée avant le style : `***` seul n'est ni du gras ni de l'italique | facile |
-| TXT-9 | Un intertitre s'écrit `## Texte` (niveau 2) ou `### Texte` (niveau 3). Avec `guess-subheading`, il est aussi deviné : une ligne de 80 caractères au plus, qui commence par une majuscule ou un chiffre, sans ponctuation à la fin, après une ligne vide, et collée à un paragraphe d'au moins 80 caractères. Chaque intertitre deviné est à vérifier. Jamais dans les notes | facile |
+| TXT-9 | Un intertitre s'écrit avec des `#`, de `## Texte` (niveau 2) à `###### Texte` (niveau 6), **ou** sans signe, avec un retrait (TXT-12). Il est aussi deviné sans signe ni retrait : une ligne qui a la forme d'un titre, après une ligne vide, et collée à un paragraphe d'au moins 80 caractères. Il est alors de niveau 2, et à vérifier. `guess-subheading = false` ne garde que les `#`. Jamais dans les notes | facile |
 | TXT-10 | Les caractères de contrôle sont retirés du texte, et comptés en info : un epub ne peut pas les contenir | facile |
-| TXT-11 | Avant de lire, `reader` observe les retraits du livre entier, et dit en info ce qu'il en tire : si les paragraphes commencent par un alinéa, et quels retraits ressemblent à des niveaux de titres, avec quelle certitude. Les règles sont plus bas | facile |
+| TXT-11 | Avant de lire, `reader` observe les retraits du livre entier, et dit en info ce qu'il en tire : si les paragraphes commencent par un alinéa, et quels retraits sont des niveaux de titres, avec quelle certitude. Les règles sont plus bas | facile |
+| TXT-12 | Une ligne isolée qui a la forme d'un titre, au retrait d'un niveau, devient un intertitre de ce niveau : en info si le niveau est sûr, à vérifier s'il est possible ou si les titres sont centrés. Les `#` l'emportent sur le retrait. Si le livre a un niveau sûr, une ligne courte sans retrait reste un paragraphe, signalée en info | facile |
 
 **Ce que les retraits veulent dire** (TXT-11). Une tabulation compte pour quatre espaces.
 
 - **Alinéa** : le retrait le plus courant, si au moins la moitié des paragraphes en ont un.
-- **Titre possible** : une ligne courte, sans ponctuation à la fin, qui commence par une majuscule ou un chiffre. Des lignes courtes qui se touchent sont des vers ou une adresse.
+- **Forme d'un titre** : 80 caractères au plus, une majuscule ou un chiffre au début, pas de ponctuation à la fin. Les signes de style et les appels de note ne comptent pas. Des lignes courtes qui se touchent sont des vers ou une adresse.
 - **Niveaux** : chaque retrait de titre, autre que l'alinéa, est un niveau. Le plus petit est le niveau 2. Le nombre d'espaces n'est fixé nulle part : c'est l'habitude de l'auteur qui compte.
 - **Certitude** : un niveau est sûr s'il a au moins trois titres, et aucun paragraphe au même retrait. Sinon, il est possible. S'il a plus de paragraphes que de titres, ce n'est pas un niveau.
 - **Faute de frappe** : un retrait voisin d'un autre, à un espace près et dix fois plus rare, le rejoint.
 - **Titres centrés** : leur milieu est aligné, pas leur début. Ils forment un seul niveau.
-- **Plus de cinq retraits différents** : aucun niveau n'en est tiré.
+- **Plus de cinq retraits différents** : aucun niveau n'en est tiré, et c'est à vérifier.
 
 ### Notes
 
@@ -506,7 +507,7 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 10, TXT-1 à 11, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 10, TXT-1 à 12, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
 
 Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 

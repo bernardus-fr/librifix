@@ -65,6 +65,12 @@ struct OptionsStructure {
     subheading: Vec<String>,
     #[serde(rename = "subheading-3")]
     subheading_3: Vec<String>,
+    #[serde(rename = "subheading-4")]
+    subheading_4: Vec<String>,
+    #[serde(rename = "subheading-5")]
+    subheading_5: Vec<String>,
+    #[serde(rename = "subheading-6")]
+    subheading_6: Vec<String>,
     guess_subheading: bool,
     separator: Vec<String>,
 }
@@ -186,6 +192,9 @@ impl Convention {
         for (niveau, nom, motifs) in [
             (2, "structure.subheading", &structure.subheading),
             (3, "structure.subheading-3", &structure.subheading_3),
+            (4, "structure.subheading-4", &structure.subheading_4),
+            (5, "structure.subheading-5", &structure.subheading_5),
+            (6, "structure.subheading-6", &structure.subheading_6),
         ] {
             let motifs = lecteur.motifs(nom, motifs, Some(Case::Texte));
             intertitres.extend(motifs.into_iter().map(|motif| (niveau, motif)));

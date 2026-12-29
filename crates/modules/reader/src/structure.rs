@@ -3,10 +3,11 @@
 use librifix_contrat::signalement::Signalement;
 use librifix_motifs::Case;
 
+use crate::analyse::{Certitude, Habitudes, est_isolee};
 use crate::convention::Convention;
 use crate::images::Images;
 use crate::lignes::Ligne;
-use crate::texte::{Morceau, analyser};
+use crate::texte::{Morceau, analyser, visible};
 
 /// Un intertitre deviné est court, et collé à un vrai paragraphe. Ces longueurs écartent les
 /// vers et les adresses, dont les lignes se ressemblent.
@@ -37,8 +38,9 @@ pub struct Lecture<'a> {
     pub images: &'a Images,
     /// Le fichier lu, pour les signalements.
     pub fichier: &'a str,
-    /// Faux dans les notes, où une ligne courte est souvent le début de la note.
-    pub deviner: bool,
+    /// Les habitudes de l'auteur, pour deviner les intertitres. Aucune dans les notes, où
+    /// une ligne courte est souvent le début de la note.
+    pub habitudes: Option<&'a Habitudes>,
 }
 
 /// Lit les blocs d'une suite de lignes.
@@ -54,13 +56,16 @@ pub fn lire(lignes: &[Ligne], lecture: &Lecture) -> (Vec<Bloc>, Vec<Signalement>
             continue;
         }
         let mut contenu = reconnaitre(ligne, lecture, &mut signalements);
-        if contenu.is_none() && lecture.deviner && semble_un_intertitre(lignes, i, convention) {
-            let signalement = Signalement::a_verifier("guessed-subheading")
-                .avec("text", ligne.texte.as_str())
-                .dans(lecture.fichier, ligne.numero);
-            signalements.push(signalement);
-            let texte = analyser(&ligne.texte, convention, ligne.numero);
-            contenu = Some(Contenu::Intertitre(2, texte));
+        if contenu.is_none()
+            && let Some(habitudes) = lecture.habitudes
+            && let Some((niveau, signalement)) = deviner(lignes, i, habitudes, convention)
+        {
+            let signalement = signalement.avec("text", ligne.texte.as_str());
+            signalements.push(signalement.dans(lecture.fichier, ligne.numero));
+            contenu = niveau.map(|niveau| {
+                let texte = analyser(&ligne.texte, convention, ligne.numero);
+                Contenu::Intertitre(niveau, texte)
+            });
         }
         match contenu {
             Some(contenu) => {
@@ -166,26 +171,64 @@ fn sans_echappement_de_ligne<'a>(texte: &'a str, convention: &Convention) -> &'a
     }
 }
 
-/// Devine un intertitre : une ligne qui a la forme d'un titre, après une ligne vide, et
-/// collée à un paragraphe.
-fn semble_un_intertitre(lignes: &[Ligne], i: usize, convention: &Convention) -> bool {
-    if !convention.deviner_intertitres || convention.ligne_vide {
-        return false;
+/// Cherche un intertitre écrit sans signe : à son retrait, d'après les habitudes de l'auteur,
+/// ou collé à un paragraphe.
+///
+/// Rend son niveau, et ce qu'il faut en dire. Sans niveau, la ligne reste un paragraphe.
+fn deviner(
+    lignes: &[Ligne],
+    i: usize,
+    habitudes: &Habitudes,
+    convention: &Convention,
+) -> Option<(Option<u8>, Signalement)> {
+    let ligne = &lignes[i];
+    if !a_la_forme_d_un_titre(&ligne.texte, convention) {
+        return None;
     }
-    let texte = lignes[i].texte.as_str();
+    if let Some((niveau, certitude)) = habitudes.niveau(ligne.retrait)
+        && est_isolee(lignes, i, convention)
+    {
+        let signalement = match certitude {
+            Certitude::Sure => Signalement::info("indented-subheading"),
+            Certitude::Possible => Signalement::a_verifier("guessed-subheading"),
+        };
+        return Some((Some(niveau), signalement.avec("level", niveau)));
+    }
+    if habitudes.est_l_alinea(ligne.retrait) || !est_collee(lignes, i, convention) {
+        return None;
+    }
+    // Un auteur qui décale ses titres à coup sûr n'en écrit pas sans retrait.
+    if habitudes.est_sur() {
+        return Some((None, Signalement::info("short-line-kept")));
+    }
+    let signalement = Signalement::a_verifier("guessed-subheading").avec("level", 2);
+    Some((Some(2), signalement))
+}
+
+/// Dit si une ligne courte vient après une ligne vide et touche un vrai paragraphe.
+fn est_collee(lignes: &[Ligne], i: usize, convention: &Convention) -> bool {
     let apres_un_vide = i == 0 || lignes[i - 1].est_vide();
     let paragraphe = lignes.get(i + 1).map_or(0, |l| l.texte.chars().count());
-    apres_un_vide
-        && a_la_forme_d_un_titre(texte)
+    // Quand une ligne vide sépare les paragraphes, elle est le début de celui-ci.
+    !convention.ligne_vide
+        && apres_un_vide
         && paragraphe >= PARAGRAPHE_MIN
-        && paragraphe > texte.chars().count()
+        && paragraphe > lignes[i].texte.chars().count()
 }
 
 /// Dit si un texte est court, commence comme un titre et n'a pas de ponctuation à la fin.
-pub fn a_la_forme_d_un_titre(texte: &str) -> bool {
-    let debut = texte.chars().next();
-    let fin = texte.chars().next_back();
-    texte.chars().count() <= INTERTITRE_MAX
+///
+/// Seul compte ce que le lecteur verra : `*Un* titre[1]` commence par « U » et finit par « e ».
+pub fn a_la_forme_d_un_titre(texte: &str, convention: &Convention) -> bool {
+    // Écarte les vrais paragraphes sans les analyser. La marge est pour les signes de style.
+    if texte.chars().count() > 3 * INTERTITRE_MAX {
+        return false;
+    }
+    let vu = visible(&analyser(texte, convention, 0));
+    let vu = vu.trim();
+    let debut = vu.chars().next();
+    let fin = vu.chars().next_back();
+    vu.chars().count() <= INTERTITRE_MAX
         // Une minuscule ou un tiret commence une phrase coupée ou un dialogue.
         && debut.is_some_and(|c| c.is_uppercase() || c.is_ascii_digit())
         && fin.is_some_and(|c| c.is_alphanumeric() || matches!(c, ')' | '»' | '"' | '\'' | '’'))

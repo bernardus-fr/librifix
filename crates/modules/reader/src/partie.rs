@@ -54,12 +54,21 @@ pub fn assembler(
         .map(|trouvee| separer(trouvee, convention, signalements))
         .collect();
     // Une seule partie ne montre pas toujours les habitudes de l'auteur : on regarde tout.
-    let corps: Vec<&[Ligne]> = separees.iter().map(|s| s.corps.as_slice()).collect();
-    signalements.extend(Habitudes::observer(&corps, convention).signalements());
+    let habitudes = convention.deviner_intertitres.then(|| {
+        let corps: Vec<&[Ligne]> = separees.iter().map(|s| s.corps.as_slice()).collect();
+        Habitudes::observer(&corps, convention)
+    });
+    signalements.extend(habitudes.iter().flat_map(Habitudes::signalements));
 
     let mut lues = Vec::new();
     for (partie, separee) in livre.parties.iter_mut().zip(separees) {
-        let lue = lire(separee, convention, images, signalements);
+        let lue = lire(
+            separee,
+            convention,
+            images,
+            habitudes.as_ref(),
+            signalements,
+        );
         for (note, _) in &lue.notes {
             partie.notes.push(livre::Note {
                 id: String::new(),
@@ -129,6 +138,7 @@ fn lire<'a>(
     separee: Separee<'a>,
     convention: &Convention,
     images: &Images,
+    habitudes: Option<&Habitudes>,
     signalements: &mut Vec<Signalement>,
 ) -> Lue<'a> {
     let Separee {
@@ -141,20 +151,20 @@ fn lire<'a>(
     let titre = titre.map_or_else(Vec::new, |ligne| {
         analyser(&ligne.texte, convention, ligne.numero)
     });
-    let mut lire_blocs = |lignes: &[Ligne], fichier: &str, deviner: bool| {
+    let mut lire_blocs = |lignes: &[Ligne], fichier: &str, habitudes: Option<&Habitudes>| {
         let lecture = Lecture {
             convention,
             images,
             fichier,
-            deviner,
+            habitudes,
         };
         let (blocs, trouves) = structure::lire(lignes, &lecture);
         signalements.extend(trouves);
         blocs
     };
-    let blocs = lire_blocs(&corps, fichier, true);
+    let blocs = lire_blocs(&corps, fichier, habitudes);
     let en_blocs = |note: notes::Note| {
-        let blocs = lire_blocs(&note.lignes, fichier_notes, false);
+        let blocs = lire_blocs(&note.lignes, fichier_notes, None);
         (note, blocs)
     };
     let mut titre_notes = Vec::new();

@@ -15,7 +15,10 @@ title = "first-line"
 paragraph = "line"             # une ligne = un paragraphe
 subheading = ["## {text}"]     # niveau 2
 subheading-3 = ["### {text}"]  # niveau 3
-guess-subheading = true        # une ligne courte collée à un paragraphe est un intertitre
+subheading-4 = ["#### {text}"]
+subheading-5 = ["##### {text}"]
+subheading-6 = ["###### {text}"]
+guess-subheading = true        # reconnaître aussi les titres sans signe, à leur retrait
 separator = ["* * *", "***", "⁂"]   # une coupure entre deux scènes
 
 [notes]

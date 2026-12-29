@@ -504,6 +504,194 @@ fn txt_11_trop_de_retraits_differents_ne_donnent_aucun_niveau() {
     assert_eq!(habitudes(&[livre]), ["irregular count=6"]);
 }
 
+// Titres reconnus à leur retrait
+
+/// Garde seulement les intertitres d'un chapitre.
+fn intertitres(lu: &commun::Lu) -> Vec<String> {
+    let blocs = lu.blocs().into_iter();
+    blocs.filter(|bloc| bloc.starts_with('h')).collect()
+}
+
+/// Compte les signalements qui portent ce code.
+fn compter(lu: &commun::Lu, code: &str) -> usize {
+    lu.signalements.iter().filter(|s| s.code == code).count()
+}
+
+#[test]
+fn txt_12_un_retrait_ou_des_dieses_donnent_le_meme_livre() {
+    let livre = |deux: &str, trois: &str| {
+        let partie = format!("{deux}Un *titre*[1]\n\n{LONG}\n\n{trois}Un détail\n\n{LONG}\n\n");
+        let texte = format!("Titre\n\n{}", partie.repeat(3));
+        lire(&[
+            ("chapitre1.txt", &texte),
+            ("notes chapitre 1.txt", "[1] Une note."),
+        ])
+    };
+    let dieses = livre("## ", "### ");
+    let titre = "h2 Un _titre_<chapter-1/note-1>";
+    assert_eq!(intertitres(&dieses), [titre, "h3 Un détail"].repeat(3));
+    for (deux, trois) in [("\t", "\t\t"), ("   ", "      "), (" ", "  ")] {
+        let retraits = livre(deux, trois);
+        assert_eq!(retraits.livre, dieses.livre, "{deux:?}");
+        // Le niveau est sûr : rien n'est à vérifier.
+        assert_eq!(compter(&retraits, "indented-subheading"), 6);
+        assert!(
+            retraits
+                .signalements
+                .iter()
+                .all(|s| s.gravite == Gravite::Info)
+        );
+    }
+}
+
+#[test]
+fn txt_12_un_niveau_possible_est_a_verifier() {
+    let lu = chapitre(&format!("{LONG}\n\n    Un titre\n\n{LONG}"));
+    assert_eq!(intertitres(&lu), ["h2 Un titre"]);
+    let doute = lu
+        .signalements
+        .iter()
+        .find(|s| s.code == "guessed-subheading")
+        .unwrap();
+    assert_eq!(doute.gravite, Gravite::AVerifier);
+    assert_eq!(
+        (doute.origine.ligne, &doute.valeurs["level"]),
+        (Some(5), &2.into())
+    );
+}
+
+#[test]
+fn txt_12_les_dieses_l_emportent_sur_le_retrait() {
+    let titres = chapitre_en_retrait("", &["    ", "    ", "    "]);
+    let lu = chapitre(&format!(
+        "{titres}    #### Quatre\n##### Cinq\n\t###### Six"
+    ));
+    let attendus = [
+        "h2 Un titre",
+        "h2 Un titre",
+        "h2 Un titre",
+        "h4 Quatre",
+        "h5 Cinq",
+        "h6 Six",
+    ];
+    assert_eq!(intertitres(&lu), attendus);
+}
+
+#[test]
+fn txt_12_les_cinq_niveaux_sont_reconnus() {
+    let retraits: Vec<String> = (1..=5).map(|n| " ".repeat(n * 2)).collect();
+    let retraits: Vec<&str> = retraits.iter().map(String::as_str).collect();
+    let lu = chapitre(&chapitre_en_retrait("", &retraits));
+    let niveaux: Vec<String> = (2..=6).map(|n| format!("h{n} Un titre")).collect();
+    assert_eq!(intertitres(&lu), niveaux);
+}
+
+#[test]
+fn txt_12_un_alinea_ou_un_vers_ne_devient_pas_un_titre() {
+    let alinea = format!("    {LONG}\n    Il se tut\n    {LONG}\n\n    Seul\n\n    {LONG}");
+    // Trois vrais titres rendent le retrait sûr, puis des vers ont le même.
+    let titres = chapitre_en_retrait("", &["    ", "    ", "    ", "    ", "    "]);
+    let vers =
+        format!("{titres}    Mignonne, allons voir si la rose\n    Qui ce matin avait déclose");
+    assert_eq!(intertitres(&chapitre(&alinea)), Vec::<String>::new());
+    assert_eq!(intertitres(&chapitre(&vers)).len(), 5);
+}
+
+#[test]
+fn txt_12_un_retrait_mal_compte_reste_un_titre() {
+    let mut titres = vec!["    "; 10];
+    titres.push("   ");
+    assert_eq!(
+        intertitres(&chapitre(&chapitre_en_retrait("", &titres))).len(),
+        11
+    );
+}
+
+#[test]
+fn txt_12_des_titres_centres_sont_au_niveau_2_et_a_verifier() {
+    let titres = ["Un", "Un titre plus long", "Le tout dernier titre du livre"];
+    let centrer = |titre: &&str| {
+        let marge = " ".repeat((60 - titre.chars().count()) / 2);
+        format!("{marge}{titre}\n\n{LONG}\n\n")
+    };
+    let lu = chapitre(&titres.iter().map(centrer).collect::<String>());
+    let attendus = titres.map(|titre| format!("h2 {titre}"));
+    assert_eq!(intertitres(&lu), attendus);
+    assert_eq!(compter(&lu, "guessed-subheading"), 3);
+}
+
+#[test]
+fn txt_12_avec_une_habitude_sure_une_ligne_sans_retrait_reste_un_paragraphe() {
+    let titres = chapitre_en_retrait("", &["    ", "    ", "    "]);
+    let lu = chapitre(&format!("{titres}Les rovers martiens\n{LONG}"));
+    assert_eq!(intertitres(&lu).len(), 3);
+    assert!(lu.blocs().contains(&"p Les rovers martiens".to_string()));
+    assert_eq!(compter(&lu, "short-line-kept"), 1);
+
+    // Un seul titre en retrait ne prouve rien : la ligne collée est encore devinée.
+    let lu = chapitre(&format!(
+        "    Un titre\n\n{LONG}\n\nLes rovers martiens\n{LONG}"
+    ));
+    assert_eq!(intertitres(&lu), ["h2 Un titre", "h2 Les rovers martiens"]);
+}
+
+#[test]
+fn txt_12_l_alinea_l_emporte_partout() {
+    // Une ligne courte à l'alinéa, collée à un paragraphe, commence un dialogue ou une scène.
+    let alinea = format!("    {LONG}\n").repeat(4);
+    let lu = chapitre(&format!("{alinea}\n    Il se tut\n    {LONG}"));
+    assert_eq!(intertitres(&lu), Vec::<String>::new());
+
+    // Même avec des titres centrés.
+    let titres = ["Un", "Un titre plus long", "Le tout dernier titre du livre"];
+    let centrer = |titre: &&str| {
+        let marge = " ".repeat((60 - titre.chars().count()) / 2);
+        format!("{marge}{titre}\n\n{alinea}\n")
+    };
+    let centres: String = titres.iter().map(centrer).collect();
+    let lu = chapitre(&format!("{centres}    Il se tut\n\n{alinea}"));
+    assert_eq!(intertitres(&lu).len(), 3);
+}
+
+#[test]
+fn txt_12_les_notes_n_ont_pas_de_titre() {
+    let titres = chapitre_en_retrait("", &["    ", "    ", "    "]);
+    let texte = format!("Titre[1]\n\n{titres}");
+    let notes = format!("[1] Une note.\n\n    Un titre\n\nLes rovers martiens\n{LONG}");
+    let lu = lire(&[("chapitre1.txt", &texte), ("notes chapitre 1.txt", &notes)]);
+    let blocs = &lu.livre.parties[0].notes[0].blocs;
+    assert!(
+        blocs
+            .iter()
+            .all(|bloc| montrer_bloc(bloc).starts_with("p "))
+    );
+}
+
+#[test]
+fn txt_12_la_reconnaissance_peut_etre_coupee() {
+    let options = options("librifix", "[structure]\nguess-subheading = false");
+    let texte = format!(
+        "Titre\n\n{}",
+        chapitre_en_retrait("", &["    ", "    ", "    "])
+    );
+    let lu = lire_avec(&options, &[("chapitre1.txt", &texte)]);
+    assert_eq!(intertitres(&lu), Vec::<String>::new());
+    assert_eq!(lu.codes(), Vec::<String>::new());
+}
+
+#[test]
+fn txt_12_un_titre_est_reconnu_entre_des_paragraphes_coupes() {
+    let options = options("librifix", "[structure]\nparagraph = \"blank-line\"");
+    let partie = "    Un titre\n\nUne ligne coupée\n    Et sa suite\nen trois lignes.\n\n";
+    let texte = format!("Titre\n\n{}", partie.repeat(3));
+    let lu = lire_avec(&options, &[("chapitre1.txt", &texte)]);
+    let attendus = [
+        "h2 Un titre",
+        "p Une ligne coupée Et sa suite en trois lignes.",
+    ];
+    assert_eq!(lu.blocs(), attendus.repeat(3));
+}
+
 // Notes
 
 #[test]

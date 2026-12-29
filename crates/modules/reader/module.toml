@@ -150,6 +150,15 @@ type = "list"
 [options."structure.subheading-3"]
 type = "list"
 
+[options."structure.subheading-4"]
+type = "list"
+
+[options."structure.subheading-5"]
+type = "list"
+
+[options."structure.subheading-6"]
+type = "list"
+
 [options."structure.guess-subheading"]
 type = "boolean"
 

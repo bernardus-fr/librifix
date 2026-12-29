@@ -164,7 +164,7 @@ fn cmd_10_inspect_montre_ce_qui_est_compris() {
     let attendus = [
         "Livre compris : 2 parties, 4 paragraphes, 1 intertitre, 150 notes",
         "À vérifier (148)",
-        "chapitre1.txt:5  intertitre deviné : « Les années d'école »",
+        "chapitre1.txt:5  intertitre deviné, niveau 2 : « Les années d'école »",
         "… et 144 de plus",
     ];
     for attendu in attendus {

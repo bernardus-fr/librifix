@@ -2,7 +2,7 @@
 //!
 //! Un retrait n'a pas de sens tout seul : quatre espaces peuvent commencer chaque
 //! paragraphe, ou annoncer un titre. En regardant tout le livre, on voit lequel des deux.
-//! Ce fichier observe et ne décide rien : il ne transforme aucune ligne.
+//! Ce fichier observe et conclut, mais ne transforme aucune ligne : c'est `structure.rs`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -34,8 +34,10 @@ pub enum Certitude {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Niveau {
     /// 2 pour le plus petit retrait, puis 3, 4...
-    pub niveau: usize,
+    pub niveau: u8,
     pub retrait: usize,
+    /// Les retraits voisins, sans doute mal comptés, qui rejoignent celui-ci.
+    voisins: Vec<usize>,
     /// Le nombre de lignes qui ont ce retrait.
     pub nombre: usize,
     pub certitude: Certitude,
@@ -89,26 +91,27 @@ impl Habitudes {
             return habitudes;
         }
         let retraits = regrouper(&titres);
-        let niveaux: Vec<(usize, usize, usize)> = retraits
+        let niveaux: Vec<(usize, Groupe, usize)> = retraits
             .into_iter()
-            .map(|(retrait, nombre)| {
+            .map(|(retrait, groupe)| {
                 let memes = paragraphes.get(&retrait).copied().unwrap_or(0);
-                (retrait, nombre, memes)
+                (retrait, groupe, memes)
             })
             // Plus de paragraphes que de titres : c'est une citation ou une lettre.
-            .filter(|(_, nombre, memes)| nombre >= memes)
+            .filter(|(_, groupe, memes)| groupe.nombre >= *memes)
             .collect();
         if niveaux.len() > NIVEAUX {
             habitudes.irreguliers = Some(niveaux.len());
             return habitudes;
         }
-        habitudes.niveaux = (2..)
+        habitudes.niveaux = (2_u8..)
             .zip(niveaux)
-            .map(|(niveau, (retrait, nombre, memes))| Niveau {
+            .map(|(niveau, (retrait, groupe, memes))| Niveau {
                 niveau,
                 retrait,
-                nombre,
-                certitude: if nombre >= HABITUDE && memes == 0 {
+                nombre: groupe.nombre,
+                voisins: groupe.voisins,
+                certitude: if groupe.nombre >= HABITUDE && memes == 0 {
                     Certitude::Sure
                 } else {
                     Certitude::Possible
@@ -116,6 +119,28 @@ impl Habitudes {
             })
             .collect();
         habitudes
+    }
+
+    /// Rend le niveau de titre qu'annonce un retrait, et la confiance qu'on peut y mettre.
+    pub fn niveau(&self, retrait: usize) -> Option<(u8, Certitude)> {
+        if self.centres.is_some() {
+            let decale = retrait > 0 && !self.est_l_alinea(retrait);
+            return decale.then_some((2, Certitude::Possible));
+        }
+        let mut niveaux = self.niveaux.iter();
+        let trouve = niveaux.find(|n| n.retrait == retrait || n.voisins.contains(&retrait));
+        trouve.map(|niveau| (niveau.niveau, niveau.certitude))
+    }
+
+    /// Dit si ce retrait est celui qui commence les paragraphes.
+    pub fn est_l_alinea(&self, retrait: usize) -> bool {
+        self.alinea.as_ref().is_some_and(|a| a.retrait == retrait)
+    }
+
+    /// Dit si l'auteur a une façon sûre de marquer ses titres par un retrait.
+    pub fn est_sur(&self) -> bool {
+        let mut niveaux = self.niveaux.iter();
+        niveaux.any(|niveau| niveau.certitude == Certitude::Sure)
     }
 
     /// Dit à l'utilisateur ce qui a été observé.
@@ -143,7 +168,7 @@ impl Habitudes {
             signalements.push(Signalement::info("habit-centered").avec("count", nombre));
         }
         if let Some(nombre) = self.irreguliers {
-            signalements.push(Signalement::info("habit-irregular").avec("count", nombre));
+            signalements.push(Signalement::a_verifier("habit-irregular").avec("count", nombre));
         }
         signalements
     }
@@ -156,30 +181,40 @@ fn relever(
     titres: &mut Titres,
     paragraphes: &mut BTreeMap<usize, usize>,
 ) {
-    let voisine = |i: Option<usize>| i.and_then(|i| lignes.get(i)).filter(|l| !l.est_vide());
     for (i, ligne) in lignes.iter().enumerate() {
         if ligne.est_vide() || est_deja_claire(&ligne.texte, convention) {
             continue;
         }
-        let (avant, apres) = (voisine(i.checked_sub(1)), voisine(Some(i + 1)));
         // Quand une ligne vide sépare les paragraphes, leurs autres lignes ne disent rien.
-        if convention.ligne_vide && avant.is_some() {
+        if convention.ligne_vide && voisines(lignes, i).0.is_some() {
             continue;
         }
-        if !a_la_forme_d_un_titre(&ligne.texte) {
+        if !a_la_forme_d_un_titre(&ligne.texte, convention) {
             *paragraphes.entry(ligne.retrait).or_default() += 1;
             continue;
         }
-        // Des lignes courtes qui se suivent sont des vers, une adresse ou une liste.
-        let suite = [avant, apres]
-            .into_iter()
-            .flatten()
-            .any(|voisine| a_la_forme_d_un_titre(&voisine.texte));
-        let coupee = convention.ligne_vide && apres.is_some();
-        if !suite && !coupee {
+        if est_isolee(lignes, i, convention) {
             titres.push((ligne.retrait, ligne.texte.chars().count()));
         }
     }
+}
+
+/// Rend les lignes juste avant et juste après, si elles ne sont pas vides.
+fn voisines(lignes: &[Ligne], i: usize) -> (Option<&Ligne>, Option<&Ligne>) {
+    let ecrite = |i: Option<usize>| i.and_then(|i| lignes.get(i)).filter(|l| !l.est_vide());
+    (ecrite(i.checked_sub(1)), ecrite(i.checked_add(1)))
+}
+
+/// Dit si une ligne courte est seule. Des lignes courtes qui se suivent sont des vers, une
+/// adresse ou une liste.
+pub fn est_isolee(lignes: &[Ligne], i: usize, convention: &Convention) -> bool {
+    let (avant, apres) = voisines(lignes, i);
+    if convention.ligne_vide {
+        // Une ligne qui en touche une autre fait partie du même paragraphe.
+        return avant.is_none() && apres.is_none();
+    }
+    let mut voisines = [avant, apres].into_iter().flatten();
+    !voisines.any(|voisine| a_la_forme_d_un_titre(&voisine.texte, convention))
 }
 
 /// Dit si une ligne est déjà reconnue à ses signes : son retrait n'apprend rien.
@@ -220,14 +255,21 @@ fn sont_centres(titres: &Titres) -> bool {
     retraits.len() >= HABITUDE && ecart <= 4
 }
 
+/// Des titres au même retrait.
+#[derive(Default)]
+struct Groupe {
+    nombre: usize,
+    voisins: Vec<usize>,
+}
+
 /// Compte les titres par retrait. Un retrait rare rejoint son voisin s'il est bien plus
 /// fréquent, mais des niveaux séparés d'un seul espace restent distincts.
-fn regrouper(titres: &Titres) -> BTreeMap<usize, usize> {
+fn regrouper(titres: &Titres) -> BTreeMap<usize, Groupe> {
     let mut comptes: BTreeMap<usize, usize> = BTreeMap::new();
     for (retrait, _) in titres {
         *comptes.entry(*retrait).or_default() += 1;
     }
-    let mut regroupes = BTreeMap::new();
+    let mut groupes: BTreeMap<usize, Groupe> = BTreeMap::new();
     for (retrait, nombre) in &comptes {
         let voisins = [retrait.checked_sub(1), retrait.checked_add(1)];
         let voisin = voisins
@@ -235,7 +277,11 @@ fn regrouper(titres: &Titres) -> BTreeMap<usize, usize> {
             .flatten()
             .filter(|voisin| comptes.get(voisin).is_some_and(|n| *n >= nombre * RARETE))
             .max_by_key(|voisin| comptes[voisin]);
-        *regroupes.entry(voisin.unwrap_or(*retrait)).or_default() += nombre;
+        let groupe = groupes.entry(voisin.unwrap_or(*retrait)).or_default();
+        groupe.nombre += nombre;
+        if voisin.is_some() {
+            groupe.voisins.push(*retrait);
+        }
     }
-    regroupes
+    groupes
 }

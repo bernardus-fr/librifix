@@ -29,8 +29,8 @@ html = false                   # true : comprendre aussi <br>, <sup>, <sub> et &
 title = "first-line"
 paragraph = "line"             # une ligne = un paragraphe
 subheading = ["## {text}"]     # niveau 2
-subheading-3 = ["### {text}"]  # niveau 3
-guess-subheading = true        # une ligne courte collée à un paragraphe est un intertitre
+subheading-3 = ["### {text}"]  # niveau 3, et ainsi de suite jusqu'à subheading-6
+guess-subheading = true        # reconnaître aussi les titres sans signe, à leur retrait
 separator = ["* * *", "***", "⁂"]   # une coupure entre deux scènes
 
 [notes]
@@ -90,6 +90,24 @@ chapter = ["épisode {n}"]
 
 Un nom ne peut désigner qu'une sorte de partie : sinon, Librifix refuse et dit laquelle des deux.
 
+### Les intertitres
+
+Deux façons de les écrire, au choix : avec des `#`, ou simplement en décalant la ligne.
+
+```
+    Les années d'école
+
+Il entre à Sherborne en 1926.
+
+        Les mathématiques
+
+Ses professeurs s'inquiètent.
+```
+
+Ici, « Les années d'école » est un titre de niveau 2, et « Les mathématiques » de niveau 3. Le nombre d'espaces ou de tabulations est libre : Librifix regarde le livre entier et suit ton habitude. Il suffit de garder le même retrait pour le même niveau.
+
+Si tes paragraphes commencent par un alinéa, il le voit aussi, et ne les prend pas pour des titres. Donne alors aux titres un autre retrait.
+
 ### Les mots-clés
 
 Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écrire et partager sa convention :
@@ -100,7 +118,7 @@ Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écr
 | `cover` | l'image de couverture |
 | `table-of-contents` | la table des matières : `sommaire`, `index`... Ce n'est pas une partie du livre |
 | `title`, `subheading`, `paragraph`, `separator` | titre, intertitre, paragraphe, coupure entre deux scènes |
-| `guess-subheading` | deviner les intertitres écrits sans signe. Chacun est listé à vérifier |
+| `guess-subheading` | reconnaître aussi les intertitres écrits sans signe |
 | `escape`, `html` | le signe qui annule un appel ou un style, les balises HTML |
 | `reference`, `start` | l'appel dans le texte, le début de la note |
 | `reference-order` | `any` : un appel est accepté dès que la note existe. `sequential` : le premier appel de chaque note doit aussi suivre la numérotation |
