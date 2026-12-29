@@ -12,5 +12,6 @@ Version 2 is a complete rewrite in Rust. It cannot make a book yet.
 - Conventions: files that describe how you write footnotes, titles or file names. Three are provided: `librifix` (`[1]`), `braces` (`{1}`) and `parentheses` (`(1)`, for books made for version 1.2.7 and earlier)
 - File names are recognized in 26 languages, and you can add your own
 - Subheadings are recognized by their indentation, whatever the number of spaces, or written with `##` to `######`
+- Your own table of contents (`index.txt`, `table of contents.txt`...) is used to find the headings in the text, the order of the parts, and divisions such as "Part One"
 - Old text encodings are recognized: UTF-16, Windows-1252 and Windows-1250
 - Messages in French and English

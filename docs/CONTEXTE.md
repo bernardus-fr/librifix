@@ -60,6 +60,7 @@ Validées par Tom le 27 décembre 2026, sauf date indiquée. Une décision peut 
 | Textes d'un projet | Copiés dans son dossier `sources/` à la création. C'est la copie qu'on corrige | Décidé le 28 décembre |
 | Modules | Tout est module, faciles à ajouter, enchaînés ou appelés | Décidé |
 | Place des modules | Automatique, selon onze catégories, ou choisie à la main. Installer un module ne l'active pas | Décidé le 28 décembre |
+| Table des matières de l'auteur | Si elle existe, elle donne les titres, leur niveau, l'ordre du livre et ses divisions | Décidé le 29 décembre |
 | Format produit | L'epub, et lui seul. Une seule chaîne par livre. Un autre format pourra s'ajouter sans casser les projets existants | Décidé le 28 décembre |
 | Conventions | Une par défaut, toutes réglables, interprétées par le module `reader` | Décidé |
 | Lecture | En deux modules : `import` lit les fichiers, `reader` applique la convention. Les corrections de vieux txt passent entre les deux | Décidé le 28 décembre |

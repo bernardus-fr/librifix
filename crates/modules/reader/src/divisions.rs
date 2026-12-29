@@ -1,0 +1,245 @@
+//! Le plan du livre : ses divisions, comme « Première partie », et l'ordre des parties.
+//!
+//! Il vient de la table des matières de l'auteur. Ce fichier range les parties, il ne regarde
+//! pas ce qu'elles contiennent. Aucune ne peut disparaître : celles que la table ne cite pas
+//! gardent leur place à côté de leurs voisines.
+
+use librifix_contrat::livre::{self, SortePartie, Texte};
+
+/// Une ligne de la table des matières, une fois comprise.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Ligne {
+    /// Une partie du livre, par sa place dans l'ordre ordinaire.
+    Partie(usize),
+    /// Une division, avec son titre.
+    Division(String),
+    /// Un titre à l'intérieur d'une partie, ou une ligne inconnue.
+    Autre,
+}
+
+/// Un élément du plan.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Noeud {
+    Partie(usize),
+    Division(String, Vec<Noeud>),
+}
+
+/// Une division dont on lit encore le contenu.
+struct Ouverte {
+    retrait: usize,
+    /// Vrai si ses chapitres ne sont pas en retrait sous elle.
+    plate: bool,
+    titre: String,
+    contenu: Vec<Noeud>,
+}
+
+/// Construit le plan. `lignes` donne le retrait de chaque ligne de la table, et `sortes` ce
+/// qu'est chaque partie du livre, dans l'ordre ordinaire.
+pub fn ranger(lignes: &[(usize, Ligne)], sortes: &[&SortePartie]) -> Vec<Noeud> {
+    let mut plan = Vec::new();
+    let mut ouvertes: Vec<Ouverte> = Vec::new();
+    for (i, (retrait, ligne)) in lignes.iter().enumerate() {
+        match ligne {
+            Ligne::Autre => {}
+            Ligne::Division(titre) => {
+                fermer(&mut plan, &mut ouvertes, |ouverte| {
+                    *retrait > ouverte.retrait
+                });
+                let mut suite = lignes[i + 1..].iter();
+                let premiere = suite.find(|(_, ligne)| matches!(ligne, Ligne::Partie(_)));
+                ouvertes.push(Ouverte {
+                    retrait: *retrait,
+                    plate: premiere.is_some_and(|(dessous, _)| dessous <= retrait),
+                    titre: titre.clone(),
+                    contenu: Vec::new(),
+                });
+            }
+            Ligne::Partie(partie) => {
+                // Sans retrait, seuls les chapitres sont dans la division : un épilogue ou une
+                // annexe vient après elle.
+                let chapitre = *sortes[*partie] == SortePartie::Chapitre;
+                fermer(&mut plan, &mut ouvertes, |ouverte| {
+                    let meme = ouverte.plate && chapitre && *retrait == ouverte.retrait;
+                    *retrait > ouverte.retrait || meme
+                });
+                let contenu = ouvertes.last_mut().map_or(&mut plan, |o| &mut o.contenu);
+                contenu.push(Noeud::Partie(*partie));
+            }
+        }
+    }
+    fermer(&mut plan, &mut ouvertes, |_| false);
+    ajouter_oubliees(&mut plan, sortes);
+    plan
+}
+
+/// Ferme les divisions, de la plus profonde à la plus haute, jusqu'à une qu'il faut garder.
+fn fermer(plan: &mut Vec<Noeud>, ouvertes: &mut Vec<Ouverte>, garder: impl Fn(&Ouverte) -> bool) {
+    while let Some(ouverte) = ouvertes.pop_if(|ouverte| !garder(ouverte)) {
+        let contenu = ouvertes.last_mut().map_or(&mut *plan, |o| &mut o.contenu);
+        contenu.push(Noeud::Division(ouverte.titre, ouverte.contenu));
+    }
+}
+
+/// Ajoute les parties que la table ne cite pas, chacune après celle qui la précède dans
+/// l'ordre ordinaire.
+fn ajouter_oubliees(plan: &mut Vec<Noeud>, sortes: &[&SortePartie]) {
+    for partie in 0..sortes.len() {
+        if feuilles(plan).contains(&partie) {
+            continue;
+        }
+        let Some(precedente) = partie.checked_sub(1) else {
+            plan.insert(0, Noeud::Partie(partie));
+            continue;
+        };
+        // Un chapitre oublié reste dans la division du chapitre d'avant. Une annexe, non.
+        let chapitre = SortePartie::Chapitre;
+        let suite = *sortes[partie] == chapitre && *sortes[precedente] == chapitre;
+        inserer(plan, precedente, partie, suite);
+    }
+}
+
+/// Insère une partie juste après une autre, dans sa division si `dedans` est vrai.
+fn inserer(noeuds: &mut Vec<Noeud>, precedente: usize, partie: usize, dedans: bool) -> bool {
+    if dedans {
+        for noeud in noeuds.iter_mut() {
+            if let Noeud::Division(_, contenu) = noeud
+                && inserer(contenu, precedente, partie, dedans)
+            {
+                return true;
+            }
+        }
+    }
+    let contient = |noeud: &Noeud| feuilles(std::slice::from_ref(noeud)).contains(&precedente);
+    let place = noeuds.iter().position(contient);
+    if let Some(place) = place {
+        noeuds.insert(place + 1, Noeud::Partie(partie));
+    }
+    place.is_some()
+}
+
+/// Rend les parties dans l'ordre du plan.
+pub fn feuilles(noeuds: &[Noeud]) -> Vec<usize> {
+    let de_noeud = |noeud: &Noeud| match noeud {
+        Noeud::Partie(partie) => vec![*partie],
+        Noeud::Division(_, contenu) => feuilles(contenu),
+    };
+    noeuds.iter().flat_map(de_noeud).collect()
+}
+
+/// Remet le plan dans l'ordre ordinaire, sans défaire les divisions.
+pub fn trier(noeuds: &mut [Noeud]) {
+    for noeud in noeuds.iter_mut() {
+        if let Noeud::Division(_, contenu) = noeud {
+            trier(contenu);
+        }
+    }
+    noeuds.sort_by_key(|noeud| feuilles(std::slice::from_ref(noeud)).into_iter().min());
+}
+
+/// Range les parties du livre selon le plan. Chaque partie est prise une seule fois.
+pub fn appliquer(plan: Vec<Noeud>, parties: &mut [Option<livre::Partie>]) -> Vec<livre::Partie> {
+    let mut rangees = Vec::new();
+    let mut numero = 0;
+    for noeud in plan {
+        match noeud {
+            Noeud::Partie(partie) => rangees.extend(parties[partie].take()),
+            Noeud::Division(titre, contenu) => {
+                numero += 1;
+                let mut division = livre::Partie::new(SortePartie::Division);
+                division.genre.numero = Some(numero);
+                division.titre = vec![Texte::brut(&titre)];
+                division.sous_parties = appliquer(contenu, parties);
+                rangees.push(division);
+            }
+        }
+    }
+    rangees
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Range des chapitres, sauf la dernière partie, un épilogue, et montre le plan :
+    /// `0 [A 1 2] 3`.
+    fn plan(lignes: &[(usize, &str)], nombre: usize) -> String {
+        let lignes: Vec<(usize, Ligne)> = lignes
+            .iter()
+            .map(|(retrait, texte)| {
+                let ligne = match texte.parse() {
+                    Ok(partie) => Ligne::Partie(partie),
+                    Err(_) if *texte == "-" => Ligne::Autre,
+                    Err(_) => Ligne::Division(texte.to_string()),
+                };
+                (*retrait, ligne)
+            })
+            .collect();
+        let mut sortes = vec![&SortePartie::Chapitre; nombre];
+        sortes[nombre - 1] = &SortePartie::Epilogue;
+        montrer(&ranger(&lignes, &sortes))
+    }
+
+    fn montrer(noeuds: &[Noeud]) -> String {
+        let montrer_noeud = |noeud: &Noeud| match noeud {
+            Noeud::Partie(partie) => partie.to_string(),
+            Noeud::Division(titre, contenu) => format!("[{titre} {}]", montrer(contenu)),
+        };
+        noeuds
+            .iter()
+            .map(montrer_noeud)
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    #[test]
+    fn fic_11_les_retraits_donnent_les_divisions() {
+        let table = [
+            (0, "A"),
+            (2, "0"),
+            (4, "-"),
+            (2, "1"),
+            (0, "B"),
+            (2, "2"),
+            (0, "3"),
+        ];
+        assert_eq!(plan(&table, 4), "[A 0 1] [B 2] 3");
+        let table = [(0, "A"), (2, "B"), (4, "0"), (2, "C"), (4, "1"), (0, "2")];
+        assert_eq!(plan(&table, 3), "[A [B 0] [C 1]] 2");
+    }
+
+    #[test]
+    fn fic_11_sans_retrait_une_division_prend_les_chapitres_qui_suivent() {
+        let table = [
+            (0, "A"),
+            (0, "0"),
+            (2, "-"),
+            (0, "1"),
+            (0, "B"),
+            (0, "2"),
+            (0, "3"),
+        ];
+        assert_eq!(plan(&table, 4), "[A 0 1] [B 2] 3");
+    }
+
+    #[test]
+    fn fic_12_l_ordre_est_celui_de_la_table_et_rien_ne_disparait() {
+        assert_eq!(plan(&[(0, "2"), (0, "0")], 4), "2 3 0 1");
+        assert_eq!(plan(&[], 3), "0 1 2");
+        // Le chapitre 1 oublié reste avec le 0, l'épilogue oublié sort de la division.
+        let table = [(0, "A"), (2, "0"), (0, "B"), (2, "2")];
+        assert_eq!(plan(&table, 4), "[A 0 1] [B 2] 3");
+        assert_eq!(plan(&[(0, "1"), (0, "2")], 3), "0 1 2");
+    }
+
+    #[test]
+    fn fic_12_l_ordre_ordinaire_peut_etre_remis() {
+        let division = |titre: &str, contenu| Noeud::Division(titre.to_string(), contenu);
+        let mut plan = vec![
+            Noeud::Partie(3),
+            division("A", vec![Noeud::Partie(2), Noeud::Partie(1)]),
+            Noeud::Partie(0),
+        ];
+        trier(&mut plan);
+        assert_eq!(montrer(&plan), "0 [A 1 2] 3");
+    }
+}

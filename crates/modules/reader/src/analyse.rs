@@ -121,6 +121,47 @@ impl Habitudes {
         habitudes
     }
 
+    /// Apprend le niveau de titres connus par la table des matières, donnés avec leur retrait
+    /// dans le texte. Les autres titres au même retrait auront alors le même niveau.
+    pub fn apprendre(&mut self, titres: impl Iterator<Item = (usize, u8)>) {
+        if self.centres.is_some() {
+            return;
+        }
+        let mut appris: BTreeMap<usize, BTreeSet<u8>> = BTreeMap::new();
+        for (retrait, niveau) in titres {
+            // Sans retrait ou à l'alinéa, une ligne n'apprend rien sur les autres.
+            if retrait > 0 && !self.est_l_alinea(retrait) {
+                appris.entry(retrait).or_default().insert(niveau);
+            }
+        }
+        for (retrait, niveaux) in appris {
+            // Si la table donne deux niveaux au même retrait, il n'en indique aucun à coup sûr.
+            let certitude = if niveaux.len() == 1 {
+                Certitude::Sure
+            } else {
+                Certitude::Possible
+            };
+            let Some(niveau) = niveaux.first().copied() else {
+                continue;
+            };
+            self.irreguliers = None;
+            let mut connus = self.niveaux.iter_mut();
+            match connus.find(|n| n.retrait == retrait || n.voisins.contains(&retrait)) {
+                Some(connu) => {
+                    connu.niveau = niveau;
+                    connu.certitude = certitude;
+                }
+                None => self.niveaux.push(Niveau {
+                    niveau,
+                    retrait,
+                    nombre: 1,
+                    voisins: Vec::new(),
+                    certitude,
+                }),
+            }
+        }
+    }
+
     /// Rend le niveau de titre qu'annonce un retrait, et la confiance qu'on peut y mettre.
     pub fn niveau(&self, retrait: usize) -> Option<(u8, Certitude)> {
         if self.centres.is_some() {

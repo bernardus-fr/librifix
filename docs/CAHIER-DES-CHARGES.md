@@ -101,7 +101,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 |---|---|---|
 | FIC-1 | Majuscules, accents, espaces, tirets, points, `_`, apostrophes et zéros en tête sont ignorés dans les noms | facile |
 | FIC-2 | Les parties connues sont, dans l'ordre du livre : page de garde, du même auteur, mentions légales, dédicace, épigraphe, préface, avant-propos, introduction, prologue, chapitre, épilogue, conclusion, postface, annexe, chronologie, glossaire, abréviations, bibliographie, index, remerciements, à propos de l'auteur, `other` avec un nom libre, achevé d'imprimer, quatrième de couverture. Leurs noms de fichiers viennent de la convention | facile |
-| FIC-3 | L'ordre est celui de la liste ci-dessus, puis le numéro. `order = [...]` dans les options de `reader` le remplace | facile |
+| FIC-3 | L'ordre est celui de la liste ci-dessus, puis le numéro. La table des matières le remplace (FIC-12), et `order = [...]` dans les options de `reader` l'emporte sur les deux | facile |
 | FIC-4 | Un livre peut tenir dans un seul fichier, découpé grâce au motif de titre | facile |
 | FIC-5 | Deux fichiers pour la même partie : bloquant | facile |
 | FIC-6 | Un `.txt` non reconnu : bloquant, jusqu'à ce qu'on le renomme ou qu'on l'ajoute à `ignore = [...]` dans les options de `import`. Un fichier ignoré n'est pas lu du tout | facile |
@@ -109,6 +109,9 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | FIC-8 | Un autre fichier inconnu (`.odt`, `.pdf`) est signalé en info et laissé de côté | facile |
 | FIC-9 | Les noms sont reconnus dans 26 langues, quelle que soit celle du livre. Un nom qui désigne deux sortes de parties est une erreur de convention | facile |
 | FIC-10 | `index`, `sommaire` et `table des matières` désignent la table des matières, qui n'est pas une partie du livre. L'index de fin de livre s'appelle `index alphabétique` | coûteux |
+| FIC-11 | La table des matières crée les divisions du livre (LIV-13). Une ligne est une division si des parties sont en retrait dessous, quel que soit son nom, ou si elle porte un nom de division (`division`, sous `[files]`) et qu'un chapitre la suit au même retrait. Dans ce dernier cas, elle contient les chapitres qui suivent, jusqu'à la division suivante ou une partie d'une autre sorte. Une division peut en contenir une autre. En retrait sous un chapitre, « Section 1 » est un de ses titres, pas une division | facile |
+| FIC-12 | Les parties suivent l'ordre de la table des matières, et c'est dit en info s'il change. Une partie qu'elle ne cite pas reste après celle qui la précède d'habitude : aucune ne disparaît | facile |
+| FIC-13 | Un doute sur la structure n'est jamais tranché en silence. La table reste sans effet sur ce point, et c'est à vérifier : une ligne qui est peut-être une division, une division sans chapitre, une partie citée sans fichier | jamais |
 
 ### Texte
 
@@ -126,6 +129,17 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | TXT-10 | Les caractères de contrôle sont retirés du texte, et comptés en info : un epub ne peut pas les contenir | facile |
 | TXT-11 | Avant de lire, `reader` observe les retraits du livre entier, et dit en info ce qu'il en tire : si les paragraphes commencent par un alinéa, et quels retraits sont des niveaux de titres, avec quelle certitude. Les règles sont plus bas | facile |
 | TXT-12 | Une ligne isolée qui a la forme d'un titre, au retrait d'un niveau, devient un intertitre de ce niveau : en info si le niveau est sûr, à vérifier s'il est possible ou si les titres sont centrés. Les `#` l'emportent sur le retrait. Si le livre a un niveau sûr, une ligne courte sans retrait reste un paragraphe, signalée en info | facile |
+| TXT-13 | Si l'auteur fournit une table des matières, ses lignes sont retrouvées dans le livre : les titres des parties, puis les intertitres dans le texte de leur partie. Une ligne retrouvée est un titre sûr. Une ligne introuvable et un chapitre absent de la table sont à vérifier. Les règles sont plus bas | facile |
+
+**Comment la table des matières est lue** (TXT-13)
+
+- **Comparer** : majuscules, accents, espaces et ponctuation ne comptent pas, ni une numérotation comme `1.2`. « Chapitre 3 », « Chapitre 3 : Enfance » et « Enfance » désignent la même partie.
+- **Numéro de page** : retiré avec ses points de suite, sa tabulation ou ses espaces.
+- **Niveau** : le plus petit retrait sous une partie est le niveau 2, le suivant le niveau 3. Sans aucun retrait, la numérotation sert : `1.2.1` est de niveau 3.
+- **Place** : les titres se suivent dans la table comme dans le texte. Une ligne en retrait est cherchée dans sa partie avant d'être prise pour une autre partie.
+- **Doutes levés** : le retrait d'un titre retrouvé donne le niveau des autres titres au même retrait, même si la table ne les cite pas.
+- **Désaccord** : les `#` écrits dans le texte l'emportent, et la différence est à vérifier.
+- La table sert même avec `guess-subheading = false`. Elle n'entre pas dans le livre : `epub` en fabrique une.
 
 **Ce que les retraits veulent dire** (TXT-11). Une tabulation compte pour quatre espaces.
 
@@ -507,7 +521,7 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 10, TXT-1 à 12, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 13, TXT-1 à 13, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
 
 Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 
@@ -563,7 +577,6 @@ Ces points ne bloquent pas les premières étapes, et rien de ce qui précède n
 - **Le format détaillé de `pages`**, et la forme exacte de la position et de la fiabilité dans `text` : à décider avant l'OCR, avec de vraies pages.
 - **Plusieurs sources pour un livre**, par exemple des pages numérisées et une préface tapée.
 - **Installer et mettre à jour des modules** écrits par d'autres.
-- **Comment une convention décrit une vraie division** (« Première partie »), dans les noms de fichiers ou dans le texte. Le format la prévoit déjà (LIV-13). À décider avant l'étape « un vrai livre ».
 - **Comment une convention décrit les listes, les vers, les tableaux, les liens et les exposants**, avec le moins de signes possible. Le format les prévoit déjà. À décider avec de vrais textes.
 - **Se servir de la langue du livre pour les noms de fichiers ambigus**, comme « prologo » : un prologue en italien, une préface en espagnol. Les noms seraient rangés par langue, celle du livre d'abord, les autres ensuite. À décider avec l'étape « un vrai livre ».
 - **Lire du markdown, du HTML et d'autres formats**, traduits vers le langage commun. Secondaire : quand le programme sera stable.

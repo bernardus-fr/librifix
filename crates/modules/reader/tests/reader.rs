@@ -32,6 +32,7 @@ fn la_fiche_et_les_phrases_sont_justes() {
     assert_eq!(codes[0], codes[1], "les langues n'ont pas les mêmes codes");
     // Chaque code écrit dans le programme a une phrase.
     for source in [
+        "sommaire",
         "analyse",
         "fichiers",
         "partie",
@@ -85,14 +86,16 @@ fn fic_1_a_3_les_parties_sont_reconnues_et_rangees() {
 #[test]
 fn fic_2_chaque_nom_fourni_designe_la_bonne_partie() {
     let options = options("librifix", "");
-    let noms = options["files"].as_object().unwrap();
+    // Les divisions ne sont pas des fichiers : elles ont leur propre test.
+    let mut noms = options["files"].as_object().unwrap().clone();
+    noms.remove("division");
     let nombre = noms.values().map(|v| v.as_array().unwrap().len()).max();
     let mut essayes = 0;
     for i in 0..nombre.unwrap() {
         // Un nom de chaque sorte à la fois : deux fichiers pour la même partie bloqueraient.
         let mut fichiers = Vec::new();
         let mut attendues = Vec::new();
-        for (sorte, motifs) in noms {
+        for (sorte, motifs) in &noms {
             let hors_texte = ["notes", "cover", "table-of-contents"].contains(&sorte.as_str());
             if let (false, Some(motif)) = (hors_texte, motifs.get(i)) {
                 let nom = motif.as_str().unwrap();
@@ -137,7 +140,7 @@ fn fic_10_index_est_la_table_des_matieres() {
     ]);
     let sortes: Vec<&SortePartie> = lu.livre.parties.iter().map(|p| &p.genre.sorte).collect();
     assert_eq!(sortes, [&SortePartie::Chapitre, &SortePartie::Index]);
-    assert_eq!(lu.codes(), ["contents-not-read index.txt"]);
+    assert_eq!(lu.codes(), ["contents-read index.txt"]);
 }
 
 #[test]
@@ -690,6 +693,399 @@ fn txt_12_un_titre_est_reconnu_entre_des_paragraphes_coupes() {
         "p Une ligne coupée Et sa suite en trois lignes.",
     ];
     assert_eq!(lu.blocs(), attendus.repeat(3));
+}
+
+// Table des matières
+
+/// Lit deux chapitres et une table des matières.
+fn avec_table(table: &str, chapitre1: &str, chapitre2: &str) -> commun::Lu {
+    lire(&[
+        ("chapitre1.txt", chapitre1),
+        ("chapitre2.txt", chapitre2),
+        ("sommaire.txt", table),
+    ])
+}
+
+/// Rend les intertitres d'une partie.
+fn intertitres_de(lu: &commun::Lu, partie: usize) -> Vec<String> {
+    let blocs = lu.livre.parties[partie].blocs.iter().map(montrer_bloc);
+    blocs.filter(|bloc| bloc.starts_with('h')).collect()
+}
+
+/// Rend les codes, sauf ceux de l'analyse des retraits.
+fn codes_de_table(lu: &commun::Lu) -> Vec<String> {
+    let codes = lu.codes().into_iter();
+    codes.filter(|code| !code.starts_with("habit-")).collect()
+}
+
+#[test]
+fn txt_13_les_titres_de_la_table_sont_retrouves_dans_le_texte() {
+    let table = "Table des matières\n\n\
+                 Chapitre 1 : Enfance ........ 5\n  Les années d'école ........ 7\n    \
+                 Que faire\t9\n  Le départ   12\nLA GUERRE  15\n  Bletchley Park ... 16";
+    // Sans signe, sans retrait, et même collés au texte : la table suffit.
+    let un =
+        format!("Enfance\n\n{LONG}\nLes Années d’École\n{LONG}\nQue faire ?\n{LONG}\nLe départ[1]");
+    let deux = format!("La guerre\n\n{LONG}\n**Bletchley Park**\n{LONG}");
+    let lu = avec_table(table, &un, &deux);
+    let attendus = ["h2 Les Années d’École", "h3 Que faire ?", "h2 Le départ[1]"];
+    assert_eq!(intertitres_de(&lu, 0), attendus);
+    assert_eq!(intertitres_de(&lu, 1), ["h2 **Bletchley Park**"]);
+    assert_eq!(lu.livre.parties.len(), 2, "la table n'est pas une partie");
+    let codes = [
+        "contents-read sommaire.txt",
+        "reference-without-note chapitre1.txt",
+    ];
+    assert_eq!(codes_de_table(&lu), codes);
+    assert_eq!(lu.signalements[0].valeurs["found"], 6);
+}
+
+#[test]
+fn txt_13_une_ligne_introuvable_est_signalee_et_le_texte_reste() {
+    let table = "Enfance\n  Un titre\n  Un oubli\nLa guerre\nLa paix 30";
+    let lu = avec_table(
+        table,
+        &format!("Enfance\n\nUn titre\n{LONG}"),
+        "La guerre\n\nFin.",
+    );
+    assert_eq!(intertitres_de(&lu, 0), ["h2 Un titre"]);
+    let codes = [
+        "contents-title-missing sommaire.txt:3",
+        "contents-line-unknown sommaire.txt:5",
+        "contents-read sommaire.txt",
+    ];
+    assert_eq!(codes_de_table(&lu), codes);
+    assert_eq!(lu.signalements[0].valeurs["part"], "chapitre1.txt");
+}
+
+#[test]
+fn txt_13_un_chapitre_oublie_dans_la_table_est_signale() {
+    let lu = avec_table("Chapitre 1", "Enfance", "La guerre");
+    let codes = [
+        "contents-read sommaire.txt",
+        "not-in-contents chapitre2.txt",
+    ];
+    assert_eq!(codes_de_table(&lu), codes);
+}
+
+#[test]
+fn txt_13_un_titre_de_chapitre_n_est_pas_confondu_avec_une_partie() {
+    let lu = lire(&[
+        (
+            "chapitre1.txt",
+            &format!("Enfance\n\n{LONG}\nConclusion\n{LONG}"),
+        ),
+        ("conclusion.txt", "Conclusion\n\nFin."),
+        ("index.txt", "Enfance\n  Conclusion\nConclusion"),
+    ]);
+    assert_eq!(intertitres_de(&lu, 0), ["h2 Conclusion"]);
+    assert_eq!(codes_de_table(&lu), ["contents-read index.txt"]);
+}
+
+#[test]
+fn txt_13_un_titre_repete_est_pris_dans_l_ordre() {
+    let texte = format!("Enfance\n\nAvant\n{LONG}\nLa paix\n{LONG}\nAvant\n{LONG}\nAvant\n{LONG}");
+    let lu = avec_table(
+        "Enfance\n  La paix\n    Avant\nLa guerre",
+        &texte,
+        "La guerre",
+    );
+    let blocs = lu.blocs();
+    assert_eq!(blocs[2], "h2 La paix");
+    assert_eq!(blocs[4], "h3 Avant");
+}
+
+#[test]
+fn txt_13_les_dieses_l_emportent_et_un_desaccord_est_signale() {
+    let un = format!("Enfance\n\n## Un\n{LONG}\n### Deux\n{LONG}");
+    let lu = avec_table("Enfance\n  Un\n  Deux\nLa guerre", &un, "La guerre");
+    assert_eq!(intertitres_de(&lu, 0), ["h2 Un", "h3 Deux"]);
+    assert_eq!(
+        codes_de_table(&lu)[1..],
+        ["contents-level-differs chapitre1.txt:5"]
+    );
+}
+
+#[test]
+fn txt_13_une_table_sans_retrait_peut_numeroter_ses_titres() {
+    let table = "1 Enfance\n1.1 L'école\n1.1.1 Les maths\n2 La guerre\n2.1 Bletchley";
+    let un = format!("Enfance\n\nL'école\n{LONG}\n1.1.1 Les maths\n{LONG}");
+    let lu = avec_table(table, &un, &format!("La guerre\n\nBletchley\n{LONG}"));
+    assert_eq!(intertitres_de(&lu, 0), ["h2 L'école", "h3 1.1.1 Les maths"]);
+    assert_eq!(intertitres_de(&lu, 1), ["h2 Bletchley"]);
+    assert_eq!(codes_de_table(&lu), ["contents-read sommaire.txt"]);
+}
+
+#[test]
+fn txt_13_la_table_leve_les_doutes_sur_les_retraits() {
+    // Le retrait de 6 est rare, donc seulement possible. La table dit que c'est un niveau 3,
+    // et l'autre titre au même retrait, qu'elle ne cite pas, le devient aussi.
+    let un = format!("Enfance\n\n{LONG}\n\n      Un\n\n{LONG}\n\n      Deux\n\n{LONG}\n\nPartir");
+    let table = "Enfance\n  Partir\n    Rien\nLa guerre\n    Un";
+    let lu = avec_table(table, &un, "La guerre");
+    assert_eq!(intertitres_de(&lu, 0), ["h2 Un", "h2 Deux", "h2 Partir"]);
+    let table = "Enfance\n    Un\n  Partir\nLa guerre";
+    let lu = avec_table(table, &un, "La guerre");
+    assert_eq!(intertitres_de(&lu, 0), ["h3 Un", "h3 Deux", "h2 Partir"]);
+    assert_eq!(compter(&lu, "guessed-subheading"), 0);
+}
+
+#[test]
+fn txt_13_une_annexe_est_reconnue_a_sa_lettre() {
+    let lu = lire(&[
+        ("annexe 1.txt", &format!("Annexe A : Cartes\n\nUn\n{LONG}")),
+        ("annexe 2.txt", &format!("Annexe B : Dates\n\nUn\n{LONG}")),
+        ("sommaire.txt", "Annexe A\nAnnexe B\n  Un"),
+    ]);
+    // Rien d'inconnu : la première annexe garde seulement son titre deviné.
+    assert_eq!(codes_de_table(&lu)[0], "contents-read sommaire.txt");
+    assert_eq!(intertitres_de(&lu, 1), ["h2 Un"]);
+}
+
+#[test]
+fn txt_13_les_titres_d_une_partie_inconnue_ne_sont_pas_cherches_ailleurs() {
+    let un = format!("Enfance\n\nUn\n{LONG}\nDeux\n{LONG}");
+    let lu = avec_table(
+        "Enfance\n  Un\nÉpilogue\n  Deux\nLa guerre",
+        &un,
+        "La guerre",
+    );
+    assert!(lu.blocs().contains(&"p Deux".to_string()));
+    let codes = [
+        "contents-part-missing sommaire.txt:3",
+        "contents-line-unknown sommaire.txt:4",
+        "contents-read sommaire.txt",
+    ];
+    assert_eq!(codes_de_table(&lu)[..3], codes);
+}
+
+#[test]
+fn txt_13_une_ligne_du_texte_ne_sert_qu_une_fois() {
+    let un = format!("Enfance\n\nUn\n{LONG}\nDeux\n{LONG}");
+    let lu = avec_table("Enfance\n  Deux\n  Un\n  Un\nLa guerre", &un, "La guerre");
+    assert_eq!(intertitres_de(&lu, 0), ["h2 Un", "h2 Deux"]);
+    assert_eq!(
+        codes_de_table(&lu)[0],
+        "contents-title-missing sommaire.txt:4"
+    );
+}
+
+#[test]
+fn txt_13_le_niveau_se_compte_depuis_la_partie() {
+    // Les chapitres n'ont pas tous le même retrait dans la table, leurs titres si.
+    let un = format!("Enfance\n\nUn\n{LONG}");
+    let deux = format!("La guerre\n\nDeux\n{LONG}");
+    let lu = avec_table("Enfance\n    Un\n    La guerre\n        Deux", &un, &deux);
+    assert_eq!(intertitres_de(&lu, 0), ["h2 Un"]);
+    assert_eq!(intertitres_de(&lu, 1), ["h2 Deux"]);
+}
+
+#[test]
+fn txt_13_deux_parties_au_meme_titre_sont_prises_dans_l_ordre() {
+    let suite = format!("Suite\n\nUn\n{LONG}");
+    let lu = lire(&[
+        ("chapitre1.txt", &suite),
+        ("chapitre2.txt", "La guerre"),
+        ("chapitre3.txt", &suite),
+        ("sommaire.txt", "La guerre\nSuite\n  Un"),
+    ]);
+    assert_eq!(intertitres_de(&lu, 2), ["h2 Un"]);
+    assert_eq!(codes_de_table(&lu)[1], "not-in-contents chapitre1.txt");
+}
+
+#[test]
+fn txt_13_deux_niveaux_au_meme_retrait_font_douter() {
+    let titre = |nom: &str| format!("    {nom}\n\n{LONG}\n\n");
+    let un = format!(
+        "Enfance\n\n{}{}{}",
+        titre("Un"),
+        titre("Deux"),
+        titre("Trois")
+    );
+    let lu = avec_table("Enfance\n  Un\n    Deux\nLa guerre", &un, "La guerre");
+    assert_eq!(intertitres_de(&lu, 0), ["h2 Un", "h3 Deux", "h2 Trois"]);
+    assert_eq!(compter(&lu, "guessed-subheading"), 1);
+}
+
+#[test]
+fn txt_13_la_table_sert_meme_si_la_devinette_est_coupee() {
+    let options = options("librifix", "[structure]\nguess-subheading = false");
+    let un = format!("Enfance\n\nL'école\n{LONG}\n\nLe départ\n{LONG}");
+    let lu = lire_avec(
+        &options,
+        &[("chapitre1.txt", &un), ("toc.txt", "Enfance\n  L'école")],
+    );
+    assert_eq!(intertitres(&lu), ["h2 L'école"]);
+}
+
+#[test]
+fn txt_13_une_deuxieme_table_est_signalee() {
+    let lu = lire(&[
+        ("chapitre1.txt", "a"),
+        ("index.txt", "a"),
+        ("sommaire.txt", "a"),
+    ]);
+    assert_eq!(codes_de_table(&lu)[0], "duplicate-contents sommaire.txt");
+}
+
+// Divisions
+
+/// Montre le plan d'un livre : `preface part-1[Titre: part-1/chapter-1]`.
+fn plan(parties: &[librifix_contrat::livre::Partie]) -> String {
+    let montrer_partie = |partie: &librifix_contrat::livre::Partie| {
+        if partie.sous_parties.is_empty() {
+            return partie.id.clone();
+        }
+        format!(
+            "{}[{}: {}]",
+            partie.id,
+            montrer(&partie.titre),
+            plan(&partie.sous_parties)
+        )
+    };
+    parties
+        .iter()
+        .map(montrer_partie)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Un livre de trois chapitres, avec une préface et un épilogue.
+fn livre_en_divisions(table: &str) -> commun::Lu {
+    lire(&[
+        ("préface.txt", "Préface"),
+        ("chapitre1.txt", &format!("Enfance[1]\n\nUn\n{LONG}[1]")),
+        ("notes chapitre 1.txt", "[1] Une note."),
+        ("chapitre2.txt", "La guerre\n\nphoto.png"),
+        ("chapitre3.txt", "La paix"),
+        ("épilogue.txt", "Épilogue"),
+        ("photo.png", "1"),
+        ("sommaire.txt", table),
+    ])
+}
+
+#[test]
+fn fic_11_la_table_cree_les_divisions() {
+    let table = "Préface\nPremière partie : Les débuts ... 5\n  Enfance\n    Un\n\
+                 Vers la fin\n  La guerre\n  La paix\nÉpilogue";
+    let lu = livre_en_divisions(table);
+    let attendu = "preface \
+                   part-1[Première partie : Les débuts: part-1/chapter-1] \
+                   part-2[Vers la fin: part-2/chapter-2 part-2/chapter-3] \
+                   epilogue";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    assert_eq!(codes_de_table(&lu), ["contents-read sommaire.txt"]);
+    assert_eq!(lu.signalements[0].valeurs["found"], 8);
+
+    // Les notes, les titres et les images suivent leur chapitre.
+    let chapitre = &lu.livre.parties[1].sous_parties[0];
+    assert_eq!(montrer(&chapitre.titre), "Enfance<part-1/chapter-1/note-1>");
+    assert_eq!(chapitre.notes[0].id, "part-1/chapter-1/note-1");
+    assert_eq!(montrer_bloc(&chapitre.blocs[0]), "h2 Un");
+    assert_eq!(librifix_contrat::liens::verifier(&lu.livre).unwrap(), []);
+    assert!(lu.sortie.join("media/photo.png").exists());
+}
+
+#[test]
+fn fic_11_une_division_nommee_n_a_pas_besoin_de_retrait() {
+    let table =
+        "Préface\nPARTIE I\nEnfance\n  Un\nPartie II - La fin\nLa guerre\nLa paix\nÉpilogue";
+    let lu = livre_en_divisions(table);
+    let attendu = "preface part-1[PARTIE I: part-1/chapter-1] \
+                   part-2[Partie II - La fin: part-2/chapter-2 part-2/chapter-3] epilogue";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+}
+
+/// Essaie chaque nom de division fourni, dans les 26 langues, sans retrait.
+#[test]
+fn fic_11_chaque_nom_de_division_est_reconnu() {
+    let options = options("librifix", "");
+    let noms = options["files"]["division"].as_array().unwrap();
+    assert!(noms.len() > 700);
+    // Un nom par chapitre : une seule lecture en essaie cent.
+    for noms in noms.chunks(100) {
+        let mut fichiers = Vec::new();
+        let mut table = String::new();
+        for (i, nom) in (1..).zip(noms) {
+            let nom = nom
+                .as_str()
+                .unwrap()
+                .replace("{n}", "3")
+                .replace("{roman}", "IV");
+            fichiers.push((format!("chapitre {i}.txt"), format!("Titre numéro {i}")));
+            table += &format!("{nom} : Un nom\nTitre numéro {i}\n");
+        }
+        fichiers.push(("index.txt".to_string(), table));
+        let fichiers: Vec<(&str, &str)> = fichiers.iter().map(|(n, t)| (&**n, &**t)).collect();
+        let lu = lire_avec(&options, &fichiers);
+        assert_eq!(codes_de_table(&lu), ["contents-read index.txt"]);
+        assert_eq!(lu.livre.parties.len(), noms.len());
+    }
+}
+
+#[test]
+fn fic_11_sous_un_chapitre_une_section_est_un_titre() {
+    let texte = format!("Enfance\n\nSection 1\n{LONG}\nPartie II : Suite\n{LONG}");
+    let table = "Enfance\n  Section 1\n  Partie II : Suite\n  Section 3\nLa guerre";
+    let lu = avec_table(table, &texte, "La guerre");
+    assert_eq!(plan(&lu.livre.parties), "chapter-1 chapter-2");
+    assert_eq!(
+        intertitres_de(&lu, 0),
+        ["h2 Section 1", "h2 Partie II : Suite"]
+    );
+    assert_eq!(
+        codes_de_table(&lu)[0],
+        "contents-title-missing sommaire.txt:4"
+    );
+}
+
+#[test]
+fn fic_13_un_doute_sur_la_structure_est_dit_clairement() {
+    let table = "Préface\nLes débuts\nEnfance\nLa guerre\nChapitre 9\nLa paix\n\
+                 Partie II\nAnnexes\n  Rien\nÉpilogue";
+    let lu = livre_en_divisions(table);
+    // Rien n'est décidé à la place de l'utilisateur.
+    let attendu = "preface chapter-1 chapter-2 chapter-3 epilogue";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    let codes = [
+        "maybe-division sommaire.txt:2",
+        "contents-part-missing sommaire.txt:5",
+        "empty-division sommaire.txt:7",
+        "contents-line-unknown sommaire.txt:8",
+        "contents-line-unknown sommaire.txt:9",
+    ];
+    assert_eq!(codes_de_table(&lu)[..5], codes);
+}
+
+#[test]
+fn fic_12_les_parties_suivent_l_ordre_de_la_table() {
+    let lu = livre_en_divisions("La paix\nEnfance\n  Un\nLa guerre\nPréface");
+    // L'épilogue, oublié, reste après le chapitre qui le précède.
+    let attendu = "chapter-3 epilogue chapter-1 chapter-2 preface";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    assert_eq!(compter(&lu, "order-from-contents"), 1);
+    // Chaque texte est resté avec sa partie.
+    assert_eq!(
+        montrer(&lu.livre.parties[2].titre),
+        "Enfance<chapter-1/note-1>"
+    );
+    assert_eq!(montrer(&lu.livre.parties[4].titre), "Préface");
+}
+
+#[test]
+fn fic_12_l_ordre_des_reglages_l_emporte_sur_la_table() {
+    let options = options("librifix", "order = [\"chapitre2\", \"chapitre1\"]");
+    let fichiers = [
+        ("chapitre1.txt", "Enfance"),
+        ("chapitre2.txt", "La guerre"),
+        ("sommaire.txt", "Partie I\n  Enfance\n  La guerre"),
+    ];
+    let lu = lire_avec(&options, &fichiers);
+    assert_eq!(
+        plan(&lu.livre.parties),
+        "part-1[Partie I: part-1/chapter-2 part-1/chapter-1]"
+    );
+    assert_eq!(compter(&lu, "order-from-contents"), 0);
 }
 
 // Notes

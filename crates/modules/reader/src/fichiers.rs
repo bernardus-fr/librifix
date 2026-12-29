@@ -20,14 +20,23 @@ pub struct PartieTrouvee<'a> {
     rang: usize,
 }
 
+/// Les fichiers d'un livre, rangés selon leur rôle.
+pub struct Classement<'a> {
+    /// Les parties, dans l'ordre du livre.
+    pub parties: Vec<PartieTrouvee<'a>>,
+    /// La table des matières écrite par l'auteur, s'il y en a une.
+    pub table: Option<&'a Fichier>,
+}
+
 /// Classe les fichiers et les met dans l'ordre du livre.
 pub fn classer<'a>(
     fichiers: &'a [Fichier],
     convention: &Convention,
-) -> (Vec<PartieTrouvee<'a>>, Vec<Signalement>) {
+) -> (Classement<'a>, Vec<Signalement>) {
     let mut signalements = Vec::new();
     let mut parties: Vec<PartieTrouvee> = Vec::new();
     let mut notes = Vec::new();
+    let mut table: Option<&Fichier> = None;
     for fichier in fichiers {
         let nom = Nom::new(sans_extension(&fichier.chemin));
         let motifs = convention.fichiers_notes.iter();
@@ -39,8 +48,14 @@ pub fn classer<'a>(
         if let Some((_, genre)) = de_la_partie.into_iter().next() {
             notes.push((fichier, genre));
         } else if porte_un_nom(&fichier.chemin, &convention.table_des_matieres) {
-            let signalement = Signalement::a_verifier("contents-not-read");
-            signalements.push(signalement.dans_fichier(&fichier.chemin));
+            match table {
+                None => table = Some(fichier),
+                Some(autre) => {
+                    let signalement = Signalement::a_verifier("duplicate-contents")
+                        .avec("other", autre.chemin.as_str());
+                    signalements.push(signalement.dans_fichier(&fichier.chemin));
+                }
+            }
         } else if let Some((rang, genre)) = reconnaitre(&nom, convention) {
             if let Some(autre) = parties.iter().find(|p| p.genre == genre) {
                 // FIC-5 : choisir l'un des deux ferait disparaître l'autre.
@@ -77,11 +92,11 @@ pub fn classer<'a>(
     }
     signalements.extend(chercher_trous(&parties));
     signalements.extend(ordonner(&mut parties, &convention.ordre));
-    (parties, signalements)
+    (Classement { parties, table }, signalements)
 }
 
 /// Reconnaît une partie à son nom, et rend aussi sa place dans l'ordre du livre.
-fn reconnaitre(nom: &Nom, convention: &Convention) -> Option<(usize, Genre)> {
+pub fn reconnaitre(nom: &Nom, convention: &Convention) -> Option<(usize, Genre)> {
     let mut parties = convention.parties.iter().enumerate();
     parties.find_map(|(rang, (sorte, motifs))| {
         motifs.iter().find_map(|motif| {

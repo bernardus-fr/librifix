@@ -1,21 +1,23 @@
 //! Assembler une partie : son titre, son contenu et ses notes.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use librifix_contrat::identifiants;
 use librifix_contrat::livre::{
     self, AppelNote, Bloc, Groupe, Image, Intertitre, Livre, Objet, Origine, Paragraphe, Partie,
-    RetourLigne, Separateur, Texte,
+    RetourLigne, Separateur, SortePartie, Texte,
 };
 use librifix_contrat::module::ErreurModule;
 use librifix_contrat::signalement::Signalement;
 
 use crate::analyse::Habitudes;
 use crate::convention::{Convention, SorteStyle};
-use crate::fichiers::PartieTrouvee;
+use crate::divisions::{self, Noeud};
+use crate::fichiers::{Classement, PartieTrouvee};
 use crate::images::Images;
 use crate::lignes::{self, Ligne};
 use crate::notes::{self, Decision, Notes};
+use crate::sommaire::{self, Table};
 use crate::structure::{self, Contenu, Lecture};
 use crate::texte::{Appel, Morceau, analyser, restes_html};
 
@@ -43,30 +45,49 @@ struct Separee<'a> {
 
 /// Construit le livre à partir des fichiers classés.
 pub fn assembler(
-    trouvees: &[PartieTrouvee],
+    classement: &Classement,
     convention: &Convention,
     images: &Images,
     signalements: &mut Vec<Signalement>,
 ) -> Result<Livre, ErreurModule> {
-    let mut livre = Livre::new(trouvees.iter().map(PartieTrouvee::creer).collect());
+    let trouvees = &classement.parties;
+    let mut parties: Vec<Partie> = trouvees.iter().map(PartieTrouvee::creer).collect();
     let separees: Vec<Separee> = trouvees
         .iter()
         .map(|trouvee| separer(trouvee, convention, signalements))
         .collect();
     // Une seule partie ne montre pas toujours les habitudes de l'auteur : on regarde tout.
-    let habitudes = convention.deviner_intertitres.then(|| {
+    let mut habitudes = convention.deviner_intertitres.then(|| {
         let corps: Vec<&[Ligne]> = separees.iter().map(|s| s.corps.as_slice()).collect();
         Habitudes::observer(&corps, convention)
     });
-    signalements.extend(habitudes.iter().flat_map(Habitudes::signalements));
+    let Table { annonces, mut plan } = lire_table(classement, &separees, convention, signalements);
+    if !convention.ordre.is_empty() {
+        // L'ordre choisi dans les réglages l'emporte sur celui de la table.
+        divisions::trier(&mut plan);
+    }
+    if let Some(habitudes) = &mut habitudes {
+        // Ce que l'auteur annonce lève les doutes sur ce qu'on avait deviné.
+        let titres = separees
+            .iter()
+            .zip(&annonces)
+            .flat_map(|(separee, annonces)| {
+                let annonce = |ligne: &Ligne| Some((ligne.retrait, *annonces.get(&ligne.numero)?));
+                separee.corps.iter().filter_map(annonce)
+            });
+        habitudes.apprendre(titres);
+        signalements.extend(habitudes.signalements());
+    }
 
     let mut lues = Vec::new();
-    for (partie, separee) in livre.parties.iter_mut().zip(separees) {
+    let a_lire = parties.iter_mut().zip(separees).zip(&annonces);
+    for ((partie, separee), annonces) in a_lire {
         let lue = lire(
             separee,
             convention,
             images,
             habitudes.as_ref(),
+            annonces,
             signalements,
         );
         for (note, _) in &lue.notes {
@@ -80,13 +101,68 @@ pub fn assembler(
         }
         lues.push(lue);
     }
+    let ordre = divisions::feuilles(&plan);
+    if let Some(table) = classement.table
+        && !ordre.is_sorted()
+    {
+        let signalement = Signalement::info("order-from-contents");
+        signalements.push(signalement.dans_fichier(&table.chemin));
+    }
+    let mut parties: Vec<Option<Partie>> = parties.into_iter().map(Some).collect();
+    let mut livre = Livre::new(divisions::appliquer(plan, &mut parties));
+
     // Un appel a besoin de l'identifiant de sa note : ils sont donnés maintenant, alors que
     // le livre n'a encore que ses parties et ses notes. Le core fera ceux des blocs.
     identifiants::completer(&mut livre).map_err(|c| ErreurModule::Autre(c.to_string()))?;
-    for (partie, lue) in livre.parties.iter_mut().zip(lues) {
-        remplir(partie, &lue, convention, signalements);
-    }
+    let mut lues = ordre.into_iter().map(|partie| &lues[partie]);
+    remplir_tout(&mut livre.parties, &mut lues, convention, signalements);
     Ok(livre)
+}
+
+/// Remplit toutes les parties, dans l'ordre du livre. Une division n'a pas de texte à elle.
+fn remplir_tout<'l>(
+    parties: &mut [Partie],
+    lues: &mut impl Iterator<Item = &'l Lue<'l>>,
+    convention: &Convention,
+    signalements: &mut Vec<Signalement>,
+) {
+    for partie in parties {
+        if partie.genre.sorte == SortePartie::Division {
+            remplir_tout(&mut partie.sous_parties, lues, convention, signalements);
+        } else if let Some(lue) = lues.next() {
+            remplir(partie, lue, convention, signalements);
+        }
+    }
+}
+
+/// Lit la table des matières de l'auteur, s'il y en a une.
+fn lire_table(
+    classement: &Classement,
+    separees: &[Separee],
+    convention: &Convention,
+    signalements: &mut Vec<Signalement>,
+) -> Table {
+    let Some(table) = classement.table else {
+        return Table {
+            annonces: vec![BTreeMap::new(); separees.len()],
+            plan: (0..separees.len()).map(Noeud::Partie).collect(),
+        };
+    };
+    let parties: Vec<sommaire::Partie> = classement
+        .parties
+        .iter()
+        .zip(separees)
+        .map(|(trouvee, separee)| sommaire::Partie {
+            fichier: separee.fichier,
+            genre: &trouvee.genre,
+            titre: separee.titre.as_ref(),
+            corps: &separee.corps,
+        })
+        .collect();
+    let lignes = lire_lignes(table, signalements);
+    let (lue, trouves) = sommaire::lire(&table.chemin, &lignes, &parties, convention);
+    signalements.extend(trouves);
+    lue
 }
 
 /// Lit les fichiers d'une partie, et sépare le titre, le texte et les notes.
@@ -139,6 +215,7 @@ fn lire<'a>(
     convention: &Convention,
     images: &Images,
     habitudes: Option<&Habitudes>,
+    annonces: &BTreeMap<u32, u8>,
     signalements: &mut Vec<Signalement>,
 ) -> Lue<'a> {
     let Separee {
@@ -151,20 +228,23 @@ fn lire<'a>(
     let titre = titre.map_or_else(Vec::new, |ligne| {
         analyser(&ligne.texte, convention, ligne.numero)
     });
-    let mut lire_blocs = |lignes: &[Ligne], fichier: &str, habitudes: Option<&Habitudes>| {
+    // La table des matières ne cite pas les notes.
+    let aucune = BTreeMap::new();
+    let mut lire_blocs = |lignes: &[Ligne], notes: bool| {
         let lecture = Lecture {
             convention,
             images,
-            fichier,
-            habitudes,
+            fichier: if notes { fichier_notes } else { fichier },
+            habitudes: habitudes.filter(|_| !notes),
+            annonces: if notes { &aucune } else { annonces },
         };
         let (blocs, trouves) = structure::lire(lignes, &lecture);
         signalements.extend(trouves);
         blocs
     };
-    let blocs = lire_blocs(&corps, fichier, habitudes);
+    let blocs = lire_blocs(&corps, false);
     let en_blocs = |note: notes::Note| {
-        let blocs = lire_blocs(&note.lignes, fichier_notes, None);
+        let blocs = lire_blocs(&note.lignes, true);
         (note, blocs)
     };
     let mut titre_notes = Vec::new();

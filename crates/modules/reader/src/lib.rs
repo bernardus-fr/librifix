@@ -10,11 +10,13 @@
 
 mod analyse;
 mod convention;
+mod divisions;
 mod fichiers;
 mod images;
 mod lignes;
 mod notes;
 mod partie;
+mod sommaire;
 mod structure;
 mod texte;
 
@@ -87,15 +89,15 @@ impl Module for Reader {
             .map(String::as_str)
             .partition(|chemin| chemin.to_lowercase().ends_with(".xhtml"));
 
-        let (trouvees, mut signalements) = fichiers::classer(&texte.fichiers, &convention);
-        if trouvees.is_empty() {
+        let (classement, mut signalements) = fichiers::classer(&texte.fichiers, &convention);
+        if classement.parties.is_empty() {
             signalements.push(Signalement::bloquant("no-text"));
         }
         for page in pages {
             signalements.push(Signalement::a_verifier("xhtml-not-read").dans_fichier(page));
         }
         let connues = Images::new(images.iter().copied());
-        let mut livre = partie::assembler(&trouvees, &convention, &connues, &mut signalements)?;
+        let mut livre = partie::assembler(&classement, &convention, &connues, &mut signalements)?;
         placer_couvertures(&mut livre, &images, &convention);
 
         let citees = images_du_livre(&livre);
@@ -166,7 +168,9 @@ fn placer_couvertures(livre: &mut Livre, images: &[&str], convention: &Conventio
 /// Relève les images utilisées par le livre.
 fn images_du_livre(livre: &Livre) -> BTreeSet<String> {
     let mut images: BTreeSet<String> = livre.couverture.iter().cloned().collect();
-    for partie in &livre.parties {
+    let mut a_voir: Vec<&Partie> = livre.parties.iter().collect();
+    while let Some(partie) = a_voir.pop() {
+        a_voir.extend(&partie.sous_parties);
         let blocs = partie.blocs.iter();
         let blocs = blocs.chain(partie.notes.iter().flat_map(|note| &note.blocs));
         images.extend(blocs.filter_map(|bloc| match &bloc.contenu {

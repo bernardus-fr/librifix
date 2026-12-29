@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.19. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.21. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -64,7 +64,7 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 
 Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
 
-Sept lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
+Neuf lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
 
 | Lot | Contenu |
 |---|---|
@@ -73,8 +73,10 @@ Sept lots s'y ajoutent, pour que les titres et les conventions se reconnaissent 
 | **1.15** | Les intertitres par alinéa, d'après cette analyse : un alinéa, titre 2 ; deux, titre 3. Ou `##` à `######`, jamais les deux à la fois |
 | **1.16** | La table des matières : ses niveaux, et chaque titre retrouvé dans son chapitre. Un titre introuvable est signalé |
 | **1.17** | Les divisions (« Première partie ») et l'ordre des chapitres, tirés de cette table |
-| **1.18** | `librifix convention` : lister, montrer, créer et vérifier une convention |
-| **1.19** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
+| **1.18** | Les noms de divisions dans les 26 langues, et des doutes plus clairs sur la structure |
+| **1.19** | Comprendre la structure du livre. Un dossier par partie est la convention recommandée : `partie1/chapitre1.txt`, avec une numérotation qui peut repartir à 1. `partie1.txt` donne le titre et l'introduction de la partie. Sans dossiers, la structure vient de la table des matières ou des noms. Un désaccord ou un dossier au nom libre est un doute |
+| **1.20** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
+| **1.21** | `librifix convention` : lister, montrer, créer et vérifier une convention |
 
 Choisir une solution et la retenir, avec `librifix review`, demande un projet où l'enregistrer : c'est à l'étape 3.
 

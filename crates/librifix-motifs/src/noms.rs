@@ -59,6 +59,21 @@ impl Nom {
         }
     }
 
+    /// Dit si un mot du texte d'origine commence ou finit à cet endroit du nom simplifié.
+    fn est_une_limite(&self, place: usize) -> bool {
+        let (Some(avant), Some(apres)) = (
+            place
+                .checked_sub(1)
+                .and_then(|avant| self.places.get(avant)),
+            self.places.get(place),
+        ) else {
+            // Le début et la fin du nom.
+            return true;
+        };
+        // Un signe ignoré, comme une espace, laisse un vide entre les deux caractères.
+        avant.end < apres.start
+    }
+
     /// `chapitre01` et `chapitre1` sont le même nom, mais pas `chapitre10`.
     fn retirer_zeros(&mut self) {
         let octets = self.simple.as_bytes();
@@ -140,16 +155,14 @@ impl Motif {
             return None;
         }
         let trouve = self.ligne(&nom.simple)?;
-        // « autrefois » n'est pas « autre » suivi de « fois » : le texte libre commence un mot.
-        let commence_un_mot = trouve.place(Case::Texte).is_none_or(|place| {
-            let debut = nom
-                .places
-                .get(place.start)
-                .map_or(0, |origine| origine.start);
-            let avant = nom.origine[..debut].chars().next_back();
-            !avant.is_some_and(char::is_alphanumeric)
+        // « autrefois » n'est pas « autre » suivi de « fois », ni « parti » « part I » : un
+        // texte libre et un nombre romain sont des mots à part.
+        let separee = trouve.cases.iter().all(|(case, place)| match case {
+            Case::Texte => nom.est_une_limite(place.start),
+            Case::Romain => nom.est_une_limite(place.start) && nom.est_une_limite(place.end),
+            Case::Nombre | Case::Exposant | Case::Legende | Case::Fichier => true,
         });
-        commence_un_mot.then_some(trouve)
+        separee.then_some(trouve)
     }
 
     /// Rend ce motif sous une forme unique : deux motifs de noms qui ont la même
@@ -207,5 +220,12 @@ mod tests {
         let motif = Motif::lire_nom("autre {text}").unwrap();
         assert!(motif.nom(&Nom::new("autrefois")).is_none());
         assert!(motif.nom(&Nom::new("autre_fois")).is_some());
+
+        let motif = Motif::lire_nom("part {roman}").unwrap();
+        assert!(motif.nom(&Nom::new("PART II")).is_some());
+        assert!(motif.nom(&Nom::new("Parti")).is_none());
+        let motif = Motif::lire_nom("{roman} teil").unwrap();
+        assert!(motif.nom(&Nom::new("II. Teil")).is_some());
+        assert!(motif.nom(&Nom::new("Iteil")).is_none());
     }
 }

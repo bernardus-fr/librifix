@@ -1,5 +1,7 @@
 //! Des lignes aux blocs : paragraphes, intertitres, séparations, images.
 
+use std::collections::BTreeMap;
+
 use librifix_contrat::signalement::Signalement;
 use librifix_motifs::Case;
 
@@ -41,6 +43,8 @@ pub struct Lecture<'a> {
     /// Les habitudes de l'auteur, pour deviner les intertitres. Aucune dans les notes, où
     /// une ligne courte est souvent le début de la note.
     pub habitudes: Option<&'a Habitudes>,
+    /// Le niveau des lignes que la table des matières annonce comme des titres.
+    pub annonces: &'a BTreeMap<u32, u8>,
 }
 
 /// Lit les blocs d'une suite de lignes.
@@ -56,6 +60,23 @@ pub fn lire(lignes: &[Ligne], lecture: &Lecture) -> (Vec<Bloc>, Vec<Signalement>
             continue;
         }
         let mut contenu = reconnaitre(ligne, lecture, &mut signalements);
+        if let Some(annonce) = lecture.annonces.get(&ligne.numero) {
+            match &contenu {
+                None => {
+                    let texte = analyser(&ligne.texte, convention, ligne.numero);
+                    contenu = Some(Contenu::Intertitre(*annonce, texte));
+                }
+                // Le signe écrit dans le texte l'emporte, mais les deux devraient s'accorder.
+                Some(Contenu::Intertitre(niveau, _)) if niveau != annonce => {
+                    let signalement = Signalement::a_verifier("contents-level-differs")
+                        .avec("level", *niveau)
+                        .avec("contents", *annonce)
+                        .avec("text", ligne.texte.as_str());
+                    signalements.push(signalement.dans(lecture.fichier, ligne.numero));
+                }
+                Some(_) => {}
+            }
+        }
         if contenu.is_none()
             && let Some(habitudes) = lecture.habitudes
             && let Some((niveau, signalement)) = deviner(lignes, i, habitudes, convention)

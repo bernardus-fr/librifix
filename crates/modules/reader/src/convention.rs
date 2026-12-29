@@ -132,6 +132,8 @@ pub struct Convention {
     pub intertitres: Vec<(u8, Motif)>,
     pub deviner_intertitres: bool,
     pub separateurs: Vec<Motif>,
+    /// Les noms de divisions, comme « Partie II » ou « Section 3 ».
+    pub divisions: Vec<Motif>,
     pub appels: Vec<Motif>,
     /// Vrai si les premiers appels doivent suivre la numérotation (NOT-8).
     pub appels_en_ordre: bool,
@@ -187,6 +189,8 @@ impl Convention {
         let motifs = parties.iter().map(|(_, motifs)| motifs);
         let mut sortes: Vec<(&str, &Vec<Motif>)> = cles.zip(motifs).collect();
         sortes.push((table, &table_des_matieres));
+        let divisions = lecteur.noms("files.division", noms("division"), None);
+        sortes.push(("division", &divisions));
         lecteur.refuser_doublons(&sortes, &options.files);
         let mut intertitres = Vec::new();
         for (niveau, nom, motifs) in [
@@ -230,6 +234,7 @@ impl Convention {
             ligne_vide: structure.paragraph == "blank-line",
             intertitres,
             deviner_intertitres: structure.guess_subheading,
+            divisions,
             separateurs: lecteur.motifs("structure.separator", &structure.separator, None),
             appels: lecteur.numeros("notes.reference", &notes.reference),
             appels_en_ordre: notes.reference_order == "sequential",

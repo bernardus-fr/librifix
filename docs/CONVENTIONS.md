@@ -108,6 +108,38 @@ Ici, « Les années d'école » est un titre de niveau 2, et « Les mathématiqu
 
 Si tes paragraphes commencent par un alinéa, il le voit aussi, et ne les prend pas pour des titres. Donne alors aux titres un autre retrait.
 
+### La table des matières
+
+Si tu en as une, mets-la dans `table des matières.txt`, `sommaire.txt` ou `index.txt`. Librifix s'en sert pour trouver les titres, sans que tu aies rien à marquer dans le texte :
+
+```
+Table des matières
+
+Préface ........................ 3
+Chapitre 1 : Enfance ........... 5
+    Les années d'école ......... 7
+        Les mathématiques ...... 9
+Chapitre 2 ..................... 15
+```
+
+Elle donne aussi l'ordre du livre et ses **divisions** : il suffit de mettre les chapitres en retrait sous leur titre.
+
+```
+Préface
+Première partie : Les débuts
+    Enfance
+    La guerre
+Deuxième partie
+    La paix
+Épilogue
+```
+
+Avec un nom courant, le retrait n'est même pas nécessaire : partie, section, livre, tome, volume, acte ou division, avec un numéro (« Partie 2 », « Section II ») ou en lettres (« Deuxième partie »), dans les 26 langues. Tu peux ajouter les tiens avec `division`, sous `[files]`.
+
+Un autre nom sans retrait, comme « Les débuts », reste un doute : Librifix le signale et ne décide pas à ta place.
+
+Les retraits donnent les niveaux, et les numéros de page sont ignorés. Un titre écrit un peu autrement dans le texte est reconnu si seuls changent les majuscules, les accents ou la ponctuation. Sinon, il est listé à vérifier.
+
 ### Les mots-clés
 
 Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écrire et partager sa convention :
@@ -122,6 +154,7 @@ Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écr
 | `escape`, `html` | le signe qui annule un appel ou un style, les balises HTML |
 | `reference`, `start` | l'appel dans le texte, le début de la note |
 | `reference-order` | `any` : un appel est accepté dès que la note existe. `sequential` : le premier appel de chaque note doit aussi suivre la numérotation |
+| `division` | les noms de divisions : « Partie II », « Section 3 » |
 | `placement` | où sont les notes : `file` (à part), `end` (fin du fichier), `page-bottom` (bas de page) |
 | `first-line`, `line`, `blank-line` | première ligne, chaque ligne, séparé par une ligne vide |
 | `italic`, `bold`, `superscript`, `subscript` | italique, gras, exposant, indice |

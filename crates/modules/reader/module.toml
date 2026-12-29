@@ -121,6 +121,10 @@ merge = "add"
 type = "list"
 merge = "add"
 
+[options."files.division"]
+type = "list"
+merge = "add"
+
 [options."files.table-of-contents"]
 type = "list"
 merge = "add"
