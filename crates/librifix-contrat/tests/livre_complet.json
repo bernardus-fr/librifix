@@ -1,0 +1,143 @@
+{
+  "format": 1,
+  "metadata": {
+    "title": "Alan Turing",
+    "subtitle": "Une vie",
+    "authors": ["Jean Dupont", "Anne Martin"],
+    "contributors": [{"name": "Paul Durand", "role": "translator"}],
+    "language": "fr",
+    "publisher": "Librifix",
+    "date": "2026-12-28",
+    "identifier": "urn:uuid:6f1c8a52-0000-4000-8000-000000000001",
+    "isbn": "9780000000002",
+    "series": {"name": "Vies de savants", "volume": 2},
+    "subjects": ["Biographie", "Informatique"],
+    "description": "La vie d'Alan Turing.",
+    "rights": "CC BY-SA 4.0",
+    "source": "Édition papier de 1998"
+  },
+  "cover": "couverture.png",
+  "parts": [
+    {
+      "id": "part-1",
+      "kind": {"type": "part", "number": 1},
+      "title": [{"type": "plain", "text": "Première partie"}],
+      "blocks": [],
+      "notes": [],
+      "subparts": [
+        {
+          "id": "part-1/chapter-1",
+          "kind": {"type": "chapter", "number": 1},
+          "title": [
+            {"type": "italic", "inlines": [{"type": "plain", "text": "Enfance"}]},
+            {"type": "note_ref", "note": "part-1/chapter-1/note-1"}
+          ],
+          "subtitle": [{"type": "plain", "text": "1912-1926"}],
+          "blocks": [
+            {
+              "id": "b-1",
+              "type": "paragraph",
+              "inlines": [
+                {"type": "plain", "text": "Turing, né au XX"},
+                {"type": "superscript", "inlines": [{"type": "plain", "text": "e"}]},
+                {"type": "plain", "text": " siècle, boit de l'H"},
+                {"type": "subscript", "inlines": [{"type": "plain", "text": "2"}]},
+                {"type": "plain", "text": "O. Voir "},
+                {"type": "link", "inlines": [{"type": "plain", "text": "ce site"}], "url": "https://example.org"},
+                {"type": "plain", "text": " ou "},
+                {"type": "link", "inlines": [{"type": "plain", "text": "la chronologie"}], "ref": "other-chronologie"},
+                {
+                  "type": "bold",
+                  "inlines": [{"type": "italic", "inlines": [{"type": "plain", "text": " vraiment"}]}]
+                },
+                {"type": "note_ref", "note": "part-1/chapter-1/note-1"},
+                {"type": "line_break"},
+                {"type": "foreign", "language": "en", "inlines": [{"type": "plain", "text": "Can machines think?"}]}
+              ],
+              "origin": {"file": "chapitre1.txt", "line": 3, "page": 7}
+            },
+            {"id": "b-2", "type": "heading", "level": 2, "inlines": [{"type": "plain", "text": "L'école"}]},
+            {
+              "id": "b-3",
+              "type": "list",
+              "ordered": true,
+              "start": 3,
+              "items": [
+                {
+                  "blocks": [
+                    {"id": "b-4", "type": "paragraph", "inlines": [{"type": "plain", "text": "Trois"}]},
+                    {
+                      "id": "b-5",
+                      "type": "list",
+                      "ordered": false,
+                      "items": [
+                        {"blocks": [{"id": "b-6", "type": "paragraph", "inlines": [{"type": "plain", "text": "Un détail"}]}]}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "b-7",
+              "type": "quote",
+              "blocks": [{"id": "b-8", "type": "paragraph", "inlines": [{"type": "plain", "text": "Les machines pensent-elles ?"}]}]
+            },
+            {
+              "id": "b-9",
+              "type": "verse",
+              "stanzas": [
+                {
+                  "lines": [
+                    {"inlines": [{"type": "plain", "text": "Premier vers"}]},
+                    {"inlines": [{"type": "plain", "text": "Second vers"}]}
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "b-10",
+              "type": "table",
+              "caption": [{"type": "plain", "text": "Dates"}],
+              "rows": [
+                {"cells": [{"inlines": [{"type": "plain", "text": "Vie"}], "header": true, "colspan": 2}]},
+                {
+                  "cells": [
+                    {"inlines": [{"type": "plain", "text": "1912"}], "header": false, "rowspan": 2},
+                    {"inlines": [{"type": "plain", "text": "1954"}], "header": false}
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "b-11",
+              "type": "image",
+              "file": "turing.jpg",
+              "alt": "Portrait d'un homme en veste",
+              "caption": [{"type": "plain", "text": "Alan Turing en 1936"}]
+            },
+            {"id": "b-12", "type": "separator"},
+            {"id": "b-13", "type": "xhtml", "source": "<p class=\"a\">R&amp;D</p>"}
+          ],
+          "notes_title": [{"type": "plain", "text": "Notes du chapitre 1"}],
+          "notes": [
+            {
+              "id": "part-1/chapter-1/note-1",
+              "mark": "1",
+              "blocks": [{"id": "b-14", "type": "paragraph", "inlines": [{"type": "plain", "text": "À Londres."}]}]
+            }
+          ],
+          "subparts": []
+        }
+      ]
+    },
+    {
+      "id": "other-chronologie",
+      "kind": {"type": "other", "name": "Chronologie"},
+      "title": [],
+      "blocks": [],
+      "notes": [],
+      "subparts": []
+    }
+  ]
+}

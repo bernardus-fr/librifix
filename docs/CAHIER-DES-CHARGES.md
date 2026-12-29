@@ -100,7 +100,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | N° | Exigence | Changer |
 |---|---|---|
 | FIC-1 | Majuscules, accents, espaces, tirets, `_` et zéros en tête sont ignorés dans les noms | facile |
-| FIC-2 | Les parties connues sont, dans l'ordre du livre : dédicace, préface, avant-propos, introduction, prologue, chapitre, épilogue, conclusion, postface, annexe, glossaire, bibliographie, remerciements, `other` avec un nom libre, quatrième de couverture. Leurs noms de fichiers viennent de la convention | facile |
+| FIC-2 | Les parties connues sont, dans l'ordre du livre : page de garde, du même auteur, mentions légales, dédicace, épigraphe, préface, avant-propos, introduction, prologue, chapitre, épilogue, conclusion, postface, annexe, chronologie, glossaire, abréviations, bibliographie, index, remerciements, à propos de l'auteur, `other` avec un nom libre, achevé d'imprimer, quatrième de couverture. Leurs noms de fichiers viennent de la convention | facile |
 | FIC-3 | L'ordre est celui de la liste ci-dessus, puis le numéro. `order = [...]` dans les options de `reader` le remplace | facile |
 | FIC-4 | Un livre peut tenir dans un seul fichier, découpé grâce au motif de titre | facile |
 | FIC-5 | Deux fichiers pour la même partie : bloquant | facile |
@@ -181,14 +181,14 @@ C'est ce que tous les modules partagent, donc le plus coûteux à changer. On fi
 | LIV-3 | `mark` garde ce qui était écrit (1, *, a). Le numéro affiché est choisi par le module de sortie | coûteux |
 | LIV-4 | Le livre décrit le sens, jamais l'apparence : pas de couleur, de taille ni de police | coûteux |
 | LIV-5 | `origin` dit d'où vient chaque bloc. Un module qui fusionne deux blocs garde l'identifiant et l'origine du premier. S'il en coupe un en deux, le premier morceau garde l'identifiant, et les deux gardent l'origine | coûteux |
-| LIV-6 | Lire puis réécrire un livre donne exactement le même contenu | jamais |
+| LIV-6 | Lire puis réécrire un livre donne exactement le même contenu. Un champ absent, vide ou `null` veut dire la même chose, sauf `alt` (LIV-14) | jamais |
 | LIV-7 | Relire des sources modifiées garde l'identifiant de tous les blocs dont le texte n'a pas changé et n'existe qu'une fois dans le livre, même si on a ajouté, retiré ou déplacé des paragraphes. L'atelier n'est pas nécessaire pour ça. Pour un texte répété (« — Oui. »), l'identifiant peut passer d'un exemplaire à l'autre : LIV-8 en tient compte | coûteux |
 | LIV-8 | Une correction faite à la main garde le texte que le bloc avait, celui des blocs juste avant et juste après, et si ce texte était unique dans le livre. Elle est appliquée si le texte était unique et l'est encore, ou si un seul bloc a le même texte **et** les mêmes voisins. Dans tous les autres cas, elle n'est pas appliquée : elle est signalée | coûteux |
 | LIV-9 | Ajouter un champ ou une sorte de bloc ne change pas le numéro de `format`. Le retirer ou en changer le sens, si | coûteux |
 | LIV-10 | Un module laisse intact et recopie ce qu'il ne connaît pas : champ, sorte de bloc ou sorte de texte. Pour que ce soit utilisable par tous, une sorte range toujours son texte dans des champs `inlines` ou `blocks`, à n'importe quelle profondeur. Un module de sortie qui reçoit une sorte inconnue la signale et garde au moins ce texte | coûteux |
 | LIV-11 | `extensions` accueille les informations propres à un module, sous son nom : `{"ocr-tesseract": {"confidence": 0.82}}`. On en trouve sur le livre, les parties, les blocs et les notes. Aucun autre module ne doit en avoir besoin pour marcher | coûteux |
 | LIV-12 | Les métadonnées du projet complètent celles trouvées dans les sources, et passent avant elles | coûteux |
-| LIV-13 | Un intertitre est un bloc `heading`, avec un niveau (1, 2…). Il reste dans sa partie, donc les notes du chapitre aussi. `subparts` est réservé aux vraies divisions, comme « Première partie », qui contiennent des chapitres | coûteux |
+| LIV-13 | Le titre d'une partie est son champ `title` : c'est le niveau 1. Un intertitre est un bloc `heading`, de niveau 2, 3… comme `h2` et `h3` en HTML. Il reste dans sa partie, donc les notes du chapitre aussi. `subparts` est réservé aux vraies divisions, comme « Première partie », qui contiennent des chapitres | coûteux |
 | LIV-14 | Une image a une légende (`caption`), visible, et une description (`alt`), pour ceux qui ne la voient pas. Sans `alt`, la description est inconnue : le module de sortie choisit quoi écrire et le signale (EPB-17). Un `alt` vide veut dire que l'image est décorative | coûteux |
 | LIV-15 | `cover` donne le nom de l'image de couverture, dans `media/`. Il est facultatif | coûteux |
 | LIV-16 | Une coupure entre deux scènes est un bloc `separator`, sans texte. Le module de sortie choisit son apparence | coûteux |
@@ -196,6 +196,9 @@ C'est ce que tous les modules partagent, donc le plus coûteux à changer. On fi
 | LIV-18 | Un poème (`verse`) est fait de strophes, et une strophe de vers. Un vers n'est jamais recollé au suivant | coûteux |
 | LIV-19 | Un tableau (`table`) est fait de lignes et de cellules. Une cellule peut être un en-tête, ou en couvrir plusieurs. Il peut avoir une légende | coûteux |
 | LIV-20 | Un lien (`link`) mène soit à une adresse (`url`), soit à un endroit du livre (`ref`, un identifiant). Un `ref` qui ne mène nulle part est signalé, et le texte du lien est gardé | coûteux |
+| LIV-21 | Une partie peut avoir un sous-titre (`subtitle`), et un titre au-dessus de ses notes (`notes_title`), comme « Notes du chapitre 1 » | coûteux |
+| LIV-22 | `line_break` est un retour à la ligne sans changer de paragraphe, dans une adresse ou une signature | coûteux |
+| LIV-23 | `foreign` est un passage dans une autre langue que le livre, pour que la lecture vocale le prononce bien | coûteux |
 
 #### Tout ce qu'un livre peut contenir
 
@@ -215,18 +218,25 @@ C'est ce que tous les modules partagent, donc le plus coûteux à changer. On fi
 | `subjects`, `description` | sujets, résumé |
 | `rights`, `source` | droits, ouvrage d'origine |
 
-**Les parties** (`parts`) : `id`, `kind`, `title`, `blocks`, `notes`, `subparts`, `extensions`. `kind` contient un `type`, un numéro facultatif (`number`) et, pour `other`, un nom libre (`name`).
+**Les parties** (`parts`) : `id`, `kind`, `title`, `subtitle`, `blocks`, `notes`, `notes_title`, `subparts`, `extensions`. `kind` contient un `type`, un numéro facultatif (`number`) et, pour `other`, un nom libre (`name`).
 
 | `type` | Sens | `type` | Sens |
 |---|---|---|---|
-| `dedication` | dédicace | `conclusion` | conclusion |
-| `preface` | préface | `afterword` | postface |
-| `foreword` | avant-propos | `appendix` | annexe |
-| `introduction` | introduction | `glossary` | glossaire |
-| `prologue` | prologue | `bibliography` | bibliographie |
-| `part` | division qui contient des chapitres | `acknowledgments` | remerciements |
-| `chapter` | chapitre | `other` | autre |
+| `title_page` | page de garde fournie | `afterword` | postface |
+| `also_by` | du même auteur | `appendix` | annexe, complément |
+| `copyright` | mentions légales | `chronology` | chronologie |
+| `dedication` | dédicace | `glossary` | glossaire |
+| `epigraph` | épigraphe | `abbreviations` | abréviations |
+| `preface` | préface | `bibliography` | bibliographie |
+| `foreword` | avant-propos | `index` | index alphabétique |
+| `introduction` | introduction | `acknowledgments` | remerciements |
+| `prologue` | prologue | `about_author` | à propos de l'auteur |
+| `part` | division qui contient des chapitres | `other` | autre, avec un nom libre |
+| `chapter` | chapitre | `colophon` | achevé d'imprimer |
 | `epilogue` | épilogue | `back_cover` | quatrième de couverture |
+| `conclusion` | conclusion |  | |
+
+Le sommaire n'est pas une partie : `epub` le fabrique à partir des titres. L'index, lui, est écrit par l'utilisateur.
 
 **Les notes** (`notes`) : `id`, `mark`, `blocks`, `extensions`.
 
@@ -235,7 +245,7 @@ C'est ce que tous les modules partagent, donc le plus coûteux à changer. On fi
 | `type` | Sens | Champs |
 |---|---|---|
 | `paragraph` | paragraphe | `inlines` |
-| `heading` | intertitre | `level`, `inlines` |
+| `heading` | intertitre | `level` (à partir de 2), `inlines` |
 | `list` | liste | `ordered`, `start` (premier numéro), `items`, chacun avec ses `blocks` |
 | `quote` | citation | `blocks` |
 | `verse` | poème | `stanzas`, chacune avec ses `lines`, chacune avec ses `inlines` |
@@ -244,7 +254,7 @@ C'est ce que tous les modules partagent, donc le plus coûteux à changer. On fi
 | `separator` | coupure entre deux scènes | aucun |
 | `xhtml` | page fournie toute faite | `source` |
 
-**Dans une phrase** (`inlines`, et aussi `title` et `caption`)
+**Dans une phrase** (`inlines`, et aussi `title`, `subtitle`, `notes_title` et `caption`)
 
 | `type` | Sens | Champs |
 |---|---|---|
@@ -252,7 +262,11 @@ C'est ce que tous les modules partagent, donc le plus coûteux à changer. On fi
 | `italic`, `bold` | italique, gras | `inlines` |
 | `superscript`, `subscript` | exposant (XXᵉ), indice (H₂O) | `inlines` |
 | `link` | lien | `inlines`, et `url` ou `ref` |
+| `line_break` | retour à la ligne | aucun |
+| `foreign` | passage dans une autre langue | `language`, `inlines` |
 | `note_ref` | appel de note | `note` |
+
+`crates/librifix-contrat/tests/livre_complet.json` montre chaque élément au moins une fois.
 
 La langue commune prévoit tout cela dès le départ, mais les modules l'apprennent peu à peu. En attendant, LIV-10 s'applique : ce qu'un module de sortie ne sait pas encore mettre en forme est signalé, et son texte est gardé.
 
@@ -260,9 +274,9 @@ La langue commune prévoit tout cela dès le départ, mais les modules l'apprenn
 
 | Pour | Calculé à partir de | Exemple |
 |---|---|---|
-| une partie | son genre et son numéro, ou son nom si elle n'a pas de numéro. Une sous-partie commence par l'identifiant de celle qui la contient | `chapter-1` |
+| une partie | son genre et son numéro, ou son nom si elle n'a pas de numéro. Une sous-partie commence par l'identifiant de celle qui la contient | `chapter-1`, `other-chronologie`, `part-1/chapter-1` |
 | une note | sa partie et sa marque | `chapter-1/note-12` |
-| un bloc | sa sorte et son contenu, tels que `reader` les a compris, donc sans les signes de la convention. Un appel de note compte par sa marque, pas par l'identifiant de la note : le bloc garde ainsi le sien si le chapitre change de numéro. Pour une image, son fichier et sa légende | `b-7f3a91c2d4` |
+| un bloc | sa sorte et son contenu, tels que `reader` les a compris, donc sans les signes de la convention. Un appel de note compte par sa marque, pas par l'identifiant de la note : le bloc garde ainsi le sien si le chapitre change de numéro. Pour une image, son fichier et sa légende, pas sa description, qui vient des réglages (IMG-4). Un bloc contenu dans celui-ci compte par son texte, pas par son origine ni ses `extensions` | `b-7f3a91c2d4` |
 
 Si le résultat existe déjà dans le livre, on ajoute un numéro, dans l'ordre du livre : `b-7f3a91c2d4#2`, `chapter-1/note-12#2`. Quand le core remplit un identifiant laissé vide par un module, il prend le premier numéro libre et ne touche pas aux autres.
 
@@ -464,7 +478,7 @@ Chaque exigence est rattachée à une étape et une seule : celle où elle est �
 
 ### Étape 1, langage commun et lecture
 
-Six lots : langage commun (livre, texte brut et signalements), réglages et leur héritage, motifs, module `import`, module `reader` pour un chapitre et ses notes, commande `inspect`.
+Les lots sont dans `ETAPES.md`.
 
 - Le même chapitre écrit avec `[1]`, `{1}` et `(1)` donne le même livre, hors `origin`.
 - `(1954)` reste du texte, et la note 150 est liée.
@@ -476,7 +490,7 @@ Six lots : langage commun (livre, texte brut et signalements), réglages et leur
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 8, TXT-1 à 8, NOT-1 à 8, LIV-1 à 7, LIV-9 à 11, LIV-13 à 20, BRU-1 à 7, SIG-1 à 3, SIG-5, SIG-7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 8, TXT-1 à 8, NOT-1 à 8, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 7, SIG-1 à 3, SIG-5, SIG-7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
 
 Le code de sortie 3 (CMD-4) ne sert qu'à partir de l'étape 3, avec les verdicts.
 
@@ -532,4 +546,4 @@ Ces points ne bloquent pas les premières étapes, et rien de ce qui précède n
 - **Installer et mettre à jour des modules** écrits par d'autres.
 - **Comment une convention décrit une vraie division** (« Première partie »), dans les noms de fichiers ou dans le texte. Le format la prévoit déjà (LIV-13). À décider avant l'étape « un vrai livre ».
 - **Comment une convention décrit les listes, les vers, les tableaux, les liens et les exposants**, avec le moins de signes possible. Le format les prévoit déjà. À décider avec de vrais textes.
-- **Théâtre, formules, index.** Ils s'ajouteront au format du livre quand un vrai livre en aura besoin.
+- **Théâtre, formules.** Ils s'ajouteront au format du livre quand un vrai livre en aura besoin.

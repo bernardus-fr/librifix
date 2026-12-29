@@ -43,7 +43,7 @@ Ce que d'autres vont utiliser doit être stable. Le reste peut changer quand on 
 
 | Fixé maintenant | Libre d'évoluer |
 |---|---|
-| Un livre est fait de parties, de blocs et de notes, chacun avec un identifiant | Les sortes de blocs à ajouter : théâtre, formules, index... |
+| Un livre est fait de parties, de blocs et de notes, chacun avec un identifiant | Les sortes de blocs à ajouter : théâtre, formules... |
 | Un module lit une matière et en rend une | La liste des matières |
 | Demande et réponses en JSON, une ligne par message | De nouvelles actions et de nouveaux champs |
 | Un numéro de version pour le format et pour le contrat | Ce qui se passe à l'intérieur du core et des modules |
@@ -100,7 +100,7 @@ Un livre numérisé rejoint donc le même chemin dès qu'il devient un `text`. T
 
 **Pourquoi lire en deux fois.** `import` transforme des fichiers en lignes de texte, sans rien comprendre à ce qu'elles disent. `reader` applique la convention et en tire un livre. Entre les deux, on corrige ce qui dépend des lignes : mots coupés, numéros de page, titres courants. Après `reader`, ce serait trop tard : un `book` contient des paragraphes, et plus rien n'y dit où une ligne finissait. Un module peut toujours corriger un `book`, si ce qu'il cherche n'a pas besoin des lignes.
 
-Le `book` est le cœur du projet. En Rust, un premier jet :
+Le `book` est le cœur du projet. En Rust, l'essentiel est là. La version complète est dans `crates/librifix-contrat/src/livre.rs` :
 
 ```rust
 pub struct Livre {
@@ -117,9 +117,11 @@ pub struct Livre {
 pub struct Partie {
     pub id: String,
     pub genre: Genre,
-    pub titre: Vec<Texte>,
+    pub titre: Vec<Texte>,          // le niveau 1. Les intertitres commencent à 2
+    pub sous_titre: Vec<Texte>,
     pub blocs: Vec<Bloc>,
     pub notes: Vec<Note>,
+    pub titre_notes: Vec<Texte>,    // « Notes du chapitre 1 »
     pub sous_parties: Vec<Partie>,
     pub extensions: Extensions,
     pub inconnus: Inconnus,
@@ -127,37 +129,42 @@ pub struct Partie {
 
 pub struct Bloc {
     pub id: String,
-    pub contenu: Contenu,
     pub origine: Option<Origine>,   // fichier et ligne, ou page
     pub extensions: Extensions,
-    pub inconnus: Inconnus,
+    pub contenu: Contenu,           // ses champs inconnus sont gardés dedans
 }
 
 pub enum Contenu {
-    Paragraphe { textes: Vec<Texte> },
-    Intertitre { niveau: u8, textes: Vec<Texte> },
-    Separateur,                     // une coupure entre deux scènes : * * *
-    Image {
-        fichier: String,
-        description: Option<String>, // None : inconnue. Vide : image décorative
-        legende: Vec<Texte>,
-    },
-    Citation { blocs: Vec<Bloc> },
-    Liste { numerotee: bool, debut: Option<u32>, elements: Vec<Element> },
-    Poeme { strophes: Vec<Strophe> },
-    Tableau { legende: Vec<Texte>, lignes: Vec<Ligne> },
-    Xhtml { source: String },       // contenu fourni tout prêt, gardé tel quel
+    Paragraphe(Paragraphe),
+    Intertitre(Intertitre),
+    Liste(Liste),
+    Citation(Citation),
+    Poeme(Poeme),
+    Tableau(Tableau),
+    Image(Image),
+    Separateur(Separateur),         // une coupure entre deux scènes : * * *
+    Xhtml(Xhtml),                   // contenu fourni tout prêt, gardé tel quel
     Inconnu(Json),                  // une sorte ajoutée plus tard : gardée telle quelle
 }
 
+/// Chaque sorte a sa structure, avec ses champs. Par exemple :
+pub struct Image {
+    pub fichier: String,
+    pub description: Option<String>, // None : inconnue. Vide : image décorative
+    pub legende: Vec<Texte>,
+    pub inconnus: Inconnus,
+}
+
 pub enum Texte {
-    Brut { texte: String },
-    Italique { textes: Vec<Texte> },
-    Gras { textes: Vec<Texte> },
-    Exposant { textes: Vec<Texte> },
-    Indice { textes: Vec<Texte> },
-    Lien { cible: Cible, textes: Vec<Texte> }, // une adresse, ou un endroit du livre
-    AppelNote { note: String },     // l'identifiant de la note
+    Brut(Brut),
+    Italique(Groupe),               // un groupe contient d'autres morceaux de texte
+    Gras(Groupe),
+    Exposant(Groupe),
+    Indice(Groupe),
+    Lien(Lien),                     // vers une adresse, ou un endroit du livre
+    RetourLigne(RetourLigne),
+    Etranger(Etranger),             // un passage dans une autre langue
+    AppelNote(AppelNote),           // l'identifiant de la note
     Inconnu(Json),
 }
 

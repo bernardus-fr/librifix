@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : l'étape 0.**
+**En cours : l'étape 1.** L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -45,13 +45,23 @@ Pendant la conception, plusieurs idées ont été essayées à la main, sans gar
 
 ## Étape 1 en détail
 
-On commence par le langage commun, parce que tout le reste le parle :
+On commence par le langage commun, parce que tout le reste le parle. Douze petits lots :
 
-1. Écrire les formats du livre, du texte brut et des signalements, les lire et les réécrire sans rien perdre.
-2. Lire les réglages et leur héritage (`base`), avec une erreur claire en cas de faute de frappe.
-3. Transformer un motif comme `[{n}]` en recherche dans un texte.
-4. Écrire le module `import` : des fichiers, quel que soit leur encodage, deviennent des lignes de texte.
-5. Écrire le module `reader` : les lignes d'un chapitre et de ses notes deviennent un `Livre`.
-6. Afficher le résultat avec `inspect`, signalements compris.
+| Lot | Contenu |
+|---|---|
+| **1.1** | Le texte brut : des fichiers et leurs lignes, lus et réécrits en JSON sans rien perdre |
+| **1.2** | Le livre, avec tous ses éléments, lu et réécrit de la même façon |
+| **1.3** | Les identifiants des parties, des blocs et des notes |
+| **1.4** | Les signalements, et ce qu'est un module |
+| **1.5** | Le module `import` : des fichiers, quel que soit leur encodage, deviennent des lignes. Un premier `inspect` les montre |
+| **1.6** | Lire les réglages et leur héritage (`base`) |
+| **1.7** | Une erreur claire, avec sa ligne, en cas de faute de frappe dans un réglage |
+| **1.8** | Les motifs : transformer `[{n}]` en recherche dans un texte |
+| **1.9** | Le module `reader` : reconnaître les fichiers, les titres, les paragraphes |
+| **1.10** | `reader` : les notes |
+| **1.11** | `reader` : italique, gras, intertitres, séparations |
+| **1.12** | `inspect` complet : français et anglais, `--json`, logs |
+
+Avant le lot 1.8, les conventions des notes, des intertitres et du style sont à décider avec de vrais textes.
 
 L'étape est finie quand le même chapitre, écrit dans trois conventions, donne le même `Livre`, hors indication d'origine.

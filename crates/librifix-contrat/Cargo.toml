@@ -7,3 +7,10 @@ license.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# `float_roundtrip` : un nombre à virgule relu puis réécrit reste exactement le même.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# Des empreintes au résultat garanti, contrairement à celles de la bibliothèque standard.
+sha2 = "0.11"
