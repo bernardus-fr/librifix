@@ -20,84 +20,114 @@ type = "list"
 default = []
 per-book = true
 
-# Les noms de fichiers.
+# Les noms de fichiers. Ceux de l'utilisateur s'ajoutent à ceux qui sont connus.
 [options."files.title-page"]
 type = "list"
+merge = "add"
 
 [options."files.also-by"]
 type = "list"
+merge = "add"
 
 [options."files.copyright"]
 type = "list"
+merge = "add"
 
 [options."files.dedication"]
 type = "list"
+merge = "add"
 
 [options."files.epigraph"]
 type = "list"
+merge = "add"
 
 [options."files.preface"]
 type = "list"
+merge = "add"
 
 [options."files.foreword"]
 type = "list"
+merge = "add"
 
 [options."files.introduction"]
 type = "list"
+merge = "add"
 
 [options."files.prologue"]
 type = "list"
+merge = "add"
 
 [options."files.chapter"]
 type = "list"
+merge = "add"
 
 [options."files.epilogue"]
 type = "list"
+merge = "add"
 
 [options."files.conclusion"]
 type = "list"
+merge = "add"
 
 [options."files.afterword"]
 type = "list"
+merge = "add"
 
 [options."files.appendix"]
 type = "list"
+merge = "add"
 
 [options."files.chronology"]
 type = "list"
+merge = "add"
 
 [options."files.glossary"]
 type = "list"
+merge = "add"
 
 [options."files.abbreviations"]
 type = "list"
+merge = "add"
 
 [options."files.bibliography"]
 type = "list"
+merge = "add"
 
 [options."files.index"]
 type = "list"
+merge = "add"
 
 [options."files.acknowledgments"]
 type = "list"
+merge = "add"
 
 [options."files.about-author"]
 type = "list"
+merge = "add"
 
 [options."files.other"]
 type = "list"
+merge = "add"
 
 [options."files.colophon"]
 type = "list"
+merge = "add"
 
 [options."files.back-cover"]
 type = "list"
+merge = "add"
 
 [options."files.notes"]
 type = "list"
+merge = "add"
+
+[options."files.table-of-contents"]
+type = "list"
+merge = "add"
 
 [options."files.cover"]
 type = "list"
+merge = "add"
 
 # Le texte.
 [options."text.escape"]

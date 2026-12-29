@@ -124,6 +124,10 @@ pub struct Reglage {
     /// Vrai si ce réglage est propre à un livre : un modèle ne le recopie pas (PRJ-12).
     #[serde(rename = "per-book", default)]
     pub par_livre: bool,
+    /// Vrai si une liste s'ajoute à celle du niveau précédent, au lieu de la remplacer : la
+    /// fiche écrit `merge = "add"` (CFG-4).
+    #[serde(rename = "merge", default, deserialize_with = "lire_ajout")]
+    pub s_ajoute: bool,
     /// Si ce réglage nomme un fichier de réglages, le dossier où le chercher, comme
     /// `conventions` (CFG-10).
     #[serde(rename = "folder", default)]
@@ -278,6 +282,16 @@ struct EnteteModule {
     contract: u32,
 }
 
+/// Lit `merge = "add"`, la seule valeur possible.
+fn lire_ajout<'de, D: serde::Deserializer<'de>>(source: D) -> Result<bool, D::Error> {
+    match String::deserialize(source)?.as_str() {
+        "add" => Ok(true),
+        autre => Err(serde::de::Error::custom(format!(
+            "`merge` vaut {autre}, attendu `add`"
+        ))),
+    }
+}
+
 /// Lit `type = "list"` comme `type = ["choice", "list"]`.
 fn une_ou_plusieurs<'de, D>(source: D) -> Result<Vec<TypeReglage>, D::Error>
 where
@@ -369,6 +383,17 @@ mod tests {
     fn une_valeur_par_defaut_a_la_forme_annoncee() {
         let erreur = fiche(r#"default = "fra""#, "default = 3").unwrap_err();
         assert!(matches!(erreur, ErreurFiche::Reglage(nom) if nom == "language"));
+    }
+
+    #[test]
+    fn cfg_4_une_liste_peut_s_ajouter() {
+        let avec = |ajout: &str| fiche("default = \"fra\"", &format!("default = \"fra\"\n{ajout}"));
+        assert!(!avec("").unwrap().reglages["language"].s_ajoute);
+        assert!(avec("merge = \"add\"").unwrap().reglages["language"].s_ajoute);
+        assert!(matches!(
+            avec("merge = \"ajouter\""),
+            Err(ErreurFiche::Toml(_))
+        ));
     }
 
     #[test]

@@ -23,7 +23,7 @@ pub struct Lu {
 pub fn options(convention: &str, changements: &str) -> Objet {
     let mut options = json!({"convention": convention, "order": []});
     let fournis = Reader.reglages_fournis();
-    let couches = ["librifix", convention]
+    let couches = ["file-names", "librifix", convention]
         .into_iter()
         .map(|nom| fournis.iter().find(|(n, _)| *n == nom).unwrap().1);
     for couche in couches.chain([changements]) {

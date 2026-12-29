@@ -1,0 +1,724 @@
+# Les noms de fichiers reconnus, dans 26 langues, quelle que soit celle du livre.
+#
+# Pour ajouter les tiens, ne change pas ce fichier : écris-les dans ta convention ou dans ton
+# projet. Ils s'ajoutent à ceux-ci. Une liste vide, comme `chapter = []`, les retire tous.
+#
+# Majuscules, accents, espaces, tirets, points, apostrophes et zéros ne comptent pas.
+# Un nom ne peut servir que pour une seule sorte de partie.
+
+name = "file-names"
+version = 1
+
+[files]
+title-page = [
+    "page de garde", "page de titre",  # français
+    "title page", "guard page",  # anglais
+    "portadilla", "página de título", "página de guarda",  # espagnol
+    "folha de rosto", "página de título", "página de guarda",  # portugais
+    "frontespizio", "pagina del titolo", "pagina di guardia",  # italien
+    "portadella", "pàgina de títol",  # catalan
+    "pagină de titlu", "foaie de titlu",  # roumain
+    "pagina di titulu", "frontispiziu",  # corse
+    "pagina tituli",  # latin
+    "titelseite", "titelblatt",  # allemand
+    "titelpagina", "titelblad",  # néerlandais
+    "titelsida", "titelblad",  # suédois
+    "titelblad", "titelside",  # danois
+    "tittelside", "tittelblad",  # norvégien
+    "titilsíða", "titilblað",  # islandais
+    "nimiösivu", "nimiölehti", "otsikkosivu",  # finnois
+    "címoldal", "címlap",  # hongrois
+    "strona tytułowa", "karta tytułowa",  # polonais
+    "titulní strana", "titulní list",  # tchèque
+    "naslovna stranica",  # croate
+    "титульный лист", "титул",  # russe
+    "титульна сторінка", "титул",  # ukrainien
+    "σελίδα τίτλου",  # grec
+    "başlık sayfası", "iç kapak",  # turc
+    "leathanach teidil",  # irlandais
+    "titolpaĝo", "titolfolio",  # espéranto
+]
+also-by = [
+    "du même auteur",  # français
+    "also by", "by the same author",  # anglais
+    "del mismo autor",  # espagnol
+    "do mesmo autor",  # portugais
+    "dello stesso autore",  # italien
+    "del mateix autor",  # catalan
+    "de același autor",  # roumain
+    "vom selben autor", "vom gleichen autor", "bücher des autors",  # allemand
+    "van dezelfde auteur",  # néerlandais
+    "av samma författare",  # suédois
+    "af samme forfatter",  # danois
+    "av samme forfatter",  # norvégien
+    "eftir sama höfund",  # islandais
+    "samalta tekijältä",  # finnois
+    "a szerző más művei", "ugyanettől a szerzőtől",  # hongrois
+    "tego samego autora",  # polonais
+    "od stejného autora",  # tchèque
+    "od istog autora",  # croate
+    "того же автора", "другие книги автора",  # russe
+    "того ж автора", "інші книги автора",  # ukrainien
+    "του ίδιου συγγραφέα",  # grec
+    "yazarın diğer kitapları",  # turc
+    "de la sama aŭtoro",  # espéranto
+]
+copyright = [
+    "mentions légales", "copyright",  # français
+    "copyright", "copyright page",  # anglais
+    "página legal", "aviso legal",  # espagnol
+    "ficha técnica", "créditos",  # portugais
+    "note legali",  # italien
+    "pàgina legal", "crèdits",  # catalan
+    "pagina legală",  # roumain
+    "impressum",  # allemand
+    "impresszum",  # hongrois
+    "strona redakcyjna",  # polonais
+    "tiráž",  # tchèque
+    "impresum",  # croate
+    "выходные данные",  # russe
+    "вихідні дані",  # ukrainien
+    "künye",  # turc
+    "cóipcheart",  # irlandais
+    "kopirajto",  # espéranto
+]
+dedication = [
+    "dédicace",  # français
+    "dedication",  # anglais
+    "dedicatoria",  # espagnol
+    "dedicatória",  # portugais
+    "dedica",  # italien
+    "dedicatòria",  # catalan
+    "dedicație",  # roumain
+    "dedica",  # corse
+    "dedicatio",  # latin
+    "widmung",  # allemand
+    "opdracht",  # néerlandais
+    "dedikation",  # suédois
+    "dedikation",  # danois
+    "dedikasjon",  # norvégien
+    "tileinkun",  # islandais
+    "omistuskirjoitus", "omistus",  # finnois
+    "ajánlás",  # hongrois
+    "dedykacja",  # polonais
+    "věnování",  # tchèque
+    "posveta",  # croate
+    "посвящение",  # russe
+    "присвята",  # ukrainien
+    "αφιέρωση",  # grec
+    "ithaf",  # turc
+    "tiomnú",  # irlandais
+    "dediĉo",  # espéranto
+]
+epigraph = [
+    "épigraphe", "exergue",  # français
+    "epigraph",  # anglais
+    "epígrafe",  # espagnol
+    "epígrafe",  # portugais
+    "epigrafe", "esergo",  # italien
+    "epígraf",  # catalan
+    "epigraf", "motto",  # roumain
+    "epigraph", "motto",  # allemand
+    "motto",  # néerlandais
+    "motto",  # suédois
+    "motto",  # danois
+    "motto",  # norvégien
+    "motto",  # finnois
+    "mottó",  # hongrois
+    "motto", "epigraf",  # polonais
+    "motto", "epigraf",  # tchèque
+    "moto", "epigraf",  # croate
+    "эпиграф",  # russe
+    "епіграф",  # ukrainien
+    "επιγραφή", "μότο",  # grec
+    "epigraf",  # turc
+    "epigrafo", "moto",  # espéranto
+]
+preface = [
+    "préface",  # français
+    "preface",  # anglais
+    "prefacio", "prólogo",  # espagnol
+    "prefácio", "prólogo",  # portugais
+    "prefazione",  # italien
+    "prefaci",  # catalan
+    "prefață",  # roumain
+    "prefazione", "prefaziu",  # corse
+    "praefatio", "prooemium",  # latin
+    "vorwort",  # allemand
+    "voorwoord",  # néerlandais
+    "förord", "företal",  # suédois
+    "forord",  # danois
+    "forord",  # norvégien
+    "formáli",  # islandais
+    "esipuhe", "alkusanat",  # finnois
+    "előszó",  # hongrois
+    "przedmowa",  # polonais
+    "předmluva",  # tchèque
+    "predgovor",  # croate
+    "предисловие",  # russe
+    "передмова",  # ukrainien
+    "πρόλογος",  # grec
+    "önsöz",  # turc
+    "brollach", "réamhfhocal",  # irlandais
+    "antaŭparolo",  # espéranto
+]
+foreword = [
+    "avant-propos",  # français
+    "foreword",  # anglais
+    "premessa",  # italien
+    "pròleg",  # catalan
+    "cuvânt înainte",  # roumain
+    "geleitwort",  # allemand
+    "woord vooraf",  # néerlandais
+    "słowo wstępne",  # polonais
+    "slovo úvodem",  # tchèque
+    "от автора", "вступительное слово",  # russe
+    "від автора", "вступне слово",  # ukrainien
+    "προλογικό σημείωμα",  # grec
+    "sunuş",  # turc
+]
+introduction = [
+    "introduction", "intro",  # français
+    "introduction", "intro",  # anglais
+    "introducción",  # espagnol
+    "introdução",  # portugais
+    "introduzione",  # italien
+    "introducció",  # catalan
+    "introducere",  # roumain
+    "introduzione", "introduzzione",  # corse
+    "introductio",  # latin
+    "einleitung", "einführung", "einfuehrung",  # allemand
+    "inleiding", "introductie",  # néerlandais
+    "inledning", "introduktion",  # suédois
+    "indledning", "introduktion",  # danois
+    "innledning", "introduksjon",  # norvégien
+    "inngangur",  # islandais
+    "johdanto",  # finnois
+    "bevezetés", "bevezető",  # hongrois
+    "wstęp", "wprowadzenie",  # polonais
+    "úvod",  # tchèque
+    "uvod",  # croate
+    "введение", "вступление",  # russe
+    "вступ",  # ukrainien
+    "εισαγωγή",  # grec
+    "giriş",  # turc
+    "réamhrá",  # irlandais
+    "enkonduko",  # espéranto
+]
+prologue = [
+    "prologue",  # français
+    "prologue",  # anglais
+    "prolog",  # roumain
+    "prologus",  # latin
+    "prolog",  # allemand
+    "proloog",  # néerlandais
+    "prolog",  # suédois
+    "prolog",  # danois
+    "prolog",  # norvégien
+    "prologi",  # finnois
+    "prológus",  # hongrois
+    "prolog",  # polonais
+    "prolog",  # tchèque
+    "prolog",  # croate
+    "пролог",  # russe
+    "пролог",  # ukrainien
+    "prolog",  # turc
+    "prólóg",  # irlandais
+]
+chapter = [
+    "chapitre {n}", "{n} chapitre", "chap {n}", "{n} chap",  # français
+    "chapter {n}", "{n} chapter", "chap {n}", "{n} chap", "ch {n}", "{n} ch",  # anglais
+    "capítulo {n}", "{n} capítulo", "cap {n}", "{n} cap",  # espagnol
+    "capítulo {n}", "{n} capítulo", "cap {n}", "{n} cap",  # portugais
+    "capitolo {n}", "{n} capitolo", "cap {n}", "{n} cap",  # italien
+    "capítol {n}", "{n} capítol", "cap {n}", "{n} cap",  # catalan
+    "capitol {n}", "{n} capitol", "capitolul {n}", "{n} capitolul",  # roumain
+    "capitulu {n}", "{n} capitulu",  # corse
+    "capitulum {n}", "{n} capitulum", "caput {n}", "{n} caput",  # latin
+    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",  # allemand
+    "hoofdstuk {n}", "{n} hoofdstuk",  # néerlandais
+    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",  # suédois
+    "kapitel {n}", "{n} kapitel", "kap {n}", "{n} kap",  # danois
+    "kapittel {n}", "{n} kapittel", "kap {n}", "{n} kap",  # norvégien
+    "kafli {n}", "{n} kafli",  # islandais
+    "luku {n}", "{n} luku",  # finnois
+    "fejezet {n}", "{n} fejezet",  # hongrois
+    "rozdział {n}", "{n} rozdział",  # polonais
+    "kapitola {n}", "{n} kapitola",  # tchèque
+    "poglavlje {n}", "{n} poglavlje",  # croate
+    "глава {n}", "{n} глава",  # russe
+    "розділ {n}", "{n} розділ", "глава {n}", "{n} глава",  # ukrainien
+    "κεφάλαιο {n}", "{n} κεφάλαιο",  # grec
+    "bölüm {n}", "{n} bölüm",  # turc
+    "caibidil {n}", "{n} caibidil",  # irlandais
+    "ĉapitro {n}", "{n} ĉapitro",  # espéranto
+]
+epilogue = [
+    "épilogue",  # français
+    "epilogue",  # anglais
+    "epílogo",  # espagnol
+    "epílogo",  # portugais
+    "epilogo",  # italien
+    "epíleg",  # catalan
+    "epilog",  # roumain
+    "epilogu",  # corse
+    "epilogus",  # latin
+    "epilog",  # allemand
+    "epiloog",  # néerlandais
+    "epilog",  # suédois
+    "epilog",  # danois
+    "epilog",  # norvégien
+    "eftirmáli",  # islandais
+    "epilogi",  # finnois
+    "epilógus",  # hongrois
+    "epilog",  # polonais
+    "epilog",  # tchèque
+    "epilog",  # croate
+    "эпилог",  # russe
+    "епілог",  # ukrainien
+    "επίλογος",  # grec
+    "epilog",  # turc
+    "eipealóg",  # irlandais
+    "epilogo",  # espéranto
+]
+conclusion = [
+    "conclusion",  # français
+    "conclusion",  # anglais
+    "conclusión", "conclusiones",  # espagnol
+    "conclusão",  # portugais
+    "conclusione", "conclusioni",  # italien
+    "conclusió", "conclusions",  # catalan
+    "concluzie", "concluzii",  # roumain
+    "cunclusione", "cunclusioni",  # corse
+    "conclusio",  # latin
+    "schluss", "schlusswort", "fazit",  # allemand
+    "conclusie", "besluit",  # néerlandais
+    "slutsats", "avslutning",  # suédois
+    "konklusion", "afslutning",  # danois
+    "konklusjon", "avslutning",  # norvégien
+    "niðurstaða", "lokaorð",  # islandais
+    "päätelmät", "johtopäätökset", "loppusanat",  # finnois
+    "befejezés", "összegzés",  # hongrois
+    "zakończenie", "podsumowanie",  # polonais
+    "závěr",  # tchèque
+    "zaključak",  # croate
+    "заключение",  # russe
+    "висновок", "висновки",  # ukrainien
+    "συμπέρασμα", "συμπεράσματα",  # grec
+    "sonuç",  # turc
+    "conclúid",  # irlandais
+    "konkludo", "konkludoj",  # espéranto
+]
+afterword = [
+    "postface",  # français
+    "afterword",  # anglais
+    "posfacio",  # espagnol
+    "posfácio",  # portugais
+    "postfazione",  # italien
+    "postfaci",  # catalan
+    "postfață",  # roumain
+    "nachwort",  # allemand
+    "nawoord",  # néerlandais
+    "efterord",  # suédois
+    "efterord",  # danois
+    "etterord",  # norvégien
+    "jälkisanat",  # finnois
+    "utószó",  # hongrois
+    "posłowie",  # polonais
+    "doslov",  # tchèque
+    "pogovor",  # croate
+    "послесловие",  # russe
+    "післямова",  # ukrainien
+    "επίμετρο",  # grec
+    "sonsöz",  # turc
+    "iarfhocal",  # irlandais
+    "postparolo",  # espéranto
+]
+appendix = [
+    "complément {n}", "{n} complément", "complément", "annexe {n}", "{n} annexe", "annexe", "appendice {n}", "{n} appendice", "appendice",  # français
+    "appendix {n}", "{n} appendix", "appendix", "supplement {n}", "{n} supplement", "supplement", "annex {n}", "{n} annex", "annex",  # anglais
+    "apéndice {n}", "{n} apéndice", "apéndice", "anexo {n}", "{n} anexo", "anexo", "complemento {n}", "{n} complemento", "complemento", "suplemento {n}", "{n} suplemento", "suplemento",  # espagnol
+    "apêndice {n}", "{n} apêndice", "apêndice", "anexo {n}", "{n} anexo", "anexo", "complemento {n}", "{n} complemento", "complemento",  # portugais
+    "appendice {n}", "{n} appendice", "appendice", "allegato {n}", "{n} allegato", "allegato", "complemento {n}", "{n} complemento", "complemento",  # italien
+    "annex {n}", "{n} annex", "annex", "apèndix {n}", "{n} apèndix", "apèndix",  # catalan
+    "anexă {n}", "{n} anexă", "anexă", "apendice {n}", "{n} apendice", "apendice",  # roumain
+    "appendice {n}", "{n} appendice", "appendice", "cumplementu {n}", "{n} cumplementu", "cumplementu",  # corse
+    "appendix {n}", "{n} appendix", "appendix", "supplementum {n}", "{n} supplementum", "supplementum", "additamentum {n}", "{n} additamentum", "additamentum",  # latin
+    "anhang {n}", "{n} anhang", "anhang", "ergänzung {n}", "{n} ergänzung", "ergänzung", "ergaenzung {n}", "{n} ergaenzung", "ergaenzung",  # allemand
+    "bijlage {n}", "{n} bijlage", "bijlage", "aanhangsel {n}", "{n} aanhangsel", "aanhangsel", "supplement {n}", "{n} supplement", "supplement",  # néerlandais
+    "bilaga {n}", "{n} bilaga", "bilaga", "appendix {n}", "{n} appendix", "appendix",  # suédois
+    "bilag {n}", "{n} bilag", "bilag", "tillæg {n}", "{n} tillæg", "tillæg", "appendiks {n}", "{n} appendiks", "appendiks",  # danois
+    "vedlegg {n}", "{n} vedlegg", "vedlegg", "tillegg {n}", "{n} tillegg", "tillegg", "appendiks {n}", "{n} appendiks", "appendiks",  # norvégien
+    "viðauki {n}", "{n} viðauki", "viðauki",  # islandais
+    "liite {n}", "{n} liite", "liite",  # finnois
+    "függelék {n}", "{n} függelék", "függelék", "melléklet {n}", "{n} melléklet", "melléklet",  # hongrois
+    "dodatek {n}", "{n} dodatek", "dodatek", "załącznik {n}", "{n} załącznik", "załącznik", "aneks {n}", "{n} aneks", "aneks",  # polonais
+    "příloha {n}", "{n} příloha", "příloha", "dodatek {n}", "{n} dodatek", "dodatek",  # tchèque
+    "dodatak {n}", "{n} dodatak", "dodatak", "prilog {n}", "{n} prilog", "prilog",  # croate
+    "приложение {n}", "{n} приложение", "приложение",  # russe
+    "додаток {n}", "{n} додаток", "додаток",  # ukrainien
+    "παράρτημα {n}", "{n} παράρτημα", "παράρτημα",  # grec
+    "ek {n}", "{n} ek", "ek",  # turc
+    "aguisín {n}", "{n} aguisín", "aguisín",  # irlandais
+    "aldono {n}", "{n} aldono", "aldono", "apendico {n}", "{n} apendico", "apendico",  # espéranto
+]
+chronology = [
+    "chronologie",  # français
+    "chronology", "timeline",  # anglais
+    "cronología",  # espagnol
+    "cronologia",  # portugais
+    "cronologia",  # italien
+    "cronologia",  # catalan
+    "cronologie",  # roumain
+    "crunulugia",  # corse
+    "chronologia",  # latin
+    "zeittafel", "chronologie",  # allemand
+    "chronologie", "tijdlijn",  # néerlandais
+    "kronologi",  # suédois
+    "kronologi",  # danois
+    "kronologi",  # norvégien
+    "tímatal",  # islandais
+    "aikajana", "kronologia",  # finnois
+    "kronológia",  # hongrois
+    "chronologia", "kalendarium",  # polonais
+    "chronologie",  # tchèque
+    "kronologija",  # croate
+    "хронология",  # russe
+    "хронологія",  # ukrainien
+    "χρονολόγιο",  # grec
+    "kronoloji",  # turc
+    "croineolaíocht",  # irlandais
+    "kronologio",  # espéranto
+]
+glossary = [
+    "glossaire", "lexique",  # français
+    "glossary",  # anglais
+    "glosario",  # espagnol
+    "glossário",  # portugais
+    "glossario",  # italien
+    "glossari",  # catalan
+    "glosar",  # roumain
+    "glussariu",  # corse
+    "glossarium",  # latin
+    "glossar",  # allemand
+    "verklarende woordenlijst", "glossarium",  # néerlandais
+    "ordlista",  # suédois
+    "ordliste",  # danois
+    "ordliste",  # norvégien
+    "orðskýringar", "orðalisti",  # islandais
+    "sanasto",  # finnois
+    "szójegyzék", "glosszárium",  # hongrois
+    "słowniczek", "glosariusz",  # polonais
+    "slovníček", "glosář",  # tchèque
+    "pojmovnik", "rječnik",  # croate
+    "глоссарий", "словарь",  # russe
+    "глосарій", "словник",  # ukrainien
+    "γλωσσάρι",  # grec
+    "sözlük", "sözlükçe",  # turc
+    "gluais",  # irlandais
+    "glosaro",  # espéranto
+]
+abbreviations = [
+    "abréviations", "liste des abréviations",  # français
+    "abbreviations", "list of abbreviations",  # anglais
+    "abreviaturas",  # espagnol
+    "abreviaturas", "lista de abreviaturas",  # portugais
+    "abbreviazioni",  # italien
+    "abreviatures",  # catalan
+    "abrevieri",  # roumain
+    "abbreviazioni",  # corse
+    "abbreviationes", "notarum explicatio",  # latin
+    "abkürzungen", "abkürzungsverzeichnis",  # allemand
+    "afkortingen", "lijst van afkortingen",  # néerlandais
+    "förkortningar",  # suédois
+    "forkortelser",  # danois
+    "forkortelser",  # norvégien
+    "skammstafanir",  # islandais
+    "lyhenteet",  # finnois
+    "rövidítések", "rövidítések jegyzéke",  # hongrois
+    "skróty", "wykaz skrótów",  # polonais
+    "zkratky", "seznam zkratek",  # tchèque
+    "kratice", "popis kratica",  # croate
+    "сокращения", "список сокращений",  # russe
+    "скорочення", "список скорочень",  # ukrainien
+    "συντομογραφίες",  # grec
+    "kısaltmalar",  # turc
+    "giorrúcháin",  # irlandais
+    "mallongigoj",  # espéranto
+]
+bibliography = [
+    "bibliographie",  # français
+    "bibliography", "references",  # anglais
+    "bibliografía",  # espagnol
+    "bibliografia",  # portugais
+    "bibliografia",  # italien
+    "bibliografia",  # catalan
+    "bibliografie",  # roumain
+    "bibliugrafia",  # corse
+    "bibliographia",  # latin
+    "bibliographie", "bibliografie", "literaturverzeichnis",  # allemand
+    "bibliografie", "literatuurlijst",  # néerlandais
+    "litteraturförteckning", "bibliografi",  # suédois
+    "litteraturliste", "bibliografi",  # danois
+    "litteraturliste", "bibliografi",  # norvégien
+    "heimildaskrá",  # islandais
+    "kirjallisuus", "lähteet", "lähdeluettelo",  # finnois
+    "bibliográfia", "irodalomjegyzék",  # hongrois
+    "bibliografia",  # polonais
+    "bibliografie", "literatura",  # tchèque
+    "bibliografija", "literatura",  # croate
+    "библиография", "список литературы",  # russe
+    "бібліографія", "список літератури",  # ukrainien
+    "βιβλιογραφία",  # grec
+    "kaynakça", "bibliyografya",  # turc
+    "leabharliosta",  # irlandais
+    "bibliografio",  # espéranto
+]
+index = [
+    "index alphabétique",  # français
+    "alphabetical index",  # anglais
+    "índice alfabético", "índice analítico",  # espagnol
+    "índice remissivo", "índice alfabético",  # portugais
+    "indice analitico", "indice dei nomi",  # italien
+    "índex alfabètic", "índex analític",  # catalan
+    "indice alfabetic", "index alfabetic",  # roumain
+    "index alphabeticus", "index nominum",  # latin
+    "register", "sachregister", "stichwortverzeichnis",  # allemand
+    "register", "trefwoordenregister",  # néerlandais
+    "register", "sakregister",  # suédois
+    "register", "stikordsregister",  # danois
+    "register", "stikkordregister",  # norvégien
+    "atriðisorðaskrá",  # islandais
+    "hakemisto",  # finnois
+    "tárgymutató", "névmutató", "betűrendes mutató",  # hongrois
+    "indeks", "skorowidz",  # polonais
+    "rejstřík",  # tchèque
+    "kazalo pojmova", "kazalo imena",  # croate
+    "алфавитный указатель", "указатель",  # russe
+    "алфавітний покажчик", "покажчик",  # ukrainien
+    "ευρετήριο",  # grec
+    "dizin",  # turc
+    "innéacs",  # irlandais
+    "alfabeta indekso",  # espéranto
+]
+acknowledgments = [
+    "remerciements",  # français
+    "acknowledgments", "acknowledgements",  # anglais
+    "agradecimientos",  # espagnol
+    "agradecimentos",  # portugais
+    "ringraziamenti",  # italien
+    "agraïments",  # catalan
+    "mulțumiri",  # roumain
+    "ringraziamenti",  # corse
+    "gratiarum actio",  # latin
+    "danksagung",  # allemand
+    "dankwoord",  # néerlandais
+    "tack", "författarens tack",  # suédois
+    "tak",  # danois
+    "takk",  # norvégien
+    "þakkir",  # islandais
+    "kiitokset",  # finnois
+    "köszönetnyilvánítás",  # hongrois
+    "podziękowania",  # polonais
+    "poděkování",  # tchèque
+    "zahvale", "zahvala",  # croate
+    "благодарности",  # russe
+    "подяки", "подяка",  # ukrainien
+    "ευχαριστίες",  # grec
+    "teşekkür", "teşekkürler",  # turc
+    "buíochas",  # irlandais
+    "dankoj", "dankesprimoj",  # espéranto
+]
+about-author = [
+    "à propos de l'auteur", "biographie de l'auteur",  # français
+    "about the author",  # anglais
+    "sobre el autor", "acerca del autor",  # espagnol
+    "sobre o autor",  # portugais
+    "sull'autore", "l'autore",  # italien
+    "sobre l'autor",  # catalan
+    "despre autor",  # roumain
+    "de auctore",  # latin
+    "über den autor", "über die autorin",  # allemand
+    "over de auteur",  # néerlandais
+    "om författaren",  # suédois
+    "om forfatteren",  # danois
+    "om forfatteren",  # norvégien
+    "um höfundinn",  # islandais
+    "tietoa kirjailijasta", "kirjailijasta",  # finnois
+    "a szerzőről",  # hongrois
+    "o autorze",  # polonais
+    "o autorovi",  # tchèque
+    "o autoru",  # croate
+    "об авторе",  # russe
+    "про автора",  # ukrainien
+    "για τον συγγραφέα",  # grec
+    "yazar hakkında",  # turc
+    "faoin údar",  # irlandais
+    "pri la aŭtoro",  # espéranto
+]
+other = [
+    "autre {text}",  # français
+    "other {text}",  # anglais
+    "otro {text}",  # espagnol
+    "outro {text}",  # portugais
+    "altro {text}",  # italien
+    "altre {text}",  # catalan
+    "altul {text}",  # roumain
+    "altru {text}",  # corse
+    "sonstiges {text}",  # allemand
+    "overig {text}",  # néerlandais
+    "övrigt {text}",  # suédois
+    "andet {text}",  # danois
+    "annet {text}",  # norvégien
+    "annað {text}",  # islandais
+    "muu {text}",  # finnois
+    "egyéb {text}",  # hongrois
+    "inne {text}",  # polonais
+    "ostatní {text}",  # tchèque
+    "ostalo {text}",  # croate
+    "другое {text}",  # russe
+    "інше {text}",  # ukrainien
+    "άλλο {text}",  # grec
+    "diğer {text}",  # turc
+    "eile {text}",  # irlandais
+    "alia {text}",  # espéranto
+]
+colophon = [
+    "achevé d'imprimer", "colophon",  # français
+    "colophon",  # anglais
+    "colofón",  # espagnol
+    "colofão",  # portugais
+    "finito di stampare",  # italien
+    "colofó",  # catalan
+    "colofon",  # roumain
+    "kolophon",  # allemand
+    "colofon",  # néerlandais
+    "kolofon",  # suédois
+    "kolofon",  # danois
+    "kolofon",  # norvégien
+    "kolofoni",  # finnois
+    "kolofon",  # hongrois
+    "kolofon",  # polonais
+    "kolofon",  # croate
+    "κολοφώνας",  # grec
+    "kolofon",  # turc
+    "kolofono",  # espéranto
+]
+back-cover = [
+    "4cover", "quatrième de couverture", "4e de couverture", "dos de couverture",  # français
+    "back cover", "rear cover",  # anglais
+    "contraportada", "contracubierta",  # espagnol
+    "contracapa", "quarta capa",  # portugais
+    "quarta di copertina", "4a di copertina", "retro copertina",  # italien
+    "contracoberta", "contraportada",  # catalan
+    "coperta spate", "coperta a patra", "coperta 4",  # roumain
+    "quarta di cupertina", "quarta di copertina",  # corse
+    "tegumentum posterius",  # latin
+    "rückseite", "rueckseite", "buchrückseite", "umschlagrückseite",  # allemand
+    "achterkant", "achteromslag",  # néerlandais
+    "baksida",  # suédois
+    "bagside", "bagcover", "bagomslag",  # danois
+    "bakside", "bakomslag",  # norvégien
+    "bakhlið", "baksíða",  # islandais
+    "takakansi",  # finnois
+    "hátsó borító", "hátlap",  # hongrois
+    "tylna okładka", "okładka tylna",  # polonais
+    "zadní obálka", "zadní strana",  # tchèque
+    "stražnja korica", "poleđina",  # croate
+    "задняя обложка", "четвертая обложка",  # russe
+    "задня обкладинка",  # ukrainien
+    "οπισθόφυλλο",  # grec
+    "arka kapak",  # turc
+    "clúdach cúil", "cúlchlúdach",  # irlandais
+    "malantaŭa kovrilo", "dorsa kovrilo",  # espéranto
+]
+
+# Les notes d'une partie : {file} est le nom de cette partie.
+notes = [
+    "notes {file}", "{file} notes",  # français
+    "notes {file}", "{file} notes", "footnotes {file}", "{file} footnotes",  # anglais
+    "notas {file}", "{file} notas",  # espagnol
+    "notas {file}", "{file} notas",  # portugais
+    "note {file}", "{file} note",  # italien
+    "notes {file}", "{file} notes",  # catalan
+    "note {file}", "{file} note",  # roumain
+    "note {file}", "{file} note",  # corse
+    "notae {file}", "{file} notae", "adnotationes {file}", "{file} adnotationes",  # latin
+    "anmerkungen {file}", "{file} anmerkungen", "fußnoten {file}", "{file} fußnoten",  # allemand
+    "noten {file}", "{file} noten", "voetnoten {file}", "{file} voetnoten",  # néerlandais
+    "noter {file}", "{file} noter", "fotnoter {file}", "{file} fotnoter",  # suédois
+    "noter {file}", "{file} noter", "fodnoter {file}", "{file} fodnoter",  # danois
+    "noter {file}", "{file} noter", "fotnoter {file}", "{file} fotnoter",  # norvégien
+    "athugasemdir {file}", "{file} athugasemdir",  # islandais
+    "viitteet {file}", "{file} viitteet", "alaviitteet {file}", "{file} alaviitteet",  # finnois
+    "jegyzetek {file}", "{file} jegyzetek", "lábjegyzetek {file}", "{file} lábjegyzetek",  # hongrois
+    "przypisy {file}", "{file} przypisy",  # polonais
+    "poznámky {file}", "{file} poznámky",  # tchèque
+    "bilješke {file}", "{file} bilješke", "fusnote {file}", "{file} fusnote",  # croate
+    "примечания {file}", "{file} примечания", "сноски {file}", "{file} сноски",  # russe
+    "примітки {file}", "{file} примітки", "виноски {file}", "{file} виноски",  # ukrainien
+    "σημειώσεις {file}", "{file} σημειώσεις", "υποσημειώσεις {file}", "{file} υποσημειώσεις",  # grec
+    "notlar {file}", "{file} notlar", "dipnotlar {file}", "{file} dipnotlar",  # turc
+    "nótaí {file}", "{file} nótaí", "fonótaí {file}", "{file} fonótaí",  # irlandais
+    "notoj {file}", "{file} notoj", "piednotoj {file}", "{file} piednotoj",  # espéranto
+]
+
+# La table des matières. Ce n'est pas une partie du livre : elle dit où sont les titres.
+table-of-contents = [
+    "table des matières", "sommaire", "index", "tdm",  # français
+    "table of contents", "contents", "toc",  # anglais
+    "índice", "índice general", "sumario", "tabla de contenido",  # espagnol
+    "índice", "sumário",  # portugais
+    "indice", "sommario",  # italien
+    "índex", "taula de continguts", "sumari",  # catalan
+    "cuprins",  # roumain
+    "indice", "sumariu",  # corse
+    "index", "index capitum",  # latin
+    "inhaltsverzeichnis", "inhalt",  # allemand
+    "inhoudsopgave", "inhoud",  # néerlandais
+    "innehållsförteckning", "innehåll",  # suédois
+    "indholdsfortegnelse", "indhold",  # danois
+    "innholdsfortegnelse", "innhold",  # norvégien
+    "efnisyfirlit",  # islandais
+    "sisällysluettelo", "sisällys",  # finnois
+    "tartalomjegyzék", "tartalom",  # hongrois
+    "spis treści",  # polonais
+    "obsah",  # tchèque
+    "sadržaj",  # croate
+    "содержание", "оглавление",  # russe
+    "зміст",  # ukrainien
+    "περιεχόμενα", "πίνακας περιεχομένων",  # grec
+    "içindekiler",  # turc
+    "clár ábhair", "clár",  # irlandais
+    "enhavo", "enhavtabelo",  # espéranto
+]
+
+# Une image.
+cover = [
+    "couverture", "première de couverture", "image de couverture", "jaquette",  # français
+    "cover", "front cover", "book cover", "cover image",  # anglais
+    "portada", "cubierta", "imagen de portada",  # espagnol
+    "capa", "capa frontal", "imagem da capa",  # portugais
+    "copertina", "prima di copertina", "immagine di copertina",  # italien
+    "coberta", "portada",  # catalan
+    "copertă", "coperta", "coperta față",  # roumain
+    "cupertina", "copertina",  # corse
+    "tegumentum", "involucrum",  # latin
+    "titelbild", "umschlag", "buchcover", "einband",  # allemand
+    "omslag", "voorkant", "kaft", "boekomslag",  # néerlandais
+    "omslag", "framsida",  # suédois
+    "forside", "omslag", "bogomslag",  # danois
+    "omslag", "forside", "bokomslag",  # norvégien
+    "kápa", "bókarkápa", "forsíða",  # islandais
+    "kansi", "etukansi", "kansikuva",  # finnois
+    "borító", "könyvborító", "első borító",  # hongrois
+    "okładka", "okładka przednia", "przednia okładka",  # polonais
+    "obálka", "přední obálka",  # tchèque
+    "naslovnica", "korice", "prednja korica",  # croate
+    "обложка",  # russe
+    "обкладинка",  # ukrainien
+    "εξώφυλλο",  # grec
+    "kapak", "ön kapak",  # turc
+    "clúdach", "clúdach tosaigh",  # irlandais
+    "kovrilo", "antaŭa kovrilo",  # espéranto
+]

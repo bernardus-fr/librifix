@@ -200,7 +200,7 @@ type = "text"
 default = "fra"
 ```
 
-Chaque réglage est déclaré sous `[options.son-nom]`, avec son type : `text`, `integer`, `boolean`, `list`, `table` (des noms libres, chacun avec un texte), ou `choice` avec ses `values`. Un réglage rangé dans une rubrique s'écrit `[options."notes.reference"]`. S'il accepte deux formes, il donne les deux : `type = ["choice", "list"]`. `folder = "conventions"` dit que ce réglage nomme un fichier, à chercher dans ce dossier. `per-book = true` marque ce qui est propre à un livre, et qu'un modèle ne doit pas recopier.
+Chaque réglage est déclaré sous `[options.son-nom]`, avec son type : `text`, `integer`, `boolean`, `list`, `table` (des noms libres, chacun avec un texte), ou `choice` avec ses `values`. Un réglage rangé dans une rubrique s'écrit `[options."notes.reference"]`. S'il accepte deux formes, il donne les deux : `type = ["choice", "list"]`. `merge = "add"` dit qu'une liste s'ajoute à celle du niveau précédent au lieu de la remplacer. `folder = "conventions"` dit que ce réglage nomme un fichier, à chercher dans ce dossier. `per-book = true` marque ce qui est propre à un livre, et qu'un modèle ne doit pas recopier.
 
 Un module existe sous deux formes, avec la même fiche et les mêmes règles :
 

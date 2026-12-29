@@ -38,6 +38,9 @@ pub fn classer<'a>(
         // Les notes d'abord : « notes chapitre 1 » ne doit pas être pris pour autre chose.
         if let Some((_, genre)) = de_la_partie.into_iter().next() {
             notes.push((fichier, genre));
+        } else if porte_un_nom(&fichier.chemin, &convention.table_des_matieres) {
+            let signalement = Signalement::a_verifier("contents-not-read");
+            signalements.push(signalement.dans_fichier(&fichier.chemin));
         } else if let Some((rang, genre)) = reconnaitre(&nom, convention) {
             if let Some(autre) = parties.iter().find(|p| p.genre == genre) {
                 // FIC-5 : choisir l'un des deux ferait disparaître l'autre.

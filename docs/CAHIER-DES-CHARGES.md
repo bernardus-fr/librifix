@@ -53,7 +53,7 @@ Nom du livre produit : le titre, sans les caractères interdits par le système.
 | CFG-1 | Format TOML, en UTF-8 | coûteux |
 | CFG-2 | Priorité croissante : programme, préférences, convention, projet, commande. La convention par défaut appartient au niveau « programme », même quand une autre la reprend avec `base` : sinon, comme elle est complète, elle masquerait toutes tes préférences. Sa copie dans un projet (PRJ-14) la remplace à ce même niveau | coûteux |
 | CFG-3 | Un réglage inconnu ou du mauvais type est une erreur qui donne le fichier, la ligne et le nom le plus proche (« `refrence` inconnu, voulais-tu `reference` ? »). Le core le trouve seul, avec les noms et les types déclarés dans la fiche du module. Le module contrôle ensuite le sens de ses réglages, s'il connaît `check` | facile |
-| CFG-4 | Une liste remplace celle du niveau précédent, elle ne s'y ajoute pas | coûteux |
+| CFG-4 | Une liste remplace celle du niveau précédent, elle ne s'y ajoute pas. Exception : si la fiche du module dit `merge = "add"`, comme pour les noms de fichiers, elle s'ajoute et passe devant. Une liste vide repart de zéro dans les deux cas | coûteux |
 | CFG-5 | `librifix config` affiche chaque réglage, sa valeur et le fichier qui l'a fixé | facile |
 | CFG-6 | Librifix marche sans aucun fichier de configuration | facile |
 | CFG-7 | Librifix ne modifie un fichier de configuration que si on le demande, et garde les commentaires | facile |
@@ -99,7 +99,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 
 | N° | Exigence | Changer |
 |---|---|---|
-| FIC-1 | Majuscules, accents, espaces, tirets, `_`, apostrophes et zéros en tête sont ignorés dans les noms | facile |
+| FIC-1 | Majuscules, accents, espaces, tirets, points, `_`, apostrophes et zéros en tête sont ignorés dans les noms | facile |
 | FIC-2 | Les parties connues sont, dans l'ordre du livre : page de garde, du même auteur, mentions légales, dédicace, épigraphe, préface, avant-propos, introduction, prologue, chapitre, épilogue, conclusion, postface, annexe, chronologie, glossaire, abréviations, bibliographie, index, remerciements, à propos de l'auteur, `other` avec un nom libre, achevé d'imprimer, quatrième de couverture. Leurs noms de fichiers viennent de la convention | facile |
 | FIC-3 | L'ordre est celui de la liste ci-dessus, puis le numéro. `order = [...]` dans les options de `reader` le remplace | facile |
 | FIC-4 | Un livre peut tenir dans un seul fichier, découpé grâce au motif de titre | facile |
@@ -107,6 +107,8 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | FIC-6 | Un `.txt` non reconnu : bloquant, jusqu'à ce qu'on le renomme ou qu'on l'ajoute à `ignore = [...]` dans les options de `import`. Un fichier ignoré n'est pas lu du tout | facile |
 | FIC-7 | Un trou dans les numéros (chapitres 1, 2, 4) : à vérifier | facile |
 | FIC-8 | Un autre fichier inconnu (`.odt`, `.pdf`) est signalé en info et laissé de côté | facile |
+| FIC-9 | Les noms sont reconnus dans 26 langues, quelle que soit celle du livre. Un nom qui désigne deux sortes de parties est une erreur de convention | facile |
+| FIC-10 | `index`, `sommaire` et `table des matières` désignent la table des matières, qui n'est pas une partie du livre. L'index de fin de livre s'appelle `index alphabétique` | coûteux |
 
 ### Texte
 
@@ -122,6 +124,17 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | TXT-8 | Une ligne qui correspond à `separator` devient une coupure entre deux scènes. Elle est cherchée avant le style : `***` seul n'est ni du gras ni de l'italique | facile |
 | TXT-9 | Un intertitre s'écrit `## Texte` (niveau 2) ou `### Texte` (niveau 3). Avec `guess-subheading`, il est aussi deviné : une ligne de 80 caractères au plus, qui commence par une majuscule ou un chiffre, sans ponctuation à la fin, après une ligne vide, et collée à un paragraphe d'au moins 80 caractères. Chaque intertitre deviné est à vérifier. Jamais dans les notes | facile |
 | TXT-10 | Les caractères de contrôle sont retirés du texte, et comptés en info : un epub ne peut pas les contenir | facile |
+| TXT-11 | Avant de lire, `reader` observe les retraits du livre entier, et dit en info ce qu'il en tire : si les paragraphes commencent par un alinéa, et quels retraits ressemblent à des niveaux de titres, avec quelle certitude. Les règles sont plus bas | facile |
+
+**Ce que les retraits veulent dire** (TXT-11). Une tabulation compte pour quatre espaces.
+
+- **Alinéa** : le retrait le plus courant, si au moins la moitié des paragraphes en ont un.
+- **Titre possible** : une ligne courte, sans ponctuation à la fin, qui commence par une majuscule ou un chiffre. Des lignes courtes qui se touchent sont des vers ou une adresse.
+- **Niveaux** : chaque retrait de titre, autre que l'alinéa, est un niveau. Le plus petit est le niveau 2. Le nombre d'espaces n'est fixé nulle part : c'est l'habitude de l'auteur qui compte.
+- **Certitude** : un niveau est sûr s'il a au moins trois titres, et aucun paragraphe au même retrait. Sinon, il est possible. S'il a plus de paragraphes que de titres, ce n'est pas un niveau.
+- **Faute de frappe** : un retrait voisin d'un autre, à un espace près et dix fois plus rare, le rejoint.
+- **Titres centrés** : leur milieu est aligné, pas leur début. Ils forment un seul niveau.
+- **Plus de cinq retraits différents** : aucun niveau n'en est tiré.
 
 ### Notes
 
@@ -493,7 +506,7 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 8, TXT-1 à 10, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 10, TXT-1 à 11, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
 
 Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 
@@ -551,4 +564,6 @@ Ces points ne bloquent pas les premières étapes, et rien de ce qui précède n
 - **Installer et mettre à jour des modules** écrits par d'autres.
 - **Comment une convention décrit une vraie division** (« Première partie »), dans les noms de fichiers ou dans le texte. Le format la prévoit déjà (LIV-13). À décider avant l'étape « un vrai livre ».
 - **Comment une convention décrit les listes, les vers, les tableaux, les liens et les exposants**, avec le moins de signes possible. Le format les prévoit déjà. À décider avec de vrais textes.
+- **Se servir de la langue du livre pour les noms de fichiers ambigus**, comme « prologo » : un prologue en italien, une préface en espagnol. Les noms seraient rangés par langue, celle du livre d'abord, les autres ensuite. À décider avec l'étape « un vrai livre ».
+- **Lire du markdown, du HTML et d'autres formats**, traduits vers le langage commun. Secondaire : quand le programme sera stable.
 - **Théâtre, formules.** Ils s'ajouteront au format du livre quand un vrai livre en aura besoin.

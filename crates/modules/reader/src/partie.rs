@@ -10,6 +10,7 @@ use librifix_contrat::livre::{
 use librifix_contrat::module::ErreurModule;
 use librifix_contrat::signalement::Signalement;
 
+use crate::analyse::Habitudes;
 use crate::convention::{Convention, SorteStyle};
 use crate::fichiers::PartieTrouvee;
 use crate::images::Images;
@@ -31,6 +32,15 @@ struct Lue<'a> {
     notes: Vec<(notes::Note, Vec<structure::Bloc>)>,
 }
 
+/// Le texte d'une partie, dont le titre et les notes ont été séparés.
+struct Separee<'a> {
+    fichier: &'a str,
+    fichier_notes: &'a str,
+    titre: Option<Ligne>,
+    corps: Vec<Ligne>,
+    notes: Notes,
+}
+
 /// Construit le livre à partir des fichiers classés.
 pub fn assembler(
     trouvees: &[PartieTrouvee],
@@ -39,9 +49,17 @@ pub fn assembler(
     signalements: &mut Vec<Signalement>,
 ) -> Result<Livre, ErreurModule> {
     let mut livre = Livre::new(trouvees.iter().map(PartieTrouvee::creer).collect());
+    let separees: Vec<Separee> = trouvees
+        .iter()
+        .map(|trouvee| separer(trouvee, convention, signalements))
+        .collect();
+    // Une seule partie ne montre pas toujours les habitudes de l'auteur : on regarde tout.
+    let corps: Vec<&[Ligne]> = separees.iter().map(|s| s.corps.as_slice()).collect();
+    signalements.extend(Habitudes::observer(&corps, convention).signalements());
+
     let mut lues = Vec::new();
-    for (partie, trouvee) in livre.parties.iter_mut().zip(trouvees) {
-        let lue = lire(trouvee, convention, images, signalements);
+    for (partie, separee) in livre.parties.iter_mut().zip(separees) {
+        let lue = lire(separee, convention, images, signalements);
         for (note, _) in &lue.notes {
             partie.notes.push(livre::Note {
                 id: String::new(),
@@ -62,13 +80,12 @@ pub fn assembler(
     Ok(livre)
 }
 
-/// Lit les fichiers d'une partie.
-fn lire<'a>(
+/// Lit les fichiers d'une partie, et sépare le titre, le texte et les notes.
+fn separer<'a>(
     trouvee: &PartieTrouvee<'a>,
     convention: &Convention,
-    images: &Images,
     signalements: &mut Vec<Signalement>,
-) -> Lue<'a> {
+) -> Separee<'a> {
     let fichier = trouvee.texte.chemin.as_str();
     let mut lignes = lire_lignes(trouvee.texte, signalements);
     let mut fichier_notes = fichier;
@@ -94,12 +111,36 @@ fn lire<'a>(
     // TXT-4 : les lignes vides avant le titre ne comptent pas.
     let debut = lignes.iter().position(|ligne| !ligne.est_vide());
     let titre = debut.map(|debut| lignes.drain(..=debut).next_back());
-    let titre = titre.flatten().map_or_else(Vec::new, |ligne| {
-        analyser(&ligne.texte, convention, ligne.numero)
-    });
-    if titre.is_empty() {
+    let titre = titre.flatten();
+    if titre.is_none() {
         signalements.push(Signalement::a_verifier("empty-text").dans_fichier(fichier));
     }
+    Separee {
+        fichier,
+        fichier_notes,
+        titre,
+        corps: lignes,
+        notes,
+    }
+}
+
+/// Lit le contenu d'une partie : ses blocs, et ceux de ses notes.
+fn lire<'a>(
+    separee: Separee<'a>,
+    convention: &Convention,
+    images: &Images,
+    signalements: &mut Vec<Signalement>,
+) -> Lue<'a> {
+    let Separee {
+        fichier,
+        fichier_notes,
+        titre,
+        corps,
+        notes,
+    } = separee;
+    let titre = titre.map_or_else(Vec::new, |ligne| {
+        analyser(&ligne.texte, convention, ligne.numero)
+    });
     let mut lire_blocs = |lignes: &[Ligne], fichier: &str, deviner: bool| {
         let lecture = Lecture {
             convention,
@@ -111,7 +152,7 @@ fn lire<'a>(
         signalements.extend(trouves);
         blocs
     };
-    let blocs = lire_blocs(&lignes, fichier, true);
+    let blocs = lire_blocs(&corps, fichier, true);
     let en_blocs = |note: notes::Note| {
         let blocs = lire_blocs(&note.lignes, fichier_notes, false);
         (note, blocs)

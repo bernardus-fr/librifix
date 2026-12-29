@@ -13,6 +13,7 @@ pub mod noms;
 use std::error::Error;
 use std::fmt;
 use std::ops::Range;
+use std::sync::OnceLock;
 
 use regex::Regex;
 
@@ -66,8 +67,8 @@ pub enum ErreurMotif {
     CaseInconnue(String),
     /// La même case revient deux fois.
     CaseRepetee(String),
-    /// L'expression régulière est refusée. Ce n'est pas attendu.
-    Expression(String),
+    /// Le motif est démesuré.
+    TropLong,
 }
 
 impl fmt::Display for ErreurMotif {
@@ -76,12 +77,15 @@ impl fmt::Display for ErreurMotif {
             Self::Vide => write!(f, "motif vide"),
             Self::CaseInconnue(nom) => write!(f, "case inconnue : {{{nom}}}"),
             Self::CaseRepetee(nom) => write!(f, "case répétée : {{{nom}}}"),
-            Self::Expression(cause) => write!(f, "motif refusé : {cause}"),
+            Self::TropLong => write!(f, "motif trop long"),
         }
     }
 }
 
 impl Error for ErreurMotif {}
+
+/// La taille maximale d'un motif, une fois transformé. Aucun vrai motif n'en approche.
+const TAILLE_MAX: usize = 10_000;
 
 /// Un morceau de motif.
 #[derive(Debug, Clone, PartialEq)]
@@ -96,10 +100,12 @@ enum Morceau {
 pub struct Motif {
     morceaux: Vec<Morceau>,
     cases: Vec<Case>,
-    /// Cherche au début d'un texte.
-    debut: Regex,
-    /// Cherche une ligne entière.
-    ligne: Regex,
+    expression: String,
+    /// Cherche au début d'un texte. Préparée à la première recherche : une convention a un
+    /// millier de noms de fichiers, et presque aucun ne sert.
+    debut: OnceLock<Option<Regex>>,
+    /// Cherche une ligne entière, préparée de la même façon.
+    ligne: OnceLock<Option<Regex>>,
 }
 
 /// Ce qu'un motif a trouvé.
@@ -171,25 +177,30 @@ impl Motif {
                 }
             }
         }
-        let preparer = |expression: String| {
-            Regex::new(&expression).map_err(|cause| ErreurMotif::Expression(cause.to_string()))
-        };
+        // Les lettres sont protégées et les cases sont fixes : seule la taille peut encore
+        // faire refuser l'expression. La vérifier ici évite un motif qui ne trouve rien.
+        if expression.len() > TAILLE_MAX {
+            return Err(ErreurMotif::TropLong);
+        }
         Ok(Self {
-            debut: preparer(format!("^(?:{expression})"))?,
-            ligne: preparer(format!("^(?:{expression})$"))?,
             morceaux,
             cases,
+            expression,
+            debut: OnceLock::new(),
+            ligne: OnceLock::new(),
         })
     }
 
     /// Dit si le motif reconnaît le début d'un texte.
     pub fn au_debut(&self, texte: &str) -> Option<Trouve> {
-        self.chercher(&self.debut, texte)
+        let preparer = || Regex::new(&format!("^(?:{})", self.expression)).ok();
+        self.chercher(self.debut.get_or_init(preparer).as_ref()?, texte)
     }
 
     /// Dit si le motif reconnaît une ligne entière (MOT-5).
     pub fn ligne(&self, ligne: &str) -> Option<Trouve> {
-        self.chercher(&self.ligne, ligne)
+        let preparer = || Regex::new(&format!("^(?:{})$", self.expression)).ok();
+        self.chercher(self.ligne.get_or_init(preparer).as_ref()?, ligne)
     }
 
     fn chercher(&self, expression: &Regex, texte: &str) -> Option<Trouve> {
@@ -372,6 +383,14 @@ mod tests {
         assert!(Motif::lire(r"\{nun}").unwrap().ligne("{nun}").is_some());
         assert!(Motif::lire(r"a\\b\c").unwrap().ligne(r"a\b\c").is_some());
         assert_eq!(Motif::lire("").unwrap_err(), ErreurMotif::Vide);
+        let demesure = "a".repeat(TAILLE_MAX + 1);
+        assert_eq!(Motif::lire(&demesure).unwrap_err(), ErreurMotif::TropLong);
+        assert!(
+            Motif::lire(&"(".repeat(TAILLE_MAX / 2))
+                .unwrap()
+                .ligne("a")
+                .is_none()
+        );
         let erreur = Motif::lire("{n}-{n}").unwrap_err();
         assert_eq!(erreur, ErreurMotif::CaseRepetee("n".to_string()));
     }

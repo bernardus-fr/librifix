@@ -308,6 +308,21 @@ fn cfg_2_les_preferences_et_les_conventions_personnelles_servent() {
 }
 
 #[test]
+fn cfg_4_un_nom_de_fichier_s_ajoute_a_ceux_qui_sont_connus() {
+    let toml = "[options.reader.files]\nchapter = [\"épisode {n}\"]\n".as_bytes();
+    let fichiers: [(&str, &[u8]); 4] = [
+        ("librifix.toml", toml),
+        ("sources/Épisode 2.txt", b"b"),
+        ("sources/chapitre 1.txt", b"a"),
+        ("sources/notes épisode 2.txt", b"[1] c"),
+    ];
+    let livre = lire_livre(&dossier("ajout", &fichiers));
+    let ids: Vec<&str> = livre.parties.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["chapter-1", "chapter-2"]);
+    assert_eq!(livre.parties[1].notes.len(), 1);
+}
+
+#[test]
 fn txt_1_un_vieux_fichier_garde_ses_accents() {
     let texte = b"\xc9t\xe9\r\n\r\nUn c\x9cur \xe0 prendre.\r\n";
     let livre = dossier("vieux", &[("chapitre1.txt", texte)]);

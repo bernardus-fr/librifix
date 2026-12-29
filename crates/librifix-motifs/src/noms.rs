@@ -1,5 +1,5 @@
 //! Les noms de fichiers, comparés sans tenir compte de ce qui varie d'une personne à
-//! l'autre : majuscules, accents, espaces, tirets, `_`, apostrophes et zéros (FIC-1).
+//! l'autre : majuscules, accents, espaces, tirets, points, `_`, apostrophes et zéros (FIC-1).
 
 use std::ops::Range;
 
@@ -98,12 +98,16 @@ fn simplifier(c: char) -> impl Iterator<Item = char> {
         'ł' | 'Ł' => "l".to_string(),
         'ø' | 'Ø' => "o".to_string(),
         'đ' | 'Đ' | 'ð' | 'Ð' => "d".to_string(),
+        'ß' | 'ẞ' => "ss".to_string(),
+        // Le i sans point du turc, et le sigma de fin de mot du grec.
+        'ı' => "i".to_string(),
+        'ς' => "σ".to_string(),
         c => c.to_lowercase().nfkd().collect(),
     };
     lettres
         .chars()
         .filter(|c| !is_combining_mark(*c) && !c.is_whitespace())
-        .filter(|c| !matches!(c, '-' | '_' | '\'' | '’' | '‐' | '‑' | '–' | '—'))
+        .filter(|c| !matches!(c, '-' | '_' | '.' | '\'' | '’' | '‐' | '‑' | '–' | '—'))
         .collect::<Vec<char>>()
         .into_iter()
 }
@@ -124,7 +128,34 @@ impl Motif {
 
     /// Dit si ce motif, lu avec [`Motif::lire_nom`], reconnaît un nom entier.
     pub fn nom(&self, nom: &Nom) -> Option<Trouve> {
-        self.ligne(&nom.simple)
+        // Écarte presque tous les motifs sans préparer leur expression régulière.
+        if let Some(Morceau::Lettres(debut)) = self.morceaux.first()
+            && !nom.simple.starts_with(debut.as_str())
+        {
+            return None;
+        }
+        if let Some(Morceau::Lettres(fin)) = self.morceaux.last()
+            && !nom.simple.ends_with(fin.as_str())
+        {
+            return None;
+        }
+        let trouve = self.ligne(&nom.simple)?;
+        // « autrefois » n'est pas « autre » suivi de « fois » : le texte libre commence un mot.
+        let commence_un_mot = trouve.place(Case::Texte).is_none_or(|place| {
+            let debut = nom
+                .places
+                .get(place.start)
+                .map_or(0, |origine| origine.start);
+            let avant = nom.origine[..debut].chars().next_back();
+            !avant.is_some_and(char::is_alphanumeric)
+        });
+        commence_un_mot.then_some(trouve)
+    }
+
+    /// Rend ce motif sous une forme unique : deux motifs de noms qui ont la même
+    /// reconnaissent les mêmes fichiers.
+    pub fn forme(&self) -> &str {
+        &self.expression
     }
 }
 
@@ -150,6 +181,10 @@ mod tests {
         assert_eq!(simple("Pre\u{301}face"), "preface");
         assert_eq!(simple("À propos de l’auteur"), "aproposdelauteur");
         assert_eq!(simple("Cœur"), "coeur");
+        assert_eq!(simple("1. fejezet"), "1fejezet");
+        assert_eq!(simple("FUSSNOTEN"), simple("Fußnoten"));
+        assert_eq!(simple("ΠΡΌΛΟΓΟΣ"), simple("πρόλογος"));
+        assert_eq!(simple("İÇİNDEKİLER"), simple("içindekiler"));
         assert_eq!(simple("chapitre 100"), "chapitre100");
         assert_eq!(simple("chapitre 0"), "chapitre0");
         assert_eq!(simple("a 0010 b 020"), "a10b20");
@@ -168,5 +203,9 @@ mod tests {
         assert_eq!(trouve.nombre(nom.simple()).as_deref(), Some("7"));
         assert!(motif.nom(&Nom::new("chapitre")).is_none());
         assert!(motif.nom(&Nom::new("mon chapitre 7")).is_none());
+
+        let motif = Motif::lire_nom("autre {text}").unwrap();
+        assert!(motif.nom(&Nom::new("autrefois")).is_none());
+        assert!(motif.nom(&Nom::new("autre_fois")).is_some());
     }
 }

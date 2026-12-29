@@ -8,6 +8,7 @@
 // Seule l'interface parle à l'utilisateur.
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
+mod analyse;
 mod convention;
 mod fichiers;
 mod images;
@@ -52,6 +53,10 @@ impl Module for Reader {
             (
                 "librifix",
                 include_str!("../../../../conventions/librifix.toml"),
+            ),
+            (
+                "file-names",
+                include_str!("../../../../conventions/file-names.toml"),
             ),
             (
                 "braces",

@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : relire l'étape 1.** Ses douze lots sont écrits. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.19. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -11,7 +11,7 @@ Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, s
 | **0. Installer** | `cargo run` affiche la version. Les contrôles automatiques tournent sur GitHub | cargo, crates, modules, tests |
 | **1. Langage commun et lecture** | `librifix inspect` lit le même chapitre écrit avec `[1]`, `{1}` ou `(1)` | `String` et `&str`, possession et emprunt, `enum`, `match`, `Result` |
 | **2. Un premier epub** | `librifix build mon_dossier` fabrique un epub simple, que les tests vérifient avec epubcheck | traits, bibliothèques XML et zip, gestion d'erreurs |
-| **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
+| **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `librifix review` propose de corriger les anomalies une par une. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
 | **4. Un vrai livre** | Images, couvertures, langues, métadonnées complètes, accessibilité, styles au choix | threads avec rayon, traitement d'images |
 | **5. Vieux txt** | `librifix detect` reconnaît la convention. Lignes recollées, mots coupés réparés, numéros de page retirés, notes de bas de page retrouvées | expressions régulières, algorithmes sur le texte |
 
@@ -63,5 +63,19 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 | **1.12** | `inspect` complet : français et anglais, `--json`, logs |
 
 Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
+
+Sept lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
+
+| Lot | Contenu |
+|---|---|
+| **1.13** | Les noms de fichiers dans 26 langues. Ceux de l'utilisateur s'ajoutent. `index.txt` est la table des matières |
+| **1.14** | L'analyse du livre entier, avant de le lire : les paragraphes ont-ils un alinéa ? combien d'espaces ou de tabulations par niveau ? combien de niveaux de titres ? Elle le montre, sans changer encore la lecture |
+| **1.15** | Les intertitres par alinéa, d'après cette analyse : un alinéa, titre 2 ; deux, titre 3. Ou `##` à `######`, jamais les deux à la fois |
+| **1.16** | La table des matières : ses niveaux, et chaque titre retrouvé dans son chapitre. Un titre introuvable est signalé |
+| **1.17** | Les divisions (« Première partie ») et l'ordre des chapitres, tirés de cette table |
+| **1.18** | `librifix convention` : lister, montrer, créer et vérifier une convention |
+| **1.19** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
+
+Choisir une solution et la retenir, avec `librifix review`, demande un projet où l'enregistrer : c'est à l'étape 3.
 
 L'étape est finie quand le même chapitre, écrit dans trois conventions, donne le même `Livre`, hors indication d'origine.

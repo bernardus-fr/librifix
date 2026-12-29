@@ -14,16 +14,12 @@ La troisième seule ne suffirait pas : décrire un livre avant de commencer, c'e
 
 ## À quoi ça ressemble
 
-L'essentiel de la convention par défaut. Elle est en entier dans [`conventions/librifix.toml`](../conventions/librifix.toml), avec tous les noms de fichiers reconnus :
+La convention par défaut est dans [`conventions/librifix.toml`](../conventions/librifix.toml). Les noms de fichiers sont à part, dans [`conventions/file-names.toml`](../conventions/file-names.toml). L'essentiel :
 
 ```toml
 name = "librifix"
 version = 1
-
-[files]                        # les noms de fichiers, dans l'ordre du livre
-preface = ["préface", "preface"]
-chapter = ["chapitre {n}", "chapter {n}"]
-notes = ["notes {file}", "{file} notes"]
+base = "file-names"            # les noms de fichiers reconnus
 
 [text]
 escape = '\'                   # \[3] reste [3]. Vide : désactivé
@@ -79,12 +75,30 @@ start = ["({n}) {text}", "{n}) {text}"]
 placement = "page-bottom"
 ```
 
+### Les noms de fichiers
+
+Ils sont reconnus dans 26 langues, quelle que soit celle du livre : français, anglais, espagnol, portugais, italien, catalan, roumain, corse, latin, allemand, néerlandais, suédois, danois, norvégien, islandais, finnois, hongrois, polonais, tchèque, croate, russe, ukrainien, grec, turc, irlandais et espéranto.
+
+Les tiens **s'ajoutent** à ceux-là. Dans ta convention :
+
+```toml
+[files]
+chapter = ["épisode {n}"]
+```
+
+`chapitre 1.txt` et `épisode 2.txt` sont alors deux chapitres. Dans un projet, la rubrique s'écrit `[options.reader.files]`. Pour repartir de zéro, vide la liste dans une convention (`chapter = []`), et donne tes noms dans une autre qui la reprend.
+
+Un nom ne peut désigner qu'une sorte de partie : sinon, Librifix refuse et dit laquelle des deux.
+
+### Les mots-clés
+
 Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écrire et partager sa convention :
 
 | Mot-clé | Sens |
 |---|---|
 | `files` et ses parties | les noms de fichiers : `preface` (préface), `foreword` (avant-propos), `chapter` (chapitre), `afterword` (postface), `appendix` (annexe), `acknowledgments` (remerciements), `back-cover` (quatrième de couverture)... |
 | `cover` | l'image de couverture |
+| `table-of-contents` | la table des matières : `sommaire`, `index`... Ce n'est pas une partie du livre |
 | `title`, `subheading`, `paragraph`, `separator` | titre, intertitre, paragraphe, coupure entre deux scènes |
 | `guess-subheading` | deviner les intertitres écrits sans signe. Chacun est listé à vérifier |
 | `escape`, `html` | le signe qui annule un appel ou un style, les balises HTML |
@@ -106,7 +120,7 @@ Un motif s'écrit comme un exemple, avec des cases à remplir. Tout ce qui est h
 | `{text}`, `{caption}` | du texte |
 | `{file}` | le nom d'un fichier du livre |
 
-Un mot inconnu entre accolades, comme `{nun}`, est une erreur. On peut donner plusieurs motifs pour la même chose. Pour les noms de fichiers, majuscules, accents, espaces, tirets, apostrophes et zéros sont ignorés.
+Un mot inconnu entre accolades, comme `{nun}`, est une erreur. On peut donner plusieurs motifs pour la même chose. Pour les noms de fichiers, majuscules, accents, espaces, tirets, points, apostrophes et zéros sont ignorés.
 
 Trois règles s'appliquent toujours, quelle que soit la convention :
 - **Un appel ne devient un lien que si la note existe.** `(1954)` reste donc une année. Pour des signes courants dans un texte, comme `(2)` ou `²`, ça ne suffit pas : « 5 m² » deviendrait un appel à la note 2. `reference-order = "sequential"` demande en plus que le premier appel de chaque note suive la numérotation, et laisse le texte tel quel sinon.

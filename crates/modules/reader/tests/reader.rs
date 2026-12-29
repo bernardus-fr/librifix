@@ -31,7 +31,14 @@ fn la_fiche_et_les_phrases_sont_justes() {
         .collect();
     assert_eq!(codes[0], codes[1], "les langues n'ont pas les mêmes codes");
     // Chaque code écrit dans le programme a une phrase.
-    for source in ["fichiers", "partie", "structure", "convention", "lib"] {
+    for source in [
+        "analyse",
+        "fichiers",
+        "partie",
+        "structure",
+        "convention",
+        "lib",
+    ] {
         let chemin = format!("{}/src/{source}.rs", env!("CARGO_MANIFEST_DIR"));
         let source = fs::read_to_string(chemin).unwrap();
         for appel in ["info(\"", "a_verifier(\"", "bloquant(\""] {
@@ -72,6 +79,65 @@ fn fic_1_a_3_les_parties_sont_reconnues_et_rangees() {
     assert_eq!(parties, attendues);
     assert_eq!(lu.codes(), ["missing-number Chapitre_10.txt"]);
     assert_eq!(lu.signalements[0].valeurs["numbers"], "3-9");
+}
+
+/// Essaie chaque nom de `file-names.toml`, dans les 26 langues.
+#[test]
+fn fic_2_chaque_nom_fourni_designe_la_bonne_partie() {
+    let options = options("librifix", "");
+    let noms = options["files"].as_object().unwrap();
+    let nombre = noms.values().map(|v| v.as_array().unwrap().len()).max();
+    let mut essayes = 0;
+    for i in 0..nombre.unwrap() {
+        // Un nom de chaque sorte à la fois : deux fichiers pour la même partie bloqueraient.
+        let mut fichiers = Vec::new();
+        let mut attendues = Vec::new();
+        for (sorte, motifs) in noms {
+            let hors_texte = ["notes", "cover", "table-of-contents"].contains(&sorte.as_str());
+            if let (false, Some(motif)) = (hors_texte, motifs.get(i)) {
+                let nom = motif.as_str().unwrap();
+                let nom = nom.replace("{n}", "3").replace("{text}", "Cartes");
+                // En majuscules et sans espaces, le nom doit être reconnu aussi.
+                let nom = [nom.clone(), nom.to_uppercase().replace(' ', "_")][i % 2].clone();
+                fichiers.push((format!("{nom}.txt"), "Titre"));
+                attendues.push(sorte.replace('-', "_"));
+            }
+        }
+        let fichiers: Vec<(&str, &str)> = fichiers.iter().map(|(n, t)| (n.as_str(), *t)).collect();
+        let lu = lire_avec(&options, &fichiers);
+        let sortes = lu.livre.parties.iter();
+        let sortes = sortes.map(|p| serde_json::to_value(&p.genre.sorte).unwrap());
+        let mut sortes: Vec<String> = sortes.map(|s| s.as_str().unwrap().to_string()).collect();
+        sortes.sort();
+        attendues.sort();
+        assert_eq!(sortes, attendues, "{fichiers:?}");
+        essayes += fichiers.len();
+    }
+    assert!(essayes > 800, "seulement {essayes} noms");
+}
+
+#[test]
+fn fic_9_un_nom_ne_designe_qu_une_sorte_de_partie() {
+    let options = options(
+        "librifix",
+        "[files]\nchapter = [\"PREFACE\"]\npreface = [\"préface\"]",
+    );
+    let defauts = Reader.verifier(&options);
+    assert_eq!(defauts.len(), 1, "{defauts:?}");
+    assert_eq!(defauts[0].code, "name-used-twice");
+    assert_eq!(defauts[0].reglage.as_deref(), Some("files.chapter"));
+}
+
+#[test]
+fn fic_10_index_est_la_table_des_matieres() {
+    let lu = lire(&[
+        ("chapitre1.txt", "a"),
+        ("index.txt", "Sommaire"),
+        ("Index alphabétique.txt", "Turing, 12"),
+    ]);
+    let sortes: Vec<&SortePartie> = lu.livre.parties.iter().map(|p| &p.genre.sorte).collect();
+    assert_eq!(sortes, [&SortePartie::Chapitre, &SortePartie::Index]);
+    assert_eq!(lu.codes(), ["contents-not-read index.txt"]);
 }
 
 #[test]
@@ -282,6 +348,160 @@ fn txt_9_ce_qui_ressemble_a_un_intertitre_n_en_est_pas_un() {
         let blocs = chapitre(&texte).blocs();
         assert!(blocs.iter().all(|b| b.starts_with("p ")), "{blocs:?}");
     }
+}
+
+// Habitudes du livre
+
+/// Lit des chapitres et rend ce que l'analyse du livre a observé, sous une forme courte.
+fn habitudes(chapitres: &[String]) -> Vec<String> {
+    let fichiers: Vec<(String, String)> = (1..)
+        .zip(chapitres)
+        .map(|(n, texte)| (format!("chapitre{n}.txt"), format!("Titre\n\n{texte}")))
+        .collect();
+    let fichiers: Vec<(&str, &str)> = fichiers.iter().map(|(n, t)| (&**n, &**t)).collect();
+    let lu = lire(&fichiers);
+    let habitudes = lu
+        .signalements
+        .iter()
+        .filter(|s| s.code.starts_with("habit-"));
+    habitudes
+        .map(|s| {
+            let valeur = |nom| {
+                s.valeurs
+                    .get(nom)
+                    .map_or(String::new(), |v| format!(" {nom}={v}"))
+            };
+            let valeurs: String = ["level", "width", "count", "total"].map(valeur).concat();
+            format!("{}{valeurs}", &s.code["habit-".len()..])
+        })
+        .collect()
+}
+
+/// Écrit des titres, chacun entre deux paragraphes. Chaque ligne reçoit son retrait.
+fn chapitre_en_retrait(paragraphe: &str, titres: &[&str]) -> String {
+    let morceaux = titres.iter().map(|retrait| {
+        format!("{retrait}Un titre\n\n{paragraphe}{LONG}\n{paragraphe}— Oui, dit-il.\n\n")
+    });
+    morceaux.collect()
+}
+
+#[test]
+fn txt_11_les_niveaux_de_titres_ressortent_des_retraits() {
+    let quatre = "    ";
+    let livre = chapitre_en_retrait("", &[quatre, "\t\t", "\t", quatre, "\t\t", "        "]);
+    let attendus = [
+        "heading level=2 width=4 count=3",
+        "heading level=3 width=8 count=3",
+    ];
+    assert_eq!(habitudes(&[livre]), attendus);
+
+    // Un seul espace de différence suffit, si l'auteur s'y tient.
+    let livre = chapitre_en_retrait("", &[" ", "  ", " ", "  ", " ", "  ", "  "]);
+    let attendus = [
+        "heading level=2 width=1 count=3",
+        "heading level=3 width=2 count=4",
+    ];
+    assert_eq!(habitudes(&[livre]), attendus);
+}
+
+#[test]
+fn txt_11_un_alinea_a_chaque_paragraphe_n_est_pas_un_titre() {
+    let livre = chapitre_en_retrait("    ", &["    ", "        ", "        ", "        "]);
+    let attendus = [
+        "indent width=4 count=8 total=8",
+        "heading level=2 width=8 count=3",
+    ];
+    assert_eq!(habitudes(&[livre]), attendus);
+}
+
+#[test]
+fn txt_11_une_ligne_courte_a_l_alinea_reste_un_paragraphe() {
+    // Quatre lignes courtes et trois paragraphes, tous au même retrait.
+    let texte = format!("    Un titre\n\n    {LONG}\n\n").repeat(3) + "    Un titre";
+    assert_eq!(habitudes(&[texte]), ["indent width=4 count=3 total=3"]);
+}
+
+#[test]
+fn txt_11_un_paragraphe_au_meme_retrait_fait_douter() {
+    let titres = chapitre_en_retrait("", &["    ", "    ", "    "]);
+    let livre = format!("{titres}    {LONG}");
+    assert_eq!(
+        habitudes(&[livre]),
+        ["heading-possible level=2 width=4 count=3"]
+    );
+}
+
+#[test]
+fn txt_11_les_lignes_coupees_ne_comptent_pas() {
+    let options = options("librifix", "[structure]\nparagraph = \"blank-line\"");
+    // Seule la première ligne de chaque paragraphe a un alinéa.
+    let paragraphe = "   Une ligne coupée,\nune autre ligne,\net une dernière.\n\n";
+    let texte = format!("Titre\n\n{}", paragraphe.repeat(3));
+    let lu = lire_avec(&options, &[("chapitre1.txt", &texte)]);
+    assert_eq!(lu.codes(), ["habit-indent -"]);
+    assert_eq!(lu.signalements[0].valeurs["total"], 3);
+}
+
+#[test]
+fn txt_11_le_livre_entier_est_observe() {
+    let chapitre = chapitre_en_retrait("", &["  "]);
+    assert_eq!(
+        habitudes(std::slice::from_ref(&chapitre)),
+        ["heading-possible level=2 width=2 count=1"]
+    );
+    let livre = vec![chapitre; 3];
+    assert_eq!(habitudes(&livre), ["heading level=2 width=2 count=3"]);
+}
+
+#[test]
+fn txt_11_un_retrait_mal_compte_rejoint_son_voisin() {
+    let mut titres = vec!["    "; 10];
+    titres.push("   ");
+    let livre = chapitre_en_retrait("", &titres);
+    assert_eq!(habitudes(&[livre]), ["heading level=2 width=4 count=11"]);
+}
+
+#[test]
+fn txt_11_ce_qui_est_en_retrait_n_est_pas_toujours_un_titre() {
+    let vers = "    Mignonne, allons voir si la rose\n    Qui ce matin avait déclose\n".repeat(3);
+    let citation = format!("    {LONG}\n\n    Un titre\n\n    {LONG}\n\n{LONG}\n{LONG}\n{LONG}");
+    let signes = "    ## Un\n\n    * * *\n\n    Photo.png: Une image\n\n".repeat(3);
+    for texte in [
+        vers,
+        citation,
+        signes,
+        format!("{LONG}\n\nUn titre\n\n{LONG}"),
+    ] {
+        assert_eq!(
+            habitudes(std::slice::from_ref(&texte)),
+            Vec::<String>::new(),
+            "{texte}"
+        );
+    }
+}
+
+#[test]
+fn txt_11_des_titres_centres_ne_donnent_qu_un_niveau() {
+    let titres = [
+        "Un",
+        "Un titre plus long",
+        "Le tout dernier titre du livre",
+        "Trois mots ici",
+    ];
+    let centrer = |titre: &&str| {
+        let marge = " ".repeat((60 - titre.chars().count()) / 2);
+        format!("{marge}{titre}\n\n{LONG}\n\n")
+    };
+    let livre: String = titres.iter().map(centrer).collect();
+    assert_eq!(habitudes(&[livre]), ["centered count=4"]);
+}
+
+#[test]
+fn txt_11_trop_de_retraits_differents_ne_donnent_aucun_niveau() {
+    let retraits: Vec<String> = (1..=6).map(|n| " ".repeat(n * 3)).collect();
+    let retraits: Vec<&str> = retraits.iter().map(String::as_str).collect();
+    let livre = chapitre_en_retrait("", &retraits);
+    assert_eq!(habitudes(&[livre]), ["irregular count=6"]);
 }
 
 // Notes

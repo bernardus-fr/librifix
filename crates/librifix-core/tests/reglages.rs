@@ -34,6 +34,10 @@ const FICHE: &str = r#"
     type = "integer"
     default = 10
 
+    [options."files.chapter"]
+    type = "list"
+    merge = "add"
+
     [options.alt]
     type = "table"
     default = {}
@@ -42,7 +46,7 @@ const FICHE: &str = r#"
 const FOURNIS: [(&str, &str); 4] = [
     (
         "defaut",
-        "name = \"defaut\"\nversion = 1\n[notes]\nreference = [\"[{n}]\"]\nplacement = \"file\"",
+        "name = \"defaut\"\nversion = 1\n[files]\nchapter = [\"chapitre\"]\n[notes]\nreference = [\"[{n}]\"]\nplacement = \"file\"",
     ),
     (
         "accolades",
@@ -99,7 +103,7 @@ fn projet(toml: &str) -> Couches {
 #[test]
 fn cfg_6_et_cnv_1_sans_aucun_fichier_la_convention_fournie_s_applique() {
     let attendu = json!({
-        "convention": "defaut", "alt": {},
+        "convention": "defaut", "alt": {}, "files": {"chapter": ["chapitre"]},
         "notes": {"reference": ["[{n}]"], "placement": "file", "max": 10}
     });
     assert_eq!(valeurs(&Couches::default()), attendu);
@@ -137,6 +141,24 @@ fn cfg_4_une_liste_remplace_la_precedente() {
     let valeurs = valeurs(&projet("[options.lecteur]\nconvention = \"fin\""));
     assert_eq!(valeurs["notes"]["reference"], json!(["{{n}}"]));
     assert_eq!(valeurs["notes"]["placement"], "end");
+}
+
+#[test]
+fn cfg_4_les_noms_de_fichiers_s_ajoutent() {
+    let mut couches = projet("[options.lecteur.files]\nchapter = [\"partie\", \"chapitre\"]");
+    let chapitres = |couches: &Couches| valeurs(couches)["files"]["chapter"].clone();
+    assert_eq!(chapitres(&couches), json!(["partie", "chapitre"]));
+    couches.preferences = fichier(
+        "config.toml",
+        "[options.lecteur.files]\nchapter = [\"kap\"]",
+    );
+    assert_eq!(chapitres(&couches), json!(["partie", "chapitre", "kap"]));
+
+    // Une liste vide repart de zéro, et les niveaux suivants s'ajoutent à nouveau.
+    couches.preferences = fichier("config.toml", "[options.lecteur.files]\nchapter = []");
+    assert_eq!(chapitres(&couches), json!(["partie", "chapitre"]));
+    couches.projet = None;
+    assert_eq!(chapitres(&couches), json!([]));
 }
 
 #[test]

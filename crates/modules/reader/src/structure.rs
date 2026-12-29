@@ -166,8 +166,8 @@ fn sans_echappement_de_ligne<'a>(texte: &'a str, convention: &Convention) -> &'a
     }
 }
 
-/// Devine un intertitre : une ligne courte, sans ponctuation à la fin, après une ligne vide,
-/// et collée à un paragraphe.
+/// Devine un intertitre : une ligne qui a la forme d'un titre, après une ligne vide, et
+/// collée à un paragraphe.
 fn semble_un_intertitre(lignes: &[Ligne], i: usize, convention: &Convention) -> bool {
     if !convention.deviner_intertitres || convention.ligne_vide {
         return false;
@@ -175,13 +175,17 @@ fn semble_un_intertitre(lignes: &[Ligne], i: usize, convention: &Convention) -> 
     let texte = lignes[i].texte.as_str();
     let apres_un_vide = i == 0 || lignes[i - 1].est_vide();
     let paragraphe = lignes.get(i + 1).map_or(0, |l| l.texte.chars().count());
-    let longueur = texte.chars().count();
+    apres_un_vide
+        && a_la_forme_d_un_titre(texte)
+        && paragraphe >= PARAGRAPHE_MIN
+        && paragraphe > texte.chars().count()
+}
+
+/// Dit si un texte est court, commence comme un titre et n'a pas de ponctuation à la fin.
+pub fn a_la_forme_d_un_titre(texte: &str) -> bool {
     let debut = texte.chars().next();
     let fin = texte.chars().next_back();
-    apres_un_vide
-        && longueur <= INTERTITRE_MAX
-        && paragraphe >= PARAGRAPHE_MIN
-        && paragraphe > longueur
+    texte.chars().count() <= INTERTITRE_MAX
         // Une minuscule ou un tiret commence une phrase coupée ou un dialogue.
         && debut.is_some_and(|c| c.is_uppercase() || c.is_ascii_digit())
         && fin.is_some_and(|c| c.is_alphanumeric() || matches!(c, ')' | '»' | '"' | '\'' | '’'))

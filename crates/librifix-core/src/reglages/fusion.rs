@@ -2,7 +2,8 @@
 //! préférences, la convention, le projet, la commande.
 //!
 //! Chaque couche cache la précédente, valeur par valeur. Une liste cache toute la liste
-//! précédente (CFG-4). Chaque valeur retient d'où elle vient.
+//! précédente, sauf si la fiche demande de les ajouter (CFG-4). Chaque valeur retient d'où
+//! elle vient.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -89,18 +90,18 @@ pub fn assembler(couches: &Couches, module: &PourModule) -> Result<Reglages, Vec
         })
     };
     let preferences = section(&couches.preferences, &mut defauts);
-    let mut projet = section(&couches.projet, &mut defauts);
-    if let (Some(etape), Some(fichier)) = (module.etape, &couches.projet) {
+    let projet = section(&couches.projet, &mut defauts);
+    let mut etape = Reglages::default();
+    if let (Some(ecrite), Some(fichier)) = (module.etape, &couches.projet) {
         // La ligne exacte n'est pas connue dans une liste : celle de la chaîne la remplace.
         let steps = ["pipeline".to_string(), "steps".to_string()];
         let places = FichierReglages::a_cet_endroit(fichier.origine(&steps));
-        let lus = lire_table(etape, &places, &[], module.fiche, &mut defauts);
-        projet.recouvrir(lus);
+        etape = lire_table(ecrite, &places, &[], module.fiche, &mut defauts);
     }
     let commande = lire_commande(&couches.commande, module.fiche, &mut defauts);
 
     // Les fichiers nommés se choisissent avec tous les autres niveaux, y compris la commande.
-    let mut nommes = Reglages::default();
+    let mut nommes = Vec::new();
     for (reglage, declare) in &module.fiche.reglages {
         let Some(dossier) = &declare.dossier else {
             continue;
@@ -115,22 +116,25 @@ pub fn assembler(couches: &Couches, module: &PourModule) -> Result<Reglages, Vec
         if let Some(defaut) = defaut {
             // Il reste au niveau du programme, sinon il masquerait les préférences (CFG-2).
             let origine = Origine::default();
-            programme.recouvrir(recherche.charger(defaut, &origine, &mut defauts));
+            for couche in recherche.charger(defaut, &origine, &mut defauts) {
+                programme.recouvrir(couche, module.fiche);
+            }
         }
-        let choisi = [&commande, &projet, &preferences]
+        let choisi = [&commande, &etape, &projet, &preferences]
             .into_iter()
             .find_map(|couche| couche.valeurs.get(reglage));
         if let Some(choisi) = choisi
             && let Some(choix) = choisi.valeur.as_str()
             && Some(choix) != defaut
         {
-            nommes.recouvrir(recherche.charger(choix, &choisi.origine, &mut defauts));
+            nommes.extend(recherche.charger(choix, &choisi.origine, &mut defauts));
         }
     }
 
     let mut reglages = programme;
-    for couche in [preferences, nommes, projet, commande] {
-        reglages.recouvrir(couche);
+    let couches = [preferences].into_iter().chain(nommes);
+    for couche in couches.chain([projet, etape, commande]) {
+        reglages.recouvrir(couche, module.fiche);
     }
     if defauts.is_empty() {
         Ok(reglages)
@@ -141,8 +145,24 @@ pub fn assembler(couches: &Couches, module: &PourModule) -> Result<Reglages, Vec
 
 impl Reglages {
     /// Pose une couche au-dessus de celle-ci.
-    fn recouvrir(&mut self, couche: Self) {
-        self.valeurs.extend(couche.valeurs);
+    fn recouvrir(&mut self, couche: Self, fiche: &Fiche) {
+        for (nom, mut valeur) in couche.valeurs {
+            let s_ajoute = fiche.reglages.get(&nom).is_some_and(|r| r.s_ajoute);
+            if s_ajoute
+                && let Value::Array(nouvelles) = &mut valeur.valeur
+                // Une liste vide coupe la rubrique (CNV-3) : rien n'y est repris.
+                && !nouvelles.is_empty()
+                && let Some(Value::Array(anciennes)) = self.valeurs.get(&nom).map(|v| &v.valeur)
+            {
+                // Les nouvelles passent devant : la première qui convient gagne.
+                for ancienne in anciennes {
+                    if !nouvelles.contains(ancienne) {
+                        nouvelles.push(ancienne.clone());
+                    }
+                }
+            }
+            self.valeurs.insert(nom, valeur);
+        }
     }
 
     /// Rend les réglages sous la forme donnée au module : `notes.reference` est rangé dans
@@ -178,9 +198,13 @@ struct Recherche<'a> {
 }
 
 impl Recherche<'_> {
-    /// Charge un fichier et ceux qu'il reprend avec `base`, empilés du plus lointain au plus
-    /// proche. `origine` est l'endroit où ce nom est écrit.
-    fn charger(&self, nom: &str, origine: &Origine, defauts: &mut Vec<Signalement>) -> Reglages {
+    /// Charge un fichier et ceux qu'il reprend avec `base`, du plus lointain au plus proche. `origine` est l'endroit où ce nom est écrit.
+    fn charger(
+        &self,
+        nom: &str,
+        origine: &Origine,
+        defauts: &mut Vec<Signalement>,
+    ) -> Vec<Reglages> {
         let est_defaut = Some(nom) == self.defaut;
         let mut pile = Vec::new();
         let mut vus: Vec<String> = Vec::new();
@@ -232,11 +256,8 @@ impl Recherche<'_> {
             }
             vus.push(nom);
         }
-        let mut reglages = Reglages::default();
-        for couche in pile.into_iter().rev() {
-            reglages.recouvrir(couche);
-        }
-        reglages
+        pile.reverse();
+        pile
     }
 
     /// Cherche dans les dossiers, puis parmi les fichiers fournis avec le module.

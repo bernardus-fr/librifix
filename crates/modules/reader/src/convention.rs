@@ -2,7 +2,7 @@
 //!
 //! Tout vient des réglages. Aucune façon d'écrire n'est fixée ici (CNV-1).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use librifix_contrat::livre::{Objet, SortePartie};
 use librifix_contrat::signalement::Signalement;
@@ -116,6 +116,7 @@ pub struct Convention {
     pub parties: Vec<(SortePartie, Vec<Motif>)>,
     pub fichiers_notes: Vec<Motif>,
     pub couverture: Vec<Motif>,
+    pub table_des_matieres: Vec<Motif>,
     /// Le signe qui annule un appel ou un style. Vide : aucun.
     pub echappement: String,
     pub html: bool,
@@ -165,7 +166,7 @@ impl Convention {
             lecteur.pas_encore("notes.placement", &notes.placement);
         }
 
-        let parties = PARTIES
+        let parties: Vec<(SortePartie, Vec<Motif>)> = PARTIES
             .into_iter()
             .map(|(cle, sorte)| {
                 (
@@ -174,6 +175,13 @@ impl Convention {
                 )
             })
             .collect();
+        let table = "table-of-contents";
+        let table_des_matieres = lecteur.noms("files.table-of-contents", noms(table), None);
+        let cles = PARTIES.iter().map(|(cle, _)| *cle);
+        let motifs = parties.iter().map(|(_, motifs)| motifs);
+        let mut sortes: Vec<(&str, &Vec<Motif>)> = cles.zip(motifs).collect();
+        sortes.push((table, &table_des_matieres));
+        lecteur.refuser_doublons(&sortes, &options.files);
         let mut intertitres = Vec::new();
         for (niveau, nom, motifs) in [
             (2, "structure.subheading", &structure.subheading),
@@ -206,6 +214,7 @@ impl Convention {
             parties,
             fichiers_notes: lecteur.noms("files.notes", noms("notes"), Some(Case::Fichier)),
             couverture: lecteur.noms("files.cover", noms("cover"), None),
+            table_des_matieres,
             ordre: options.order,
             echappement: options.text.escape,
             html: options.text.html,
@@ -287,6 +296,36 @@ impl Lecteur {
         motifs.iter().filter_map(en_style).collect()
     }
 
+    /// Refuse un nom de fichier qui désigne deux sortes de parties : le choix se ferait au
+    /// hasard de l'ordre.
+    fn refuser_doublons(
+        &mut self,
+        sortes: &[(&str, &Vec<Motif>)],
+        ecrits: &BTreeMap<String, Vec<String>>,
+    ) {
+        let mut connus: HashMap<&str, &str> = HashMap::new();
+        let mut vus = HashSet::new();
+        for (cle, motifs) in sortes {
+            for motif in *motifs {
+                let autre = *connus.entry(motif.forme()).or_insert(cle);
+                // « colofón » et « colofon » sont le même nom : un seul message suffit.
+                if autre == *cle || !vus.insert((motif.forme(), *cle)) {
+                    continue;
+                }
+                let meme = |ecrit: &&String| {
+                    Motif::lire_nom(ecrit).is_ok_and(|lu| lu.forme() == motif.forme())
+                };
+                let ecrit = ecrits.get(*cle).and_then(|noms| noms.iter().find(meme));
+                let defaut = Signalement::bloquant("name-used-twice")
+                    .avec("name", ecrit.map_or("", String::as_str))
+                    .avec("first", autre)
+                    .avec("second", *cle);
+                self.defauts
+                    .push(defaut.sur_reglage(&format!("files.{cle}")));
+            }
+        }
+    }
+
     fn pas_encore(&mut self, nom: &str, valeur: &str) {
         let defaut = Signalement::bloquant("not-yet-supported").avec("value", valeur);
         self.defauts.push(defaut.sur_reglage(nom));
@@ -308,9 +347,7 @@ fn refus(nom: &str, motif: &str, cause: ErreurMotif) -> Signalement {
         ErreurMotif::CaseRepetee(case) => {
             Signalement::bloquant("pattern-repeated-slot").avec("slot", case)
         }
-        ErreurMotif::Expression(detail) => {
-            Signalement::bloquant("pattern-refused").avec("detail", detail)
-        }
+        ErreurMotif::TropLong => Signalement::bloquant("pattern-too-long"),
     };
     defaut.avec("pattern", motif).sur_reglage(nom)
 }
