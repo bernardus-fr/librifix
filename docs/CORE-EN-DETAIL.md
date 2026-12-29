@@ -1,6 +1,6 @@
 # Le core en détail
 
-Le core raconté comme si on l'écrivait : quels fichiers, ce qu'il y a dedans, ce qui se passe quand on lance la commande. Pas de code ici, seulement des descriptions. Les noms peuvent encore changer en écrivant.
+Le core raconté comme si on l'écrivait : quels fichiers, ce qu'il y a dedans, ce qui se passe quand on lance la commande. Pas de code ici, seulement des descriptions. Ce qui est marqué (étape 3) n'est pas encore écrit : son nom peut changer.
 
 Trois mots de Rust suffisent pour lire :
 
@@ -20,42 +20,44 @@ librifix-contrat/            LE LANGAGE COMMUN
 ├── livre.rs                 à quoi ressemble un livre
 ├── texte_brut.rs            à quoi ressemble du texte pas encore structuré
 ├── identifiants.rs          donner un identifiant à chaque bloc
+├── liens.rs                 trouver les liens qui ne mènent nulle part
 ├── matiere.rs               les cinq matières, les lire et les écrire dans un dossier
 ├── versions.rs              convertir un ancien format
 ├── signalement.rs           ce qu'on dit à l'utilisateur
-├── echange.rs               les demandes et les réponses
+├── echange.rs               les messages d'un module externe (étape 3)
 ├── fiche.rs                 la fiche module.toml
 └── module.rs                ce que tout module sait faire
 
 librifix-core/               LE CHEF D'ATELIER
 ├── lib.rs                   les opérations : construire, inspecter, détecter...
 ├── erreur.rs                tout ce qui peut empêcher de travailler
-├── machine.rs               combien de cœurs
+├── preferences.rs           les préférences de l'utilisateur
+├── projet.rs                ouvrir un projet, et en créer un (étape 3)
+├── gabarit.rs               les modèles de projet (étape 3)
+├── verrou.rs                un seul Librifix à la fois (étape 3)
+├── ecriture.rs              écrire sans laisser un fichier à moitié fait (étape 2)
 ├── reglages/
-│   ├── fichiers.rs          trouver et lire les fichiers TOML
-│   ├── fusion.rs            les assembler, en retenant d'où vient chaque valeur
-│   └── repartition.rs       donner à chaque module ce qui le concerne
-├── projet/
-│   ├── projet.rs            ouvrir ou créer un projet
-│   ├── gabarit.rs           les modèles de projet
-│   ├── verrou.rs            un seul Librifix à la fois
-│   └── ecriture.rs          écrire sans jamais laisser un fichier à moitié fait
+│   ├── fichiers.rs          lire un fichier TOML en retenant ses lignes
+│   ├── fusion.rs            assembler les réglages d'un module, et les contrôler
+│   └── proche.rs            trouver le nom le plus proche d'une faute de frappe
 ├── chaine/
 │   ├── catalogue.rs         les modules disponibles
-│   ├── placement.rs         trouver la place logique d'un module
+│   ├── placement.rs         trouver la place logique d'un module (étape 3)
 │   ├── plan.rs              préparer et vérifier la chaîne avant de commencer
 │   ├── execution.rs         dérouler le plan
-│   ├── externe.rs           parler à un programme extérieur
+│   ├── externe.rs           parler à un programme extérieur (étape 3)
 │   └── atelier.rs           garder et retrouver le résultat de chaque étape
-└── compte_rendu.rs          rassembler les signalements, décider du résultat
+└── compte_rendu.rs          décider du résultat (étape 3, avec les verdicts)
 
 librifix-cli/                LA COMMANDE
 ├── main.rs                  démarrer, appeler le core, rendre le code de sortie
 ├── arguments.rs             comprendre ce que tu as tapé
 ├── affichage.rs             la version pour les humains
 ├── sortie_json.rs           la version pour la gui
+├── bilan.rs                 compter ce que contient une partie
 ├── langue.rs                choisir la langue et traduire
-├── installation.rs          télécharger epubcheck, seulement si tu le demandes
+├── modules.rs               la liste des modules internes
+├── installation.rs          télécharger epubcheck, si tu le demandes (étape 3)
 └── journal.rs               régler les logs
 ```
 
@@ -65,7 +67,7 @@ Les dépendances vont dans un seul sens : la commande connaît le core, le core 
 
 Ce crate décrit, il ne travaille presque pas. C'est le plus petit et le plus important.
 
-**`livre.rs`** contient les structures vues dans `ARCHITECTURE.md` : `Livre`, `Partie`, `Bloc`, `Texte`, `Note`. Ce sont des `struct` comme en C, avec une différence utile : un `enum` Rust peut porter des données. Un bloc *est* soit un paragraphe avec ses textes, soit une image avec son fichier et sa légende. Le compilateur oblige à prévoir tous les cas : si on ajoute le théâtre un jour, il montre chaque endroit à compléter. Un cas `Inconnu` garde tel quel ce qu'une version plus récente aurait ajouté (LIV-10). Il faut l'écrire exprès : `serde`, la bibliothèque qui lit le JSON, oublie sinon les champs inconnus sans rien dire, et refuse une sorte de bloc qu'elle ne connaît pas. Ce fichier contient aussi quelques fonctions de promenade, comme « passe-moi tous les paragraphes, sous-parties comprises », pour que chaque module ne les réécrive pas.
+**`livre.rs`** contient les structures vues dans `ARCHITECTURE.md` : `Livre`, `Partie`, `Bloc`, `Texte`, `Note`. Ce sont des `struct` comme en C, avec une différence utile : un `enum` Rust peut porter des données. Un bloc *est* soit un paragraphe avec ses textes, soit une image avec son fichier et sa légende. Le compilateur oblige à prévoir tous les cas : si on ajoute le théâtre un jour, il montre chaque endroit à compléter. Un cas `Inconnu` garde tel quel ce qu'une version plus récente aurait ajouté (LIV-10). Il faut l'écrire exprès : `serde`, la bibliothèque qui lit le JSON, oublie sinon les champs inconnus sans rien dire, et refuse une sorte de bloc qu'elle ne connaît pas.
 
 **`texte_brut.rs`** contient `TexteBrut` : une liste de fichiers, chacun avec ses lignes numérotées. C'est ce qui circule avant que `reader` en fasse un livre. À ne pas confondre avec `Texte`, qui est un morceau de paragraphe dans un livre.
 
@@ -77,7 +79,9 @@ Ce crate décrit, il ne travaille presque pas. C'est le plus petit et le plus im
 
 **`signalement.rs`** définit un signalement : un code (`unreferenced-note`), une gravité (`info`, `warning`, `blocking`), les valeurs utiles (« note 12 ») et l'origine. Il ne contient pas la phrase affichée, qui dépend de la langue.
 
-**`echange.rs`** décrit les messages. La demande : l'action, les dossiers d'entrée et de sortie, les réglages, les métadonnées que le module a demandées, la machine. Les réponses : `progress`, `report`, `proposal` (pour `detect`), `end`, avec un verdict pour un module de contrôle.
+**`liens.rs`** cherche les appels de note et les liens internes dont la cible n'existe pas (LIV-20). Il les signale, sans rien corriger.
+
+**`echange.rs`** décrira les messages d'un module externe. La demande : l'action, les dossiers d'entrée et de sortie, les réglages, les métadonnées que le module a demandées, la machine. Les réponses : `progress`, `report`, `proposal` (pour `detect`), `end`, avec un verdict pour un module de contrôle.
 
 **`fiche.rs`** lit `module.toml` et vérifie que la fiche est complète. Elle dit aussi le nom et le type de chaque réglage, ce qui permet au core de repérer une faute de frappe sans connaître le sens du réglage.
 
@@ -97,15 +101,15 @@ Ce crate décrit, il ne travaille presque pas. C'est le plus petit et le plus im
 
 Rust n'a pas d'exceptions. Une fonction rend soit son résultat, soit une erreur, comme un code de retour en C, sauf qu'on ne peut pas oublier de le regarder.
 
-**`machine.rs`** compte les cœurs. Un réglage peut en demander moins.
+**`preferences.rs`** trouve le dossier de configuration selon le système, et lit `config.toml`.
 
 ### Les réglages
 
-**`fichiers.rs`** trouve les fichiers à lire selon le système : préférences, projet, réglages nommés comme une convention.
+**`fichiers.rs`** lit un fichier de réglages, et retient la ligne de chaque valeur.
 
 **`fusion.rs`** les empile dans l'ordre de priorité. Il travaille comme avec des calques : celui du dessus cache celui du dessous, valeur par valeur. Une liste cache toute la liste précédente. Chaque valeur garde une étiquette « fichier, ligne ». C'est cette étiquette qui permet à `librifix config` de tout expliquer, et aux erreurs de montrer la bonne ligne. `base` se règle ici aussi : une convention qui en reprend une autre, c'est un calque de plus. Seule la convention par défaut n'en ajoute pas, puisqu'elle est déjà tout en dessous (CFG-2).
 
-**`repartition.rs`** prend le résultat et le découpe : ce qui est sous `[options.reader]` va à `reader`, ce qui est sous `[options.epub]` va à `epub`. Il compare les noms et les types à la fiche du module, et montre la ligne fautive (CFG-3). Il ne regarde pas ce que ça veut dire.
+Il donne à chaque module ce qui est sous son nom, comme `[options.reader]`. Il compare les noms et les types à la fiche du module, et montre la ligne fautive (CFG-3), avec le nom le plus proche trouvé par **`proche.rs`**. Il ne regarde pas ce que ça veut dire.
 
 ### Le projet
 

@@ -1,0 +1,329 @@
+//! Lance la vraie commande `librifix`, comme le ferait un utilisateur.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use librifix_contrat::livre::{Contenu, Livre, Partie, Texte};
+use serde_json::Value;
+
+/// Ce que la commande a répondu.
+struct Reponse {
+    code: i32,
+    sortie: String,
+    erreurs: String,
+}
+
+/// Lance `librifix` en français, sans les préférences de la machine.
+fn librifix(arguments: &[&str]) -> Reponse {
+    librifix_avec(&dossier_vide("sans-preferences"), arguments)
+}
+
+fn librifix_avec(preferences: &Path, arguments: &[&str]) -> Reponse {
+    let reponse = Command::new(env!("CARGO_BIN_EXE_librifix"))
+        .args(["--ui-lang", "fr"])
+        .args(arguments)
+        .env("LIBRIFIX_CONFIG_DIR", preferences)
+        .output()
+        .unwrap();
+    let texte = |octets| String::from_utf8(octets).unwrap();
+    Reponse {
+        code: reponse.status.code().unwrap(),
+        sortie: texte(reponse.stdout),
+        erreurs: texte(reponse.stderr),
+    }
+}
+
+fn dossier_vide(nom: &str) -> PathBuf {
+    let dossier = Path::new(env!("CARGO_TARGET_TMPDIR")).join(nom);
+    fs::create_dir_all(&dossier).unwrap();
+    dossier
+}
+
+/// Crée un dossier qui contient ces fichiers.
+fn dossier(nom: &str, fichiers: &[(&str, &[u8])]) -> String {
+    let dossier = Path::new(env!("CARGO_TARGET_TMPDIR")).join(nom);
+    let _ = fs::remove_dir_all(&dossier);
+    for (fichier, contenu) in fichiers {
+        let fichier = dossier.join(fichier);
+        fs::create_dir_all(fichier.parent().unwrap()).unwrap();
+        fs::write(fichier, contenu).unwrap();
+    }
+    dossier.to_str().unwrap().to_string()
+}
+
+/// Rend le chemin d'un livre de test du dépôt.
+fn livre_de_test(nom: &str) -> String {
+    let depot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dossier = depot.join("tests").join("livres").join(nom);
+    dossier.to_str().unwrap().to_string()
+}
+
+fn messages(reponse: &Reponse) -> Vec<Value> {
+    let lignes = reponse.sortie.lines();
+    lignes.map(|l| serde_json::from_str(l).unwrap()).collect()
+}
+
+fn lire_livre(dossier: &str) -> Livre {
+    let reponse = librifix(&["inspect", dossier, "--json"]);
+    assert_eq!(reponse.code, 0, "{}{}", reponse.sortie, reponse.erreurs);
+    let messages = messages(&reponse);
+    let livre = messages.iter().find(|m| m["type"] == "book").unwrap();
+    serde_json::from_value(livre["book"].clone()).unwrap()
+}
+
+#[test]
+fn la_commande_affiche_sa_version_et_son_aide() {
+    let version = librifix(&["--version"]);
+    assert_eq!(
+        (version.code, version.sortie.as_str()),
+        (0, "librifix 2.0.0-dev\n")
+    );
+    for arguments in [&[][..], &["--help"]] {
+        let aide = librifix(arguments);
+        assert_eq!(aide.code, 0);
+        assert!(
+            aide.sortie.contains("Utilisation : librifix"),
+            "{}",
+            aide.sortie
+        );
+    }
+    let aide = librifix(&["inspect", "--help"]);
+    assert!(aide.sortie.contains("--set"), "{}", aide.sortie);
+}
+
+/// Le critère de fin de l'étape 1.
+#[test]
+fn cnv_5_le_meme_livre_ecrit_dans_trois_conventions() {
+    let livres =
+        ["crochets", "accolades", "parentheses"].map(|nom| lire_livre(&livre_de_test(nom)));
+    assert_eq!(livres[0].parties[1].notes.len(), 150);
+    assert_eq!(livres[0], livres[1]);
+    assert_eq!(livres[0], livres[2]);
+    // Et les notes sont bien appelées : 1, 2, 1 à nouveau, puis 150.
+    let blocs = format!("{:?}", livres[0].parties[1].blocs);
+    assert_eq!(blocs.matches("AppelNote(").count(), 4);
+}
+
+/// Rend les mots d'un texte du livre, comme ils étaient écrits dans les sources.
+fn mots(partie: &Partie, textes: &[Texte], mots: &mut String) {
+    for texte in textes {
+        match texte {
+            Texte::Brut(t) => mots.push_str(&t.texte),
+            Texte::Italique(g) | Texte::Gras(g) => self::mots(partie, &g.textes, mots),
+            Texte::AppelNote(appel) => {
+                let note = partie.notes.iter().find(|n| n.id == appel.note).unwrap();
+                mots.push_str(&format!("[{}]", note.marque));
+            }
+            autre => panic!("texte inattendu : {autre:?}"),
+        }
+    }
+}
+
+#[test]
+fn sig_2_aucun_mot_n_est_perdu() {
+    let dossier = livre_de_test("crochets");
+    let livre = lire_livre(&dossier);
+    let partie = &livre.parties[1];
+    let blocs = |blocs: &[librifix_contrat::livre::Bloc], lus: &mut String| {
+        for bloc in blocs {
+            match &bloc.contenu {
+                Contenu::Paragraphe(p) => mots(partie, &p.textes, lus),
+                Contenu::Intertitre(t) => mots(partie, &t.textes, lus),
+                Contenu::Separateur(_) => {}
+                autre => panic!("bloc inattendu : {autre:?}"),
+            }
+            lus.push('\n');
+        }
+    };
+    let mut texte = String::new();
+    mots(partie, &partie.titre, &mut texte);
+    texte.push('\n');
+    blocs(&partie.blocs, &mut texte);
+    let mut notes = String::new();
+    mots(partie, &partie.titre_notes, &mut notes);
+    for note in &partie.notes {
+        notes.push_str(&format!("\n[{}] ", note.marque));
+        blocs(&note.blocs, &mut notes);
+    }
+    for (fichier, lus) in [("chapitre1.txt", texte), ("notes_chapitre1.txt", notes)] {
+        // Les signes de la convention ne sont pas des mots.
+        let source = fs::read_to_string(Path::new(&dossier).join(fichier)).unwrap();
+        let source = source.replace('*', "");
+        // Dans l'ordre et avec les répétitions : un « de » perdu parmi mille se voit.
+        let source: Vec<&str> = source.split_whitespace().collect();
+        let lus: Vec<&str> = lus.split_whitespace().collect();
+        assert_eq!(source, lus, "{fichier}");
+    }
+}
+
+#[test]
+fn cmd_10_inspect_montre_ce_qui_est_compris() {
+    let reponse = librifix(&["inspect", &livre_de_test("crochets")]);
+    assert_eq!(reponse.code, 0);
+    let attendus = [
+        "Livre compris : 2 parties, 4 paragraphes, 1 intertitre, 150 notes",
+        "À vérifier (148)",
+        "chapitre1.txt:5  intertitre deviné : « Les années d'école »",
+        "… et 144 de plus",
+    ];
+    for attendu in attendus {
+        assert!(
+            reponse.sortie.contains(attendu),
+            "{attendu}\n{}",
+            reponse.sortie
+        );
+    }
+    assert_eq!(reponse.erreurs, "", "CMD-2 : rien d'autre que le résultat");
+}
+
+#[test]
+fn sig_5_verbose_montre_tout_et_quiet_presque_rien() {
+    let livre = livre_de_test("crochets");
+    let complet = librifix(&["inspect", &livre, "--verbose"]);
+    assert_eq!(complet.sortie.matches("jamais appelée").count(), 147);
+    assert!(
+        complet.erreurs.contains("étape terminée module=reader"),
+        "{}",
+        complet.erreurs
+    );
+    assert_eq!(librifix(&["inspect", &livre, "--quiet"]).sortie.trim(), "");
+}
+
+#[test]
+fn cmd_3_json_donne_un_message_par_ligne() {
+    let reponse = librifix(&["--json", "inspect", &livre_de_test("crochets")]);
+    let messages = messages(&reponse);
+    assert_eq!(messages[0]["type"], "report");
+    assert_eq!(messages[0]["code"], "guessed-subheading");
+    assert_eq!(messages[0]["line"], 5);
+    let fin = messages.last().unwrap();
+    assert_eq!((&fin["type"], &fin["exit"]), (&"end".into(), &0.into()));
+}
+
+#[test]
+fn cmd_4_un_probleme_bloquant_donne_le_code_1() {
+    let livre = dossier(
+        "bloquant",
+        &[("chapitre1.txt", b"a\0b"), ("brouillon.txt", b"a")],
+    );
+    let reponse = librifix(&["inspect", &livre]);
+    assert_eq!(reponse.code, 1);
+    assert!(
+        reponse.sortie.contains("À régler (1)"),
+        "{}",
+        reponse.sortie
+    );
+    assert!(
+        reponse.sortie.contains("chapitre1.txt  illisible"),
+        "{}",
+        reponse.sortie
+    );
+
+    let absent = librifix(&["inspect", "absent"]);
+    assert_eq!(absent.code, 1);
+    assert_eq!(absent.erreurs, "Erreur : « absent » n'existe pas\n");
+}
+
+#[test]
+fn cmd_4_et_7_une_commande_mal_ecrite_donne_le_code_2() {
+    let cas = [
+        (&["inspecter"][..], "« inspecter » n'est pas reconnu"),
+        (&["inspect"], "il manque : <FOLDER>"),
+        (
+            &["inspect", "a", "--rapide"],
+            "« --rapide » n'est pas reconnu",
+        ),
+        (
+            &["inspect", "a", "--threads", "0"],
+            "« 0 » n'est pas possible",
+        ),
+    ];
+    for (arguments, attendu) in cas {
+        let reponse = librifix(arguments);
+        assert_eq!(reponse.code, 2, "{arguments:?}");
+        assert!(reponse.erreurs.contains(attendu), "{}", reponse.erreurs);
+        assert_eq!(reponse.sortie, "");
+    }
+}
+
+#[test]
+fn cfg_3_une_faute_de_frappe_dans_un_projet_donne_sa_ligne() {
+    let toml = b"[book]\ntitle = \"a\"\n\n[options.reader.notes]\nrefrence = [\"({n})\"]\n";
+    let livre = dossier(
+        "faute",
+        &[("librifix.toml", toml), ("sources/chapitre1.txt", b"a")],
+    );
+    let reponse = librifix(&["inspect", &livre]);
+    assert_eq!(reponse.code, 2);
+    let attendu =
+        "librifix.toml:5  réglage « notes.refrence » inconnu, voulais-tu « notes.reference » ?";
+    assert!(reponse.erreurs.contains(attendu), "{}", reponse.erreurs);
+
+    let choix = "reader.notes.reference=[\"[{nun}]\"]";
+    let reponse = librifix(&["inspect", &livre_de_test("crochets"), "--set", choix]);
+    assert_eq!(reponse.code, 2);
+    assert!(
+        reponse
+            .erreurs
+            .contains("motif « [{nun}] » : {nun} n'existe pas"),
+        "{}",
+        reponse.erreurs
+    );
+}
+
+#[test]
+fn cfg_2_les_preferences_et_les_conventions_personnelles_servent() {
+    let preferences = dossier(
+        "preferences",
+        &[
+            (
+                "config.toml",
+                b"language = \"en\"\n[options.reader]\nconvention = \"diese\"",
+            ),
+            (
+                "conventions/diese.toml",
+                b"base = \"librifix\"\n[notes]\nreference = [\"#{n}\"]",
+            ),
+        ],
+    );
+    let texte: &[u8] = b"Titre\n\nUn mot#1.";
+    let livre = dossier(
+        "diese",
+        &[("chapitre1.txt", texte), ("notes chapitre 1.txt", b"[1] a")],
+    );
+    let reponse = librifix_avec(Path::new(&preferences), &["inspect", &livre]);
+    assert!(
+        !reponse.sortie.contains("jamais"),
+        "{}{}",
+        reponse.sortie,
+        reponse.erreurs
+    );
+    // `--ui-lang fr`, donné par le test, passe avant `language = "en"`.
+    assert!(
+        reponse.sortie.starts_with("Livre compris"),
+        "{}",
+        reponse.sortie
+    );
+}
+
+#[test]
+fn txt_1_un_vieux_fichier_garde_ses_accents() {
+    let texte = b"\xc9t\xe9\r\n\r\nUn c\x9cur \xe0 prendre.\r\n";
+    let livre = dossier("vieux", &[("chapitre1.txt", texte)]);
+    let lu = lire_livre(&livre);
+    assert_eq!(lu.parties[0].titre, [Texte::brut("Été")]);
+    let json = lu.vers_json().unwrap();
+    assert!(json.contains("Un cœur à prendre."), "{json}");
+}
+
+#[test]
+fn prj_2_inspect_n_ecrit_rien_dans_le_dossier() {
+    let livre = dossier("intact", &[("chapitre1.txt", b"a"), ("photo.png", b"1")]);
+    librifix(&["inspect", &livre]);
+    assert_eq!(fs::read_dir(&livre).unwrap().count(), 2);
+    assert_eq!(
+        fs::read(Path::new(&livre).join("chapitre1.txt")).unwrap(),
+        b"a"
+    );
+}

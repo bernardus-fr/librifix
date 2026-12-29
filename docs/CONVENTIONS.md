@@ -14,65 +14,44 @@ La troisième seule ne suffirait pas : décrire un livre avant de commencer, c'e
 
 ## À quoi ça ressemble
 
-La convention par défaut :
+L'essentiel de la convention par défaut. Elle est en entier dans [`conventions/librifix.toml`](../conventions/librifix.toml), avec tous les noms de fichiers reconnus :
 
 ```toml
 name = "librifix"
 version = 1
 
-[files]                         # dans l'ordre du livre
-title-page = ["page de garde", "page de titre", "title page"]
-also-by = ["du même auteur", "also by"]
-copyright = ["mentions légales", "copyright"]
-dedication = ["dédicace", "dedication"]
-epigraph = ["épigraphe", "epigraph"]
+[files]                        # les noms de fichiers, dans l'ordre du livre
 preface = ["préface", "preface"]
-foreword = ["avant-propos", "foreword"]
-introduction = ["introduction"]
-prologue = ["prologue"]
 chapter = ["chapitre {n}", "chapter {n}"]
-epilogue = ["épilogue", "epilogue"]
-conclusion = ["conclusion"]
-afterword = ["postface", "afterword"]
-appendix = ["annexe {n}", "annexe", "complément {n}", "complément", "appendix {n}", "appendix"]
-chronology = ["chronologie", "chronology"]
-glossary = ["glossaire", "glossary"]
-abbreviations = ["abréviations", "abbreviations"]
-bibliography = ["bibliographie", "bibliography"]
-index = ["index"]
-acknowledgments = ["remerciements", "acknowledgments"]
-about-author = ["à propos de l'auteur", "about the author"]
-other = ["autre {text}", "other {text}"]
-colophon = ["achevé d'imprimer", "colophon"]
-back-cover = ["quatrième de couverture", "back cover"]
-notes = ["notes {file}"]
-cover = ["couverture", "cover"]   # une image
+notes = ["notes {file}", "{file} notes"]
 
 [text]
 escape = '\'                   # \[3] reste [3]. Vide : désactivé
-html = false                   # true : comprendre <b>, <i>... dans les .txt
+html = false                   # true : comprendre aussi <br>, <sup>, <sub> et &amp;
 
 [structure]
 title = "first-line"
 paragraph = "line"             # une ligne = un paragraphe
-subheading = ["## {text}"]
-separator = ["* * *", "***"]   # une coupure entre deux scènes
+subheading = ["## {text}"]     # niveau 2
+subheading-3 = ["### {text}"]  # niveau 3
+guess-subheading = true        # une ligne courte collée à un paragraphe est un intertitre
+separator = ["* * *", "***", "⁂"]   # une coupure entre deux scènes
 
 [notes]
 reference = ["[{n}]"]
 reference-order = "any"        # la note existe : ça suffit
-start = ["[{n}] {text}"]
-placement = "file"            # un fichier de notes par chapitre
+start = ["[{n}] {text}", "[{n}]{text}", "[{n}]"]
+placement = "file"             # un fichier de notes par partie
 
 [images]
-line = ["{file}: {caption}", "{file}"]
+line = ["{file}: {caption}", "{file}:{caption}", "{file}"]
 
 [style]
-italic = ["*{text}*"]
-bold = ["**{text}**"]
+italic = ["*{text}*", "<em>{text}</em>", "<i>{text}</i>"]
+bold = ["**{text}**", "<strong>{text}</strong>", "<b>{text}</b>"]
 ```
 
-La même, avec des accolades pour les notes. `base` reprend tout le reste :
+La même, avec des accolades pour les notes. `base` reprend tout le reste. Deux conventions de ce genre sont fournies : `braces`, pour `{1}`, et `parentheses`, pour les livres faits avec Librifix 1.2.7 et avant, `(1)` dans le texte et `1)` dans les notes.
 
 ```toml
 name = "braces"
@@ -83,7 +62,7 @@ reference = ["{{n}}"]
 start = ["{{n}} {text}"]
 ```
 
-Un vieux livre en un seul fichier, repris du papier :
+Un vieux livre en un seul fichier, repris du papier. Cet exemple montre le but : découper un fichier grâce aux titres et lire les notes en bas de page ne sont pas encore possibles, et Librifix le dit si on les demande.
 
 ```toml
 name = "old-txt"
@@ -107,16 +86,17 @@ Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écr
 | `files` et ses parties | les noms de fichiers : `preface` (préface), `foreword` (avant-propos), `chapter` (chapitre), `afterword` (postface), `appendix` (annexe), `acknowledgments` (remerciements), `back-cover` (quatrième de couverture)... |
 | `cover` | l'image de couverture |
 | `title`, `subheading`, `paragraph`, `separator` | titre, intertitre, paragraphe, coupure entre deux scènes |
+| `guess-subheading` | deviner les intertitres écrits sans signe. Chacun est listé à vérifier |
 | `escape`, `html` | le signe qui annule un appel ou un style, les balises HTML |
 | `reference`, `start` | l'appel dans le texte, le début de la note |
 | `reference-order` | `any` : un appel est accepté dès que la note existe. `sequential` : le premier appel de chaque note doit aussi suivre la numérotation |
 | `placement` | où sont les notes : `file` (à part), `end` (fin du fichier), `page-bottom` (bas de page) |
 | `first-line`, `line`, `blank-line` | première ligne, chaque ligne, séparé par une ligne vide |
-| `italic`, `bold` | italique, gras |
+| `italic`, `bold`, `superscript`, `subscript` | italique, gras, exposant, indice |
 
 ## Les motifs
 
-Un motif s'écrit comme un exemple, avec des cases à remplir. Tout ce qui est hors des cases est pris au pied de la lettre.
+Un motif s'écrit comme un exemple, avec des cases à remplir. Tout ce qui est hors des cases est pris au pied de la lettre. Seul un espace accepte aussi plusieurs blancs, qu'on ne distingue pas à l'œil.
 
 | Case | Reconnaît |
 |---|---|
@@ -126,7 +106,7 @@ Un motif s'écrit comme un exemple, avec des cases à remplir. Tout ce qui est h
 | `{text}`, `{caption}` | du texte |
 | `{file}` | le nom d'un fichier du livre |
 
-Un mot inconnu entre accolades, comme `{nun}`, est une erreur. On peut donner plusieurs motifs pour la même chose. Pour les noms de fichiers, majuscules, accents, espaces, tirets et zéros sont ignorés.
+Un mot inconnu entre accolades, comme `{nun}`, est une erreur. On peut donner plusieurs motifs pour la même chose. Pour les noms de fichiers, majuscules, accents, espaces, tirets, apostrophes et zéros sont ignorés.
 
 Trois règles s'appliquent toujours, quelle que soit la convention :
 - **Un appel ne devient un lien que si la note existe.** `(1954)` reste donc une année. Pour des signes courants dans un texte, comme `(2)` ou `²`, ça ne suffit pas : « 5 m² » deviendrait un appel à la note 2. `reference-order = "sequential"` demande en plus que le premier appel de chaque note suive la numérotation, et laisse le texte tel quel sinon.
@@ -147,7 +127,7 @@ La configuration est en **TOML** : lisible, avec des commentaires, et standard e
 | 4. Le livre | `librifix.toml` du projet | métadonnées, convention choisie, chaîne, exceptions |
 | 5. La commande | `librifix build --set epub.style=classic` | un choix pour cette fois |
 
-Sous Windows et macOS, ces dossiers suivent l'usage du système.
+Sous Windows et macOS, ces dossiers suivent l'usage du système. La variable `LIBRIFIX_CONFIG_DIR` permet d'en choisir un autre.
 
 **Un projet garde sa propre copie de la convention**, dans son dossier `conventions/`. Tu peux donc améliorer la tienne sans changer un livre déjà fini. Librifix te dit quand la copie n'est plus à jour, et `librifix update mon_livre` la remplace.
 

@@ -1,0 +1,160 @@
+//! La réponse pour les humains.
+
+use librifix_contrat::livre::{Livre, Partie};
+use librifix_contrat::signalement::{Gravite, Signalement};
+use librifix_core::chaine::execution::Resultat;
+
+use crate::arguments::Communes;
+use crate::bilan::{Bilan, texte_seul};
+use crate::langue::Langue;
+
+/// Au-delà, les signalements de même code sont regroupés (SIG-5).
+const EXEMPLES: usize = 3;
+/// La largeur donnée au titre d'une partie.
+const TITRE: usize = 50;
+
+/// Compose le résultat de `inspect`.
+pub fn inspection(resultat: &Resultat, langue: &Langue, communes: Communes) -> String {
+    let mut sections = Vec::new();
+    if !communes.quiet {
+        sections.push(match &resultat.livre {
+            Some(livre) => montrer_livre(livre, langue),
+            None => langue.dire("no-book"),
+        });
+    }
+    let bloquants = trier(&resultat.signalements, Gravite::Bloquant);
+    if !bloquants.is_empty() {
+        sections.push(montrer_groupe("to-fix", &bloquants, langue, communes));
+    }
+    if !communes.quiet {
+        let a_verifier = trier(&resultat.signalements, Gravite::AVerifier);
+        if !a_verifier.is_empty() {
+            sections.push(montrer_groupe("to-check", &a_verifier, langue, communes));
+        }
+        let infos = trier(&resultat.signalements, Gravite::Info);
+        if !infos.is_empty() {
+            sections.push(if montrer_tout(communes) {
+                montrer_groupe("notices", &infos, langue, communes)
+            } else {
+                let voir = langue.dire("see-notices");
+                format!("{} ({})  {voir}", langue.dire("notices"), infos.len())
+            });
+        }
+    }
+    sections.join("\n\n")
+}
+
+/// Compose des défauts de configuration.
+pub fn defauts(defauts: &[Signalement], langue: &Langue) -> String {
+    let tous: Vec<&Signalement> = defauts.iter().collect();
+    let communes = Communes {
+        verbose: true,
+        ..Communes::default()
+    };
+    montrer_groupe("to-fix", &tous, langue, communes)
+}
+
+fn montrer_tout(communes: Communes) -> bool {
+    communes.verbose || communes.debug
+}
+
+fn trier(signalements: &[Signalement], gravite: Gravite) -> Vec<&Signalement> {
+    let voulus = signalements.iter().filter(|s| s.gravite == gravite);
+    voulus.collect()
+}
+
+fn montrer_livre(livre: &Livre, langue: &Langue) -> String {
+    let mut lignes = Vec::new();
+    let mut total = Bilan::default();
+    let mut nombre = 0;
+    let mut a_montrer: Vec<(usize, &Partie)> = livre.parties.iter().rev().map(|p| (0, p)).collect();
+    let largeur = livre.parties.iter().map(|p| p.id.chars().count()).max();
+    let largeur = largeur.unwrap_or_default();
+    while let Some((retrait, partie)) = a_montrer.pop() {
+        let bilan = Bilan::new(partie);
+        total.ajouter(bilan);
+        nombre += 1;
+        let titre = raccourcir(&texte_seul(&partie.titre));
+        let contenu = montrer_bilan(bilan, langue);
+        let marge = " ".repeat(2 + retrait * 2);
+        let ligne = format!("{marge}{:largeur$}  {titre:TITRE$}  {contenu}", partie.id);
+        lignes.push(ligne.trim_end().to_string());
+        a_montrer.extend(partie.sous_parties.iter().rev().map(|p| (retrait + 1, p)));
+    }
+    let mut comptes = vec![langue.compter("part", nombre)];
+    let bilan = montrer_bilan(total, langue);
+    if !bilan.is_empty() {
+        comptes.push(bilan);
+    }
+    let titre = langue.dire("book-title");
+    format!("{titre} {}\n{}", comptes.join(", "), lignes.join("\n"))
+}
+
+/// Rend `12 paragraphes, 3 notes`, sans ce qui est à zéro.
+fn montrer_bilan(bilan: Bilan, langue: &Langue) -> String {
+    let comptes = [
+        ("paragraph", bilan.paragraphes),
+        ("heading", bilan.intertitres),
+        ("image", bilan.images),
+        ("note", bilan.notes),
+    ];
+    let comptes = comptes.into_iter().filter(|(_, nombre)| *nombre > 0);
+    let comptes = comptes.map(|(chose, nombre)| langue.compter(chose, nombre));
+    comptes.collect::<Vec<String>>().join(", ")
+}
+
+fn raccourcir(titre: &str) -> String {
+    if titre.chars().count() <= TITRE {
+        return titre.to_string();
+    }
+    let debut: String = titre.chars().take(TITRE - 1).collect();
+    format!("{}…", debut.trim_end())
+}
+
+fn montrer_groupe(
+    titre: &str,
+    signalements: &[&Signalement],
+    langue: &Langue,
+    communes: Communes,
+) -> String {
+    let titre = langue.dire(titre);
+    let mut lignes = vec![format!("{titre} ({})", signalements.len())];
+    // Dans l'ordre d'arrivée des codes, pour suivre celui du livre.
+    let mut codes: Vec<&str> = Vec::new();
+    for signalement in signalements {
+        if !codes.contains(&signalement.code.as_str()) {
+            codes.push(&signalement.code);
+        }
+    }
+    for code in codes {
+        let memes: Vec<&&Signalement> = signalements.iter().filter(|s| s.code == code).collect();
+        // Remplacer un seul signalement par « et 1 de plus » n'économiserait rien.
+        let regrouper = !montrer_tout(communes) && memes.len() > EXEMPLES + 1;
+        let montres = if regrouper { EXEMPLES } else { memes.len() };
+        for signalement in &memes[..montres] {
+            lignes.push(format!("  {}", montrer_signalement(signalement, langue)));
+        }
+        if regrouper {
+            let reste = memes.len() - EXEMPLES;
+            let autres = langue.dire_avec("and-others", &[("count", reste.into())]);
+            lignes.push(format!("  {autres}"));
+        }
+    }
+    lignes.join("\n")
+}
+
+/// Rend `chapitre3.txt:41  note 12 jamais appelée`.
+fn montrer_signalement(signalement: &Signalement, langue: &Langue) -> String {
+    let phrase = langue.signalement(signalement);
+    let origine = &signalement.origine;
+    let place = match (&origine.fichier, origine.ligne) {
+        (Some(fichier), Some(ligne)) => format!("{fichier}:{ligne}"),
+        (Some(fichier), None) => fichier.clone(),
+        (None, _) => signalement.reglage.clone().unwrap_or_default(),
+    };
+    if place.is_empty() {
+        phrase
+    } else {
+        format!("{place}  {phrase}")
+    }
+}

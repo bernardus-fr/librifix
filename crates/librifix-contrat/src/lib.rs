@@ -9,7 +9,12 @@
 // Seule l'interface parle à l'utilisateur.
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
+pub mod fiche;
 pub mod identifiants;
+pub mod liens;
 pub mod livre;
+pub mod matiere;
+pub mod module;
+pub mod signalement;
 pub mod texte_brut;
 pub mod versions;

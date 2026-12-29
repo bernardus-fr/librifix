@@ -1,0 +1,11 @@
+# Les livres faits pour Librifix 1.2.7 et avant : (1) dans le texte, 1) dans les notes.
+# Une parenthèse sert aussi à autre chose : les appels doivent donc suivre la numérotation.
+
+name = "parentheses"
+version = 1
+base = "librifix"
+
+[notes]
+reference = ["({n})"]
+reference-order = "sequential"
+start = ["{n}) {text}", "{n}){text}", "{n})", "({n}) {text}"]

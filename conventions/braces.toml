@@ -1,0 +1,9 @@
+# Comme la convention par défaut, avec des accolades pour les notes : {1}.
+
+name = "braces"
+version = 1
+base = "librifix"
+
+[notes]
+reference = ["{{n}}"]
+start = ["{{n}} {text}", "{{n}}{text}", "{{n}}"]

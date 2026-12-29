@@ -1,0 +1,17 @@
+[package]
+name = "librifix-import"
+description = "Librifix module that reads source files into raw text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Les vieux encodages : leurs tables sont longues et sources d'erreurs.
+encoding_rs = "0.8"
+librifix-contrat = { path = "../../librifix-contrat" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

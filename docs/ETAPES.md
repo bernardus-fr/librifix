@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : l'étape 1.** L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : relire l'étape 1.** Ses douze lots sont écrits. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -62,6 +62,6 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 | **1.11** | `reader` : italique, gras, intertitres, séparations |
 | **1.12** | `inspect` complet : français et anglais, `--json`, logs |
 
-Avant le lot 1.8, les conventions des notes, des intertitres et du style sont à décider avec de vrais textes.
+Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
 
 L'étape est finie quand le même chapitre, écrit dans trois conventions, donne le même `Livre`, hors indication d'origine.

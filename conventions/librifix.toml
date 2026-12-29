@@ -1,0 +1,66 @@
+# La convention par défaut. Pour la tienne, écris seulement ce qui change :
+#   name = "ma-convention"
+#   base = "librifix"
+
+name = "librifix"
+version = 1
+
+# Les noms de fichiers, dans l'ordre du livre. Majuscules, accents, espaces, tirets et zéros
+# ne comptent pas.
+[files]
+title-page = ["page de garde", "page de titre", "title page"]
+also-by = ["du même auteur", "also by"]
+copyright = ["mentions légales", "copyright"]
+dedication = ["dédicace", "dedication"]
+epigraph = ["épigraphe", "epigraph"]
+preface = ["préface", "preface"]
+foreword = ["avant-propos", "foreword"]
+introduction = ["introduction", "intro"]
+prologue = ["prologue"]
+chapter = ["chapitre {n}", "chap {n}", "chapter {n}", "ch {n}", "{n} chapitre", "{n} chapter"]
+epilogue = ["épilogue", "epilogue"]
+conclusion = ["conclusion"]
+afterword = ["postface", "afterword"]
+appendix = [
+    "annexe {n}", "annexe", "appendice {n}", "appendice", "complément {n}", "complément",
+    "appendix {n}", "appendix", "annex {n}", "annex", "supplement {n}", "supplement",
+]
+chronology = ["chronologie", "chronology"]
+glossary = ["glossaire", "glossary"]
+abbreviations = ["abréviations", "abbreviations"]
+bibliography = ["bibliographie", "bibliography"]
+index = ["index"]
+acknowledgments = ["remerciements", "acknowledgments", "acknowledgements"]
+about-author = ["à propos de l'auteur", "about the author"]
+other = ["autre {text}", "other {text}"]
+colophon = ["achevé d'imprimer", "colophon"]
+back-cover = ["quatrième de couverture", "4e de couverture", "4cover", "back cover"]
+notes = ["notes {file}", "{file} notes"]
+cover = ["couverture", "cover", "front cover"]   # une image
+
+[text]
+escape = '\'                   # \[3] reste [3]. Vide : désactivé
+html = false                   # true : comprendre aussi <br>, <sup>, <sub> et &amp;
+
+[structure]
+title = "first-line"
+paragraph = "line"             # une ligne = un paragraphe
+subheading = ["## {text}"]     # niveau 2
+subheading-3 = ["### {text}"]  # niveau 3
+guess-subheading = true        # une ligne courte collée à un paragraphe est un intertitre
+separator = ["* * *", "***", "⁂"]   # une coupure entre deux scènes
+
+[notes]
+reference = ["[{n}]"]
+reference-order = "any"        # la note existe : ça suffit
+start = ["[{n}] {text}", "[{n}]{text}", "[{n}]"]
+placement = "file"             # un fichier de notes par partie
+
+[images]
+line = ["{file}: {caption}", "{file}:{caption}", "{file}"]
+
+[style]
+italic = ["*{text}*", "<em>{text}</em>", "<i>{text}</i>"]
+bold = ["**{text}**", "<strong>{text}</strong>", "<b>{text}</b>"]
+superscript = []
+subscript = []

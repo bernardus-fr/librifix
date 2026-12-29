@@ -20,10 +20,10 @@ Version 2 is a complete rewrite in Rust. Version 1 was written in Python and Bas
 You need [Rust](https://www.rust-lang.org/tools/install), stable version.
 
 ```sh
-cargo run
+cargo run -- inspect my_book
 ```
 
-For now, this command only displays the version.
+For now, `inspect` is the only command. It shows what Librifix understands of a folder of `.txt` files: parts, footnotes, images, and anything to check. It never writes in this folder. Add `--help` to see its options.
 
 Before submitting a change:
 

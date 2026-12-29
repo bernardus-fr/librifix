@@ -1,0 +1,15 @@
+[module]
+name = "import"
+version = "0.1.0"
+contract = 1
+stage = "import"
+input = "source"
+output = "text"
+actions = ["run"]
+metadata = ["language"]
+
+# Les fichiers à ne pas lire, par leur nom ou leur chemin.
+[options.ignore]
+type = "list"
+default = []
+per-book = true

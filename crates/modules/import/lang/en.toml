@@ -1,0 +1,6 @@
+guessed-encoding = "old encoding, guessed ({encoding}): check the accented letters"
+ignored-file = "ignored, as requested"
+ignored-file-missing = "\"{name}\" should be ignored, but this file does not exist"
+linked-folder = "folder not read: it is a link to another place"
+unknown-file = "left out: Librifix does not read this type of file"
+unreadable-file = "unreadable: neither UTF-8, UTF-16 nor {encoding}. Save it again as UTF-8"

@@ -1,0 +1,18 @@
+[package]
+name = "librifix-reader"
+description = "Librifix module that turns raw text into a structured book"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+librifix-contrat = { path = "../../librifix-contrat" }
+librifix-motifs = { path = "../../librifix-motifs" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+toml = "1"
+
+[lints]
+workspace = true

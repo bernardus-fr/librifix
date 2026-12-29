@@ -59,7 +59,7 @@ Nom du livre produit : le titre, sans les caractères interdits par le système.
 | CFG-7 | Librifix ne modifie un fichier de configuration que si on le demande, et garde les commentaires | facile |
 | CFG-8 | Tout ce qu'un utilisateur ou un module écrit est en anglais : mots-clés TOML, cases des motifs, noms de modules, clés JSON, codes de signalement. Le code garde ses noms français, la correspondance se fait à un seul endroit, `librifix-contrat` et la lecture de la configuration | coûteux |
 | CFG-9 | Le core assemble les réglages sans connaître leur sens, et ne donne à chaque module que ceux qui le concernent, rangés sous `[options.nom-du-module]` | coûteux |
-| CFG-10 | Un module peut déclarer qu'un de ses réglages désigne un fichier de réglages nommé, comme `convention` pour `reader`. Le core trouve ce fichier et l'ajoute à la pile. La fiche dit aussi lequel sert par défaut | coûteux |
+| CFG-10 | Un module peut déclarer qu'un de ses réglages désigne un fichier de réglages nommé, comme `convention` pour `reader` (`folder = "conventions"` dans sa fiche). Le core trouve ce fichier et l'ajoute à la pile. La fiche dit aussi lequel sert par défaut | coûteux |
 | CFG-11 | `--set module.reglage=valeur` change n'importe quel réglage d'un module pour cette fois : `--set epub.style=classic`. La commande n'a ainsi aucune option propre à un module | coûteux |
 
 Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **à la place** des crochets, pas en plus.
@@ -99,7 +99,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 
 | N° | Exigence | Changer |
 |---|---|---|
-| FIC-1 | Majuscules, accents, espaces, tirets, `_` et zéros en tête sont ignorés dans les noms | facile |
+| FIC-1 | Majuscules, accents, espaces, tirets, `_`, apostrophes et zéros en tête sont ignorés dans les noms | facile |
 | FIC-2 | Les parties connues sont, dans l'ordre du livre : page de garde, du même auteur, mentions légales, dédicace, épigraphe, préface, avant-propos, introduction, prologue, chapitre, épilogue, conclusion, postface, annexe, chronologie, glossaire, abréviations, bibliographie, index, remerciements, à propos de l'auteur, `other` avec un nom libre, achevé d'imprimer, quatrième de couverture. Leurs noms de fichiers viennent de la convention | facile |
 | FIC-3 | L'ordre est celui de la liste ci-dessus, puis le numéro. `order = [...]` dans les options de `reader` le remplace | facile |
 | FIC-4 | Un livre peut tenir dans un seul fichier, découpé grâce au motif de titre | facile |
@@ -116,24 +116,27 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | TXT-2 | Un fichier illisible est bloquant, jamais remplacé par des `?`. Est illisible un fichier qui contient des octets nuls sans être en UTF-16 avec BOM, plus de 1 % de caractères de contrôle (hors tabulation, fins de ligne et saut de page), ou un octet qui n'existe pas dans l'encodage choisi. Le seuil est à ajuster avec de vrais fichiers | jamais |
 | TXT-3 | Fins de ligne Linux, Windows et ancien Mac acceptées | facile |
 | TXT-4 | Les lignes vides avant le titre sont ignorées | facile |
-| TXT-5 | Style : italique `*mot*`, gras `**mot**`. Un signe ouvert et jamais fermé reste du texte | facile |
-| TXT-6 | Les balises HTML dans un `.txt` ne sont **pas** interprétées : `<b>` s'affiche tel quel, avec un signalement. `html = true` les active pour les anciens livres | facile |
+| TXT-5 | Style : italique `*mot*`, gras `**mot**`, et aussi `<em>`, `<i>`, `<strong>` et `<b>`, comme dans la v1. Ce sont des motifs de la convention. Un signe ouvert et jamais fermé reste du texte, comme un signe isolé : `3 * 4 * 5`, `2*3*4` | facile |
+| TXT-6 | Les autres balises HTML d'un `.txt` ne sont **pas** interprétées : `<u>` et `&amp;` s'affichent tels quels, avec un signalement. `html = true` ajoute `<sup>`, `<sub>`, `<br>` et les codes comme `&amp;` ou `&#233;`, pour les anciens livres | facile |
 | TXT-7 | La typographie (guillemets, espaces insécables) n'est pas touchée par la lecture. Ce sera un module | facile |
 | TXT-8 | Une ligne qui correspond à `separator` devient une coupure entre deux scènes. Elle est cherchée avant le style : `***` seul n'est ni du gras ni de l'italique | facile |
+| TXT-9 | Un intertitre s'écrit `## Texte` (niveau 2) ou `### Texte` (niveau 3). Avec `guess-subheading`, il est aussi deviné : une ligne de 80 caractères au plus, qui commence par une majuscule ou un chiffre, sans ponctuation à la fin, après une ligne vide, et collée à un paragraphe d'au moins 80 caractères. Chaque intertitre deviné est à vérifier. Jamais dans les notes | facile |
+| TXT-10 | Les caractères de contrôle sont retirés du texte, et comptés en info : un epub ne peut pas les contenir | facile |
 
 ### Notes
 
 | N° | Exigence | Changer |
 |---|---|---|
 | NOT-1 | Un appel ne devient un lien que si la note existe dans la même partie, et si l'ordre demandé est respecté (NOT-8). Sinon le texte reste intact | jamais |
-| NOT-2 | Les notes sont dans un fichier à part ou en fin de fichier, selon `placement`. Pour le bas de page, voir NOT-9 | facile |
-| NOT-3 | Aucune limite de nombre. Une note peut avoir plusieurs paragraphes | facile |
+| NOT-2 | Les notes sont dans un fichier à part ou en fin de fichier, selon `placement`. À la fin, elles commencent à la dernière suite de numéros croissants. Pour le bas de page, voir NOT-9 | facile |
+| NOT-3 | Aucune limite de nombre. Une note continue jusqu'au début de la suivante, et peut donc avoir plusieurs paragraphes | facile |
 | NOT-4 | Une même note peut être appelée autant de fois qu'on veut, quelle que soit la convention. Elle n'est écrite qu'une fois dans les sources et dans le livre | jamais |
 | NOT-5 | Note jamais appelée : gardée dans le livre, à vérifier | facile |
 | NOT-6 | Deux notes avec le même numéro dans une partie : les deux sont gardées, l'appel va à la première, à vérifier | facile |
 | NOT-7 | Un nombre qui ressemble à un appel sans note : info, regroupé par fichier pour ne pas noyer le reste | facile |
 | NOT-8 | Avec `reference-order = "any"`, l'existence de la note suffit. Avec `"sequential"`, le premier appel d'une note doit aussi se trouver après ceux des notes précédentes et avant ceux des suivantes. Une note sans appel est sautée. Ensuite, le même numéro est un nouvel appel de cette note : il est lié, et listé à vérifier, car ce peut être le « ² » de « 5 m² ». Un nombre qui arrive avant son tour n'est pas lié, et il est listé à vérifier | facile |
 | NOT-9 | Avec `placement = "page-bottom"`, un appel et sa note se cherchent dans la même page. La numérotation peut donc repartir à chaque page sans que NOT-6 s'applique | facile |
+| NOT-10 | Ce qui est écrit avant la première note, comme « Notes du chapitre 1 », devient le titre des notes. S'il y a plusieurs lignes, c'est à vérifier. Un fichier de notes où aucune note n'est reconnue est bloquant | facile |
 
 ### Images
 
@@ -141,7 +144,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 |---|---|---|
 | IMG-1 | Une ligne n'est une image que si elle correspond au motif **et** que le fichier existe | jamais |
 | IMG-2 | Une ligne faite seulement d'un nom d'image introuvable reste du texte, à vérifier | facile |
-| IMG-3 | Les images peuvent être dans des sous-dossiers, citées par leur chemin, ou par leur nom s'il est unique | facile |
+| IMG-3 | Les images peuvent être dans des sous-dossiers, citées par leur chemin, ou par leur nom s'il est unique. Une image jamais citée est signalée en info | facile |
 | IMG-4 | La description d'une image ne s'écrit pas dans le texte. On peut la donner dans le projet, sous `[options.reader.alt]`, avec le nom de l'image. Un nom d'image introuvable y est signalé | facile |
 
 ## 5. Le langage commun : le livre et le texte brut
@@ -490,13 +493,15 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 8, TXT-1 à 8, NOT-1 à 8, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 7, SIG-1 à 3, SIG-5, SIG-7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 8, TXT-1 à 10, NOT-1 à 8, NOT-10, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, QUA-2, QUA-4 à 6.
+
+Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 
 Le code de sortie 3 (CMD-4) ne sert qu'à partir de l'étape 3, avec les verdicts.
 
 ### Étape 2, un premier epub
 
-Quatre lots : le trait `Module` et une chaîne simple, les pages et les notes en XHTML, l'archive avec son sommaire et ses métadonnées, commande `build` sur un dossier. Tout est interne : pas encore de projet, d'atelier ni de module externe. Ce sont les tests qui lancent epubcheck, et `build` annonce donc « non vérifié ».
+Trois lots : les pages et les notes en XHTML, l'archive avec son sommaire et ses métadonnées, commande `build` sur un dossier. Tout est interne : un projet peut être lu, mais pas encore créé, et il n'y a ni atelier gardé ni module externe. Ce sont les tests qui lancent epubcheck, et `build` annonce donc « non vérifié ».
 
 - Une note appelée deux fois a deux liens de retour, chacun vers le bon appel, et passe epubcheck avec les deux valeurs de `repeated-notes`.
 - Un livre de deux chapitres avec notes passe epubcheck sans erreur ni avertissement.
@@ -518,19 +523,19 @@ Quatre lots : projets et modèles, atelier, modules externes, module `epubcheck`
 - Changer sa convention ne change pas un projet déjà fabriqué.
 - Un livre abîmé exprès est annoncé non conforme, avec le code 3. Sans Java, il est annoncé non vérifié.
 
-Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 16, CFG-5, CFG-7, CNV-4, LIV-12, MOD-1 à 24, SIG-4, SIG-6, CMD-8, CMD-11, CMD-12, CMD-14, CMD-15.
+Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 16, CFG-5, CFG-7, CNV-4, LIV-12, MOD-1 à 14, MOD-16 à 24, SIG-4, CMD-8, CMD-11, CMD-12, CMD-14, CMD-15.
 
 ### Étape 4, un vrai livre
 
 Métadonnées complètes, images redimensionnées et converties, couvertures, polices, styles au choix, chapitres `.xhtml` fournis, sommaire à plusieurs niveaux, accessibilité, toutes les langues de livre de la v1. À préciser avant de commencer.
 
-Exigences : PRJ-9, FIC-4, IMG-1 à 4, EPB-6, EPB-15 à 18.
+Exigences : PRJ-9, FIC-4, IMG-4, EPB-6, EPB-15 à 18.
 
 ### Étape 5, vieux txt
 
 `detect`, lignes recollées, mots coupés, numéros de page et titres courants retirés, notes en bas de page, numérotation des notes qui repart à chaque page. Les mots coupés, les numéros de page et les titres courants se corrigent sur le texte brut, avant `reader`. À préciser à partir de tes vrais fichiers.
 
-Exigences : NOT-9, CMD-9.
+Exigences : BRU-4, NOT-9, CMD-9.
 
 ### Avant la gui
 

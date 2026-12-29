@@ -5,5 +5,12 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[dependencies]
+librifix-contrat = { path = "../librifix-contrat" }
+serde_json = "1"
+toml = "1"
+# Les logs : une phrase fixe et des valeurs à part. L'interface décide où ils vont.
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+
 [lints]
 workspace = true

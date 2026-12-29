@@ -5,6 +5,9 @@ members = [
     "crates/librifix-contrat",
     "crates/librifix-core",
     "crates/librifix-cli",
+    "crates/librifix-motifs",
+    "crates/modules/import",
+    "crates/modules/reader",
 ]
 resolver = "3"
 

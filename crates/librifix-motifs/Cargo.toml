@@ -1,0 +1,16 @@
+[package]
+name = "librifix-motifs"
+description = "Patterns such as [{n}], used by Librifix conventions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Un motif devient une expression régulière. Celles-ci répondent toujours en un temps
+# raisonnable, même sur un texte piégé.
+regex = "1"
+# Séparer une lettre de son accent, pour que « préface » et « preface » se valent.
+unicode-normalization = "0.1"
+
+[lints]
+workspace = true

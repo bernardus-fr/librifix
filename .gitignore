@@ -1,2 +1,4 @@
 # Ce que cargo fabrique : effaçable, et refait à chaque compilation.
 /target/
+COMPTE-RENDU.md
+.COMPTE-RENDU.md.kate-swp

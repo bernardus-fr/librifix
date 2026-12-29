@@ -200,11 +200,11 @@ type = "text"
 default = "fra"
 ```
 
-Chaque réglage est déclaré sous `[options.son-nom]`, avec son type : `text`, `integer`, `boolean`, `list`, `table` (des noms libres, chacun avec un texte), ou `choice` avec ses `values`. Un réglage rangé dans une rubrique s'écrit `[options."notes.reference"]`. S'il accepte deux formes, il donne les deux : `type = ["choice", "list"]`. `per-book = true` marque ce qui est propre à un livre, et qu'un modèle ne doit pas recopier.
+Chaque réglage est déclaré sous `[options.son-nom]`, avec son type : `text`, `integer`, `boolean`, `list`, `table` (des noms libres, chacun avec un texte), ou `choice` avec ses `values`. Un réglage rangé dans une rubrique s'écrit `[options."notes.reference"]`. S'il accepte deux formes, il donne les deux : `type = ["choice", "list"]`. `folder = "conventions"` dit que ce réglage nomme un fichier, à chercher dans ce dossier. `per-book = true` marque ce qui est propre à un livre, et qu'un modèle ne doit pas recopier.
 
 Un module existe sous deux formes, avec la même fiche et les mêmes règles :
 
-- **Interne**, écrit en Rust et compilé dans Librifix : rapide, toujours là. Pour `import`, `reader`, les corrections, les images et l'epub.
+- **Interne**, écrit en Rust et compilé dans Librifix : rapide, toujours là. Il lit et écrit les mêmes dossiers qu'un module externe. Pour `import`, `reader`, les corrections, les images et l'epub.
 - **Externe**, un programme séparé, dans le langage que tu veux, rangé dans `~/.local/share/librifix/modules/` si tu l'ajoutes, ou livré à côté de Librifix. Pour l'OCR, l'IA, epubcheck, ou un petit script à toi en Python ou en bash.
 
 Un module externe reçoit une demande en JSON, sur son entrée standard :

@@ -1,0 +1,156 @@
+[module]
+name = "reader"
+version = "0.1.0"
+contract = 1
+stage = "reader"
+input = "text"
+output = "book"
+actions = ["check", "run"]
+
+# Le fichier qui décrit la façon d'écrire. Il donne une valeur à presque tous les réglages
+# qui suivent : c'est pour ça qu'ils n'en ont pas ici (CNV-1).
+[options.convention]
+type = "text"
+default = "librifix"
+folder = "conventions"
+
+# L'ordre des fichiers, s'il n'est pas celui d'un livre ordinaire.
+[options.order]
+type = "list"
+default = []
+per-book = true
+
+# Les noms de fichiers.
+[options."files.title-page"]
+type = "list"
+
+[options."files.also-by"]
+type = "list"
+
+[options."files.copyright"]
+type = "list"
+
+[options."files.dedication"]
+type = "list"
+
+[options."files.epigraph"]
+type = "list"
+
+[options."files.preface"]
+type = "list"
+
+[options."files.foreword"]
+type = "list"
+
+[options."files.introduction"]
+type = "list"
+
+[options."files.prologue"]
+type = "list"
+
+[options."files.chapter"]
+type = "list"
+
+[options."files.epilogue"]
+type = "list"
+
+[options."files.conclusion"]
+type = "list"
+
+[options."files.afterword"]
+type = "list"
+
+[options."files.appendix"]
+type = "list"
+
+[options."files.chronology"]
+type = "list"
+
+[options."files.glossary"]
+type = "list"
+
+[options."files.abbreviations"]
+type = "list"
+
+[options."files.bibliography"]
+type = "list"
+
+[options."files.index"]
+type = "list"
+
+[options."files.acknowledgments"]
+type = "list"
+
+[options."files.about-author"]
+type = "list"
+
+[options."files.other"]
+type = "list"
+
+[options."files.colophon"]
+type = "list"
+
+[options."files.back-cover"]
+type = "list"
+
+[options."files.notes"]
+type = "list"
+
+[options."files.cover"]
+type = "list"
+
+# Le texte.
+[options."text.escape"]
+type = "text"
+
+[options."text.html"]
+type = "boolean"
+
+[options."structure.title"]
+type = ["choice", "list"]
+values = ["first-line"]
+
+[options."structure.paragraph"]
+type = "choice"
+values = ["line", "blank-line"]
+
+[options."structure.subheading"]
+type = "list"
+
+[options."structure.subheading-3"]
+type = "list"
+
+[options."structure.guess-subheading"]
+type = "boolean"
+
+[options."structure.separator"]
+type = "list"
+
+[options."notes.reference"]
+type = "list"
+
+[options."notes.reference-order"]
+type = "choice"
+values = ["any", "sequential"]
+
+[options."notes.start"]
+type = "list"
+
+[options."notes.placement"]
+type = "choice"
+values = ["file", "end", "page-bottom"]
+
+[options."images.line"]
+type = "list"
+
+[options."style.italic"]
+type = "list"
+
+[options."style.bold"]
+type = "list"
+
+[options."style.superscript"]
+type = "list"
+
+[options."style.subscript"]
+type = "list"

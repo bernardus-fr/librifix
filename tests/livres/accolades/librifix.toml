@@ -1,0 +1,6 @@
+[book]
+title = "Alan Turing"
+language = "fr"
+
+[options.reader]
+convention = "braces"

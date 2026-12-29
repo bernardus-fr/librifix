@@ -1,0 +1,334 @@
+//! La convention : la façon d'écrire de l'utilisateur, prête à être appliquée.
+//!
+//! Tout vient des réglages. Aucune façon d'écrire n'est fixée ici (CNV-1).
+
+use std::collections::BTreeMap;
+
+use librifix_contrat::livre::{Objet, SortePartie};
+use librifix_contrat::signalement::Signalement;
+use librifix_motifs::{Case, ErreurMotif, Motif};
+use serde::Deserialize;
+use serde_json::Value;
+
+/// Les sortes de parties qu'un fichier peut contenir, dans l'ordre du livre (FIC-2), avec
+/// leur nom sous `[files]`.
+const PARTIES: [(&str, SortePartie); 24] = [
+    ("title-page", SortePartie::PageDeGarde),
+    ("also-by", SortePartie::DuMemeAuteur),
+    ("copyright", SortePartie::MentionsLegales),
+    ("dedication", SortePartie::Dedicace),
+    ("epigraph", SortePartie::Epigraphe),
+    ("preface", SortePartie::Preface),
+    ("foreword", SortePartie::AvantPropos),
+    ("introduction", SortePartie::Introduction),
+    ("prologue", SortePartie::Prologue),
+    ("chapter", SortePartie::Chapitre),
+    ("epilogue", SortePartie::Epilogue),
+    ("conclusion", SortePartie::Conclusion),
+    ("afterword", SortePartie::Postface),
+    ("appendix", SortePartie::Annexe),
+    ("chronology", SortePartie::Chronologie),
+    ("glossary", SortePartie::Glossaire),
+    ("abbreviations", SortePartie::Abreviations),
+    ("bibliography", SortePartie::Bibliographie),
+    ("index", SortePartie::Index),
+    ("acknowledgments", SortePartie::Remerciements),
+    ("about-author", SortePartie::AProposDeLAuteur),
+    ("other", SortePartie::Autre),
+    ("colophon", SortePartie::AcheveDImprimer),
+    ("back-cover", SortePartie::QuatriemeDeCouverture),
+];
+
+/// Les réglages, tels que le core les donne. La fiche garantit leur forme.
+#[derive(Deserialize)]
+struct Options {
+    order: Vec<String>,
+    files: BTreeMap<String, Vec<String>>,
+    text: OptionsTexte,
+    structure: OptionsStructure,
+    notes: OptionsNotes,
+    images: OptionsImages,
+    style: OptionsStyle,
+}
+
+#[derive(Deserialize)]
+struct OptionsTexte {
+    escape: String,
+    html: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+struct OptionsStructure {
+    title: Value,
+    paragraph: String,
+    subheading: Vec<String>,
+    #[serde(rename = "subheading-3")]
+    subheading_3: Vec<String>,
+    guess_subheading: bool,
+    separator: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+struct OptionsNotes {
+    reference: Vec<String>,
+    reference_order: String,
+    start: Vec<String>,
+    placement: String,
+}
+
+#[derive(Deserialize)]
+struct OptionsImages {
+    line: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct OptionsStyle {
+    italic: Vec<String>,
+    bold: Vec<String>,
+    superscript: Vec<String>,
+    subscript: Vec<String>,
+}
+
+/// Une mise en valeur, et les signes qui l'entourent.
+#[derive(Debug, Clone)]
+pub struct Style {
+    pub sorte: SorteStyle,
+    pub ouvre: String,
+    pub ferme: String,
+}
+
+/// Les mises en valeur.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SorteStyle {
+    Italique,
+    Gras,
+    Exposant,
+    Indice,
+}
+
+/// Une convention prête à l'emploi.
+pub struct Convention {
+    /// L'ordre voulu par l'utilisateur, vide s'il garde celui d'un livre ordinaire.
+    pub ordre: Vec<String>,
+    /// Les noms de fichiers de chaque sorte de partie, dans l'ordre du livre.
+    pub parties: Vec<(SortePartie, Vec<Motif>)>,
+    pub fichiers_notes: Vec<Motif>,
+    pub couverture: Vec<Motif>,
+    /// Le signe qui annule un appel ou un style. Vide : aucun.
+    pub echappement: String,
+    pub html: bool,
+    /// Vrai si les paragraphes sont séparés par une ligne vide, faux si chaque ligne en est un.
+    pub ligne_vide: bool,
+    /// Les intertitres, avec leur niveau.
+    pub intertitres: Vec<(u8, Motif)>,
+    pub deviner_intertitres: bool,
+    pub separateurs: Vec<Motif>,
+    pub appels: Vec<Motif>,
+    /// Vrai si les premiers appels doivent suivre la numérotation (NOT-8).
+    pub appels_en_ordre: bool,
+    pub debuts_notes: Vec<Motif>,
+    /// Vrai si les notes sont à la fin du texte, faux si elles ont leur fichier.
+    pub notes_a_la_fin: bool,
+    pub images: Vec<Motif>,
+    /// Les mises en valeur, du signe le plus long au plus court (MOT-6).
+    pub styles: Vec<Style>,
+}
+
+impl Convention {
+    /// Prépare une convention.
+    ///
+    /// Échoue avec tous les défauts trouvés, chacun nommant son réglage.
+    pub fn preparer(options: &Objet) -> Result<Self, Vec<Signalement>> {
+        let options: Options =
+            serde_json::from_value(Value::Object(options.clone())).map_err(|cause| {
+                // La convention par défaut donne tous les réglages. S'il en manque un, c'est
+                // qu'un projet en a une copie incomplète.
+                let defaut = Signalement::bloquant("incomplete-convention");
+                vec![
+                    defaut
+                        .avec("detail", cause.to_string())
+                        .sur_reglage("convention"),
+                ]
+            })?;
+        let mut lecteur = Lecteur::default();
+        let vide = Vec::new();
+        let noms = |cle: &str| options.files.get(cle).unwrap_or(&vide);
+
+        let structure = &options.structure;
+        if structure.title != "first-line" {
+            lecteur.pas_encore("structure.title", &structure.title.to_string());
+        }
+        let notes = &options.notes;
+        if notes.placement == "page-bottom" {
+            lecteur.pas_encore("notes.placement", &notes.placement);
+        }
+
+        let parties = PARTIES
+            .into_iter()
+            .map(|(cle, sorte)| {
+                (
+                    sorte,
+                    lecteur.noms(&format!("files.{cle}"), noms(cle), None),
+                )
+            })
+            .collect();
+        let mut intertitres = Vec::new();
+        for (niveau, nom, motifs) in [
+            (2, "structure.subheading", &structure.subheading),
+            (3, "structure.subheading-3", &structure.subheading_3),
+        ] {
+            let motifs = lecteur.motifs(nom, motifs, Some(Case::Texte));
+            intertitres.extend(motifs.into_iter().map(|motif| (niveau, motif)));
+        }
+        let style = &options.style;
+        let mut styles = Vec::new();
+        for (sorte, nom, motifs) in [
+            (SorteStyle::Gras, "style.bold", &style.bold),
+            (SorteStyle::Italique, "style.italic", &style.italic),
+            (
+                SorteStyle::Exposant,
+                "style.superscript",
+                &style.superscript,
+            ),
+            (SorteStyle::Indice, "style.subscript", &style.subscript),
+        ] {
+            styles.extend(lecteur.styles(sorte, nom, motifs));
+        }
+        if options.text.html {
+            styles.extend(styles_html());
+        }
+        // Le tri garde l'ordre des motifs de même longueur : le premier de la liste gagne.
+        styles.sort_by_key(|style| std::cmp::Reverse(style.ouvre.len()));
+
+        let convention = Self {
+            parties,
+            fichiers_notes: lecteur.noms("files.notes", noms("notes"), Some(Case::Fichier)),
+            couverture: lecteur.noms("files.cover", noms("cover"), None),
+            ordre: options.order,
+            echappement: options.text.escape,
+            html: options.text.html,
+            ligne_vide: structure.paragraph == "blank-line",
+            intertitres,
+            deviner_intertitres: structure.guess_subheading,
+            separateurs: lecteur.motifs("structure.separator", &structure.separator, None),
+            appels: lecteur.numeros("notes.reference", &notes.reference),
+            appels_en_ordre: notes.reference_order == "sequential",
+            debuts_notes: lecteur.numeros("notes.start", &notes.start),
+            notes_a_la_fin: notes.placement == "end",
+            images: lecteur.motifs("images.line", &options.images.line, Some(Case::Fichier)),
+            styles,
+        };
+        if lecteur.defauts.is_empty() {
+            Ok(convention)
+        } else {
+            Err(lecteur.defauts)
+        }
+    }
+}
+
+/// Lit des motifs et retient les défauts, pour les montrer tous ensemble.
+#[derive(Default)]
+struct Lecteur {
+    defauts: Vec<Signalement>,
+}
+
+impl Lecteur {
+    /// Lit des motifs de lignes ou de texte. `obligatoire` est la case qu'ils doivent avoir.
+    fn motifs(&mut self, nom: &str, motifs: &[String], obligatoire: Option<Case>) -> Vec<Motif> {
+        let juste = |motif: &Motif| obligatoire.is_none_or(|case| motif.cases().contains(&case));
+        self.lire(nom, motifs, Motif::lire, juste)
+    }
+
+    /// Lit des motifs de noms de fichiers.
+    fn noms(&mut self, nom: &str, motifs: &[String], obligatoire: Option<Case>) -> Vec<Motif> {
+        let juste = |motif: &Motif| obligatoire.is_none_or(|case| motif.cases().contains(&case));
+        self.lire(nom, motifs, Motif::lire_nom, juste)
+    }
+
+    /// Lit des motifs qui doivent contenir un numéro.
+    fn numeros(&mut self, nom: &str, motifs: &[String]) -> Vec<Motif> {
+        let numero = |case: &Case| matches!(case, Case::Nombre | Case::Romain | Case::Exposant);
+        let juste = |motif: &Motif| motif.cases().iter().any(numero);
+        self.lire(nom, motifs, Motif::lire, juste)
+    }
+
+    fn lire(
+        &mut self,
+        nom: &str,
+        motifs: &[String],
+        lire: impl Fn(&str) -> Result<Motif, ErreurMotif>,
+        juste: impl Fn(&Motif) -> bool,
+    ) -> Vec<Motif> {
+        let mut lus = Vec::new();
+        for texte in motifs {
+            match lire(texte) {
+                Ok(motif) if juste(&motif) => lus.push(motif),
+                Ok(_) => self.defauts.push(case_absente(nom, texte)),
+                Err(cause) => self.defauts.push(refus(nom, texte, cause)),
+            }
+        }
+        lus
+    }
+
+    fn styles(&mut self, sorte: SorteStyle, nom: &str, motifs: &[String]) -> Vec<Style> {
+        let motifs = self.lire(nom, motifs, Motif::lire, |motif| {
+            motif.encadrement().is_some()
+        });
+        let en_style = |motif: &Motif| {
+            let (ouvre, ferme) = motif.encadrement()?;
+            Some(Style {
+                sorte,
+                ouvre: ouvre.to_string(),
+                ferme: ferme.to_string(),
+            })
+        };
+        motifs.iter().filter_map(en_style).collect()
+    }
+
+    fn pas_encore(&mut self, nom: &str, valeur: &str) {
+        let defaut = Signalement::bloquant("not-yet-supported").avec("value", valeur);
+        self.defauts.push(defaut.sur_reglage(nom));
+    }
+}
+
+/// Un motif bien écrit, mais sans la case dont ce réglage a besoin.
+fn case_absente(nom: &str, motif: &str) -> Signalement {
+    let defaut = Signalement::bloquant("pattern-without-slot").avec("pattern", motif);
+    defaut.sur_reglage(nom)
+}
+
+fn refus(nom: &str, motif: &str, cause: ErreurMotif) -> Signalement {
+    let defaut = match cause {
+        ErreurMotif::Vide => Signalement::bloquant("pattern-empty"),
+        ErreurMotif::CaseInconnue(case) => {
+            Signalement::bloquant("pattern-unknown-slot").avec("slot", case)
+        }
+        ErreurMotif::CaseRepetee(case) => {
+            Signalement::bloquant("pattern-repeated-slot").avec("slot", case)
+        }
+        ErreurMotif::Expression(detail) => {
+            Signalement::bloquant("pattern-refused").avec("detail", detail)
+        }
+    };
+    defaut.avec("pattern", motif).sur_reglage(nom)
+}
+
+/// Les balises de style du HTML, une norme et non une convention.
+fn styles_html() -> impl Iterator<Item = Style> {
+    [
+        (SorteStyle::Italique, "em"),
+        (SorteStyle::Italique, "i"),
+        (SorteStyle::Gras, "strong"),
+        (SorteStyle::Gras, "b"),
+        (SorteStyle::Exposant, "sup"),
+        (SorteStyle::Indice, "sub"),
+    ]
+    .into_iter()
+    .map(|(sorte, balise)| Style {
+        sorte,
+        ouvre: format!("<{balise}>"),
+        ferme: format!("</{balise}>"),
+    })
+}
