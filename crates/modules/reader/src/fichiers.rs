@@ -1,6 +1,6 @@
 //! Reconnaître les fichiers à leur nom : quelle partie du livre, ou les notes de laquelle.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::ops::Range;
 
 use librifix_contrat::livre::{Genre, Objet, Partie, SortePartie};
@@ -37,6 +37,9 @@ pub struct Classement<'a> {
     pub plan: Vec<Noeud>,
     /// La table des matières écrite par l'auteur, s'il y en a une.
     pub table: Option<&'a Fichier>,
+    /// Les notes à répartir entre les parties d'une division, ou de tout le livre.
+    pub notes_partagees: Vec<(Option<usize>, &'a Fichier)>,
+    pub dossiers: Dossiers,
 }
 
 /// Classe les fichiers et les met dans l'ordre du livre.
@@ -51,7 +54,7 @@ pub fn classer<'a>(
     let mut dossiers = Dossiers::relever(fichiers, convention);
     let mut coupes = couper_les_divisions(fichiers, convention, &mut dossiers, &mut signalements);
     let dossiers = dossiers;
-    let mut divisions_coupees = HashSet::new();
+    let mut notes_partagees: Vec<(Option<usize>, &Fichier)> = Vec::new();
     for fichier in fichiers {
         let chemin = fichier.chemin.as_str();
         let nom = Nom::new(sans_extension(chemin));
@@ -65,6 +68,9 @@ pub fn classer<'a>(
         if let Some(identite) = de_la_partie.into_iter().next() {
             montrer_role(chemin, "notes", Some(&identite), &dossiers);
             notes.push((fichier, identite));
+        } else if est_le_nom_des_notes(&nom, convention) {
+            montrer_role(chemin, "notes à répartir", None, &dossiers);
+            notes_partagees.push((dossiers.de(chemin), fichier));
         } else if porte_un_nom(chemin, &convention.table_des_matieres) {
             montrer_role(chemin, "table des matières", None, &dossiers);
             // Celle du livre est à la racine, avant celle d'un dossier.
@@ -83,7 +89,6 @@ pub fn classer<'a>(
             let division = identite.division;
             let mut nouvelles = vec![identite.en_partie(fichier)];
             if let Some(morceaux) = coupes.remove(chemin) {
-                divisions_coupees.extend(division);
                 nouvelles = en_parties(fichier, division, morceaux);
             } else if nouvelles[0].genre.sorte != SortePartie::Division {
                 let lignes = lignes::lire(&fichier.lignes).0;
@@ -110,24 +115,38 @@ pub fn classer<'a>(
         }
     }
     for (fichier, identite) in notes {
-        let division = identite.division.filter(|d| divisions_coupees.contains(d));
-        if division.is_some() && identite.genre.sorte == SortePartie::Division {
-            // TODO(NOT-12) : répartir ces notes par chapitre. En attendant, un appel pourrait
-            // mener à la mauvaise note.
-            let signalement = Signalement::bloquant("part-notes-not-shared");
-            signalements.push(signalement.dans_fichier(&fichier.chemin));
+        if identite.genre.sorte == SortePartie::Division {
+            notes_partagees.push((identite.division, fichier));
             continue;
         }
         if let Some(signalement) = placer_notes(fichier, &identite, &mut parties) {
             signalements.push(signalement.dans_fichier(&fichier.chemin));
         }
     }
+    // Les notes d'une petite division passent avant celles du livre, qui les compléteraient.
+    let profondeur = |division: Option<usize>| dossiers.remonter(division).count();
+    notes_partagees.sort_by_key(|(division, _)| std::cmp::Reverse(profondeur(*division)));
+    let mut vues: HashMap<Option<usize>, &Fichier> = HashMap::new();
+    notes_partagees.retain(
+        |(division, fichier)| match vues.insert(*division, fichier) {
+            None => true,
+            Some(autre) => {
+                vues.insert(*division, autre);
+                let signalement = Signalement::bloquant("duplicate-notes");
+                let signalement = signalement.avec("other", autre.chemin.as_str());
+                signalements.push(signalement.dans_fichier(&fichier.chemin));
+                false
+            }
+        },
+    );
     let (plan, doutes) = ordre::ranger(&mut parties, &dossiers, convention);
     signalements.extend(doutes);
     let classement = Classement {
         parties,
         plan,
         table,
+        notes_partagees,
+        dossiers,
     };
     (classement, signalements)
 }
@@ -293,8 +312,7 @@ fn placer_notes<'a>(
         .find(|i| parties[**i].division == identite.division);
     let partie = match (ici, &memes[..]) {
         (Some(partie), _) => *partie,
-        // Le texte d'une division ne se confond avec aucun autre.
-        (None, [seule]) if identite.genre.sorte != SortePartie::Division => *seule,
+        (None, [seule]) => *seule,
         (None, [_, _, ..]) => return Some(Signalement::bloquant("ambiguous-notes")),
         _ => return Some(Signalement::bloquant("notes-without-text")),
     };
@@ -330,6 +348,12 @@ pub fn reconnaitre(nom: &Nom, convention: &Convention) -> Option<(usize, Genre)>
             Some((rang, genre))
         })
     })
+}
+
+/// Dit si un fichier s'appelle seulement « notes » : elles sont pour toutes les parties.
+fn est_le_nom_des_notes(nom: &Nom, convention: &Convention) -> bool {
+    let mut motifs = convention.titres_notes.iter();
+    motifs.any(|motif| motif.cases().is_empty() && motif.nom(nom).is_some())
 }
 
 /// Dit si un fichier porte un de ces noms.

@@ -4,17 +4,20 @@
 //! « Notes » ou un trait la renforce. Sans preuve, le texte reste tel quel.
 
 use std::collections::BTreeSet;
+use std::ops::Range;
 
 use librifix_contrat::livre::SortePartie;
 use librifix_contrat::signalement::Signalement;
 use librifix_motifs::noms::Nom;
 
 use crate::convention::{Convention, Placement};
+use crate::decoupe::nommer;
 use crate::fichiers::reconnaitre;
 use crate::lignes::Ligne;
 use crate::notes::{self, Decision, Notes};
+use crate::partage::{entete, titre_simple};
 use crate::sommaire::texte_du_titre;
-use crate::texte::{Appel, analyser, relever};
+use crate::texte::{Appel, Morceau, analyser, relever};
 
 /// Des notes trouvées à la fin d'un texte.
 struct Trouvees {
@@ -90,8 +93,125 @@ pub fn separer(
         let signalement = Signalement::a_verifier("text-after-notes");
         signalements.push(signalement.dans(fichier, douteuse));
     }
-    lignes.drain(trouvees.debut..trouvees.fin);
+    retirer(lignes, trouvees.debut..trouvees.fin, convention);
     (trouvees.lues, signalements)
+}
+
+/// Retire des notes d'un texte. Ce qui les suivait n'appelle plus rien en tête de ligne : dans
+/// une bibliographie, « [1] Turing » n'est pas un appel à la note 1.
+pub fn retirer(lignes: &mut Vec<Ligne>, notes: Range<usize>, convention: &Convention) {
+    let debut = notes.start;
+    lignes.drain(notes);
+    let echappement = convention.echappement.as_str();
+    for ligne in &mut lignes[debut..] {
+        let morceaux = analyser(&ligne.texte, convention, ligne.numero);
+        if !echappement.is_empty() && matches!(morceaux.first(), Some(Morceau::Appel(_))) {
+            ligne.texte.insert_str(0, echappement);
+        }
+    }
+}
+
+/// Dit si un texte finit par ses propres notes.
+pub fn a_ses_notes(lignes: &[Ligne], convention: &Convention) -> bool {
+    let trouvees = chercher(lignes, false, convention);
+    trouvees.is_some_and(|trouvees| trouvees.appelees > 0)
+}
+
+/// Cherche, à la fin du dernier chapitre d'un fichier coupé, les notes de tout le fichier.
+///
+/// `autres` sont les textes des autres chapitres, et `titres` ceux qui peuvent annoncer leurs
+/// notes, simplifiés. Rend les lignes à retirer du chapitre, et
+/// la première à lire : les traits au-dessus sont laissés.
+pub fn partagees(
+    lignes: &[Ligne],
+    autres: &[&[Ligne]],
+    titres: &BTreeSet<String>,
+    convention: &Convention,
+) -> Option<(Range<usize>, usize)> {
+    if convention.placement == Placement::Fichier {
+        return None;
+    }
+    let titre = lignes.iter().position(|ligne| !ligne.est_vide())?;
+    let est_une_note = |ligne: &Ligne| notes::debut(ligne, convention).is_some();
+    let est_un_entete = |ligne: &Ligne| {
+        entete(ligne, convention).is_some() || titres.contains(&titre_simple(ligne, convention))
+    };
+    let suivante = |i: usize| {
+        let passe =
+            |l: &&Ligne| !l.est_vide() && !est_un_trait(&l.texte, convention) && !est_un_entete(l);
+        lignes[i + 1..].iter().find(passe)
+    };
+    let mene_aux_notes = |i: usize| suivante(i).is_some_and(est_une_note);
+    let annonce_i = (titre + 1..lignes.len())
+        .find(|i| est_un_titre_de_notes(&lignes[*i], convention) && mene_aux_notes(*i));
+    let premiere = annonce_i.map_or_else(|| debut_des_groupes(lignes, titre, convention), Some)?;
+    let (debut, _) = annonce(lignes, premiere, convention);
+    if debut <= titre {
+        return None;
+    }
+    // Un titre qui n'annonce pas de notes les arrête, comme « Bibliographie » (NOT-11).
+    let derniere = lignes.iter().rposition(est_une_note)?;
+    let arrete = |i: &usize| {
+        let bibliographie = nommer(&lignes[*i].texte, convention)
+            .is_some_and(|debut| debut.genre.sorte == SortePartie::Bibliographie);
+        est_un_titre(&lignes[*i], convention)
+            && (bibliographie || !est_un_entete(&lignes[*i]) || !mene_aux_notes(*i))
+    };
+    let mut suite = premiere + 1..lignes.len();
+    let fin = suite
+        .find(|i| *i > premiere && arrete(i))
+        .unwrap_or(lignes.len());
+    let bloc = &lignes[premiere..fin];
+    if derniere < premiere || !bloc.iter().any(est_une_note) {
+        return None;
+    }
+
+    let marques: Vec<String> = bloc
+        .iter()
+        .filter_map(|ligne| Some(notes::debut(ligne, convention)?.0))
+        .collect();
+    let distinctes: BTreeSet<&String> = marques.iter().collect();
+    let ici = marques_appelees(&lignes[..debut], convention);
+    let ailleurs = autres
+        .iter()
+        .flat_map(|texte| marques_appelees(texte, convention))
+        .collect::<BTreeSet<String>>();
+    let plusieurs = distinctes.len() < marques.len() || bloc.iter().any(est_un_entete);
+    // Si ce chapitre appelle toutes les notes, ce sont les siennes.
+    let a_lui = !plusieurs && distinctes.iter().all(|marque| ici.contains(*marque));
+    if a_lui || !distinctes.iter().any(|marque| ailleurs.contains(*marque)) {
+        return None;
+    }
+    let annoncees = annonce_i.is_some() || debut < premiere;
+    let prouvees = annoncees
+        || distinctes
+            .iter()
+            .all(|marque| ici.contains(*marque) || ailleurs.contains(*marque));
+    prouvees.then_some((debut..fin, premiere))
+}
+
+/// Remonte depuis la dernière note, même si les numéros repartent à 1.
+fn debut_des_groupes(lignes: &[Ligne], titre: usize, convention: &Convention) -> Option<usize> {
+    let mut debut = notes::debut_a_la_fin(lignes, false, convention)?;
+    while let Some(avant) = lignes[..debut].iter().rposition(|ligne| !ligne.est_vide()) {
+        if avant <= titre {
+            break;
+        }
+        if entete(&lignes[avant], convention).is_some() {
+            debut = avant;
+        } else if notes::debut(&lignes[avant], convention).is_some() {
+            debut = notes::debut_a_la_fin(&lignes[..=avant], false, convention)?;
+        } else {
+            break;
+        }
+    }
+    Some(debut)
+}
+
+/// Rend les numéros appelés dans un texte, sauf en tête de ligne : c'est peut-être une liste.
+fn marques_appelees(texte: &[Ligne], convention: &Convention) -> BTreeSet<String> {
+    let appels = relever_appels(texte, convention);
+    appels.into_iter().map(|appel| appel.marque).collect()
 }
 
 /// Cherche des notes à la fin d'un texte, avant les titres qui peuvent les suivre.
@@ -161,7 +281,7 @@ fn annonce(lignes: &[Ligne], premiere: usize, convention: &Convention) -> (usize
     (debut, titre)
 }
 
-fn est_un_titre_de_notes(ligne: &Ligne, convention: &Convention) -> bool {
+pub fn est_un_titre_de_notes(ligne: &Ligne, convention: &Convention) -> bool {
     let texte = texte_du_titre(ligne, convention);
     let nom = Nom::new(texte.trim_end_matches([':', ' ', '\u{a0}', '\u{202f}']));
     let mut motifs = convention.titres_notes.iter();
@@ -170,7 +290,7 @@ fn est_un_titre_de_notes(ligne: &Ligne, convention: &Convention) -> bool {
 
 /// Dit si une ligne sépare le texte des notes : le même signe, trois fois ou plus, ou une
 /// coupure entre deux scènes.
-fn est_un_trait(texte: &str, convention: &Convention) -> bool {
+pub fn est_un_trait(texte: &str, convention: &Convention) -> bool {
     let mut coupures = convention.separateurs.iter();
     let trait_ = |signe: &String| {
         let signes = texte.split_whitespace().collect::<String>();
@@ -191,8 +311,7 @@ fn est_un_titre(ligne: &Ligne, convention: &Convention) -> bool {
             .is_some_and(|(_, genre)| genre.sorte != SortePartie::Autre)
 }
 
-/// Compte les notes appelées dans un texte, avec les règles des vrais appels (NOT-8).
-fn compter_appelees(texte: &[Ligne], notes: &Notes, convention: &Convention) -> usize {
+fn relever_appels(texte: &[Ligne], convention: &Convention) -> Vec<Appel> {
     let mut appels: Vec<Appel> = Vec::new();
     for ligne in texte {
         // Un numéro en tête de ligne est peut-être celui d'une liste : il ne prouve rien.
@@ -202,6 +321,12 @@ fn compter_appelees(texte: &[Ligne], notes: &Notes, convention: &Convention) -> 
         relever(&morceaux, &mut trouves);
         appels.extend(trouves.into_iter().cloned());
     }
+    appels
+}
+
+/// Compte les notes appelées dans un texte, avec les règles des vrais appels (NOT-8).
+fn compter_appelees(texte: &[Ligne], notes: &Notes, convention: &Convention) -> usize {
+    let appels = relever_appels(texte, convention);
     let places = (0..notes.notes.len()).map(|place| place.to_string());
     let marques = notes.notes.iter().map(|note| note.marque.clone());
     let ids: Vec<(String, String)> = marques.zip(places).collect();

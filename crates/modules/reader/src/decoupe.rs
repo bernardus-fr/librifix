@@ -13,6 +13,7 @@ use librifix_motifs::noms::Nom;
 use crate::convention::Convention;
 use crate::dossiers::numero_de_division;
 use crate::fichiers::reconnaitre;
+use crate::fin_de_texte::est_un_trait;
 use crate::lignes::Ligne;
 use crate::notes;
 use crate::sommaire::SEPARATEURS;
@@ -28,7 +29,7 @@ pub struct Debut {
     pub rang: usize,
     pub genre: Genre,
     /// Vrai si la ligne ne donne que le nom, comme « Chapitre 2 » : le titre peut suivre.
-    nu: bool,
+    pub nu: bool,
 }
 
 /// Un morceau du fichier.
@@ -123,7 +124,7 @@ pub fn sans_signe<'a>(texte: &'a str, convention: &Convention) -> Option<&'a str
 }
 
 /// Reconnaît le nom d'une partie, avec ou sans titre après lui.
-fn nommer(texte: &str, convention: &Convention) -> Option<Debut> {
+pub fn nommer(texte: &str, convention: &Convention) -> Option<Debut> {
     // Écarte les paragraphes sans les analyser. La marge est pour les signes de style.
     if texte.chars().count() > 2 * TITRE_MAX {
         return None;
@@ -192,7 +193,7 @@ fn est_vide(
 }
 
 /// Écarte les noms de chapitres cités une fois de plus : dans un sommaire au début de la
-/// partie, ou au-dessus de leurs notes à la fin. Rend ce qui reste, et les lignes écartées.
+/// partie, ou au-dessus de leurs notes à la fin. Rend ce qui reste, et les lignes de la liste.
 fn ecarter_listes(
     trouves: Vec<(usize, Debut)>,
     lignes: &[Ligne],
@@ -202,19 +203,21 @@ fn ecarter_listes(
     let mut ecartes = Vec::new();
     let mut dans_une_liste = false;
     for (k, (i, debut)) in trouves.iter().enumerate() {
-        let meme = |(_, autre): &(usize, Debut)| {
-            debut.genre.numero.is_some() && autre.genre == debut.genre
+        // Sans numéro, deux chapitres ne sont le même que si leur titre l'est aussi.
+        let titre = |i: usize| Nom::new(&lignes[i].texte).simple().to_string();
+        let meme = |(j, autre): &(usize, Debut)| {
+            autre.genre == debut.genre && (debut.genre.numero.is_some() || titre(*j) == titre(*i))
         };
         let plus_loin = trouves[k + 1..].iter().any(meme);
         let mut suite = lignes[i + 1..].iter();
         let des_notes = suite
-            .find(|ligne| !ligne.est_vide())
+            .find(|ligne| !ligne.est_vide() && !est_un_trait(&ligne.texte, convention))
             .is_some_and(|ligne| notes::debut(ligne, convention).is_some());
         // Le dernier nom d'une liste peut être suivi de texte : la liste l'emporte.
         dans_une_liste = plus_loin && (dans_une_liste || est_vide(&trouves, k, lignes, convention));
-        if dans_une_liste || des_notes && gardes.iter().any(meme) {
+        if dans_une_liste {
             ecartes.push(*i);
-        } else {
+        } else if !(des_notes && gardes.iter().any(meme)) {
             gardes.push((*i, debut.clone()));
         }
     }

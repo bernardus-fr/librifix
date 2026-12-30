@@ -1,6 +1,7 @@
 //! Assembler une partie : son titre, son contenu et ses notes.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::ops::Range;
 
 use librifix_contrat::identifiants;
 use librifix_contrat::livre::{
@@ -20,6 +21,7 @@ use crate::fin_de_texte;
 use crate::images::Images;
 use crate::lignes::{self, Ligne};
 use crate::notes::{self, Decision, Notes};
+use crate::partage::{self, Membre, Source, titre_simple};
 use crate::sommaire::{self, Table};
 use crate::structure::{self, Contenu, Lecture};
 use crate::texte::{Appel, Morceau, analyser, relever, restes_html};
@@ -55,10 +57,23 @@ pub fn assembler(
 ) -> Result<Livre, ErreurModule> {
     let trouvees = &classement.parties;
     let mut parties: Vec<Partie> = trouvees.iter().map(PartieTrouvee::creer).collect();
-    let separees: Vec<Separee> = trouvees
+    let finales = chercher_notes_finales(classement, convention);
+    let mut separees: Vec<Separee> = trouvees
         .iter()
-        .map(|trouvee| separer(trouvee, convention, signalements))
+        .enumerate()
+        .map(|(i, trouvee)| {
+            let retirer = finales.iter().find(|finales| finales.dernier == i);
+            let retirer = retirer.map(|finales| finales.retirer.clone());
+            separer(trouvee, retirer, convention, signalements)
+        })
         .collect();
+    partager_notes(
+        classement,
+        &finales,
+        &mut separees,
+        convention,
+        signalements,
+    );
     // Une seule partie ne montre pas toujours les habitudes de l'auteur : on regarde tout.
     let mut habitudes = convention.deviner_intertitres.then(|| {
         let corps: Vec<&[Ligne]> = separees.iter().map(|s| s.corps.as_slice()).collect();
@@ -187,15 +202,140 @@ fn lire_table(
     lue
 }
 
-/// Lit les fichiers d'une partie, et sépare le titre, le texte et les notes.
+/// Des notes écrites à la fin d'un fichier coupé, pour tous ses chapitres.
+struct Finales<'a> {
+    /// Le chapitre où elles sont.
+    dernier: usize,
+    retirer: Range<usize>,
+    /// Toutes les parties qui viennent de ce fichier.
+    membres: Vec<usize>,
+    source: Source<'a>,
+}
+
+/// Cherche les notes à la fin de chaque fichier coupé (NOT-12).
+fn chercher_notes_finales<'a>(
+    classement: &Classement<'a>,
+    convention: &Convention,
+) -> Vec<Finales<'a>> {
+    let mut par_fichier: BTreeMap<&'a str, Vec<usize>> = BTreeMap::new();
+    for (i, partie) in classement.parties.iter().enumerate() {
+        if partie.etendue.is_some() {
+            let membres = par_fichier.entry(&partie.texte.chemin).or_default();
+            membres.push(i);
+        }
+    }
+    let mut finales = Vec::new();
+    for (fichier, membres) in par_fichier {
+        let debut = |i: &usize| classement.parties[*i].etendue.as_ref().map(|e| e.start);
+        let Some(dernier) = membres.iter().copied().max_by_key(debut) else {
+            continue;
+        };
+        let partie = &classement.parties[dernier];
+        // Un fichier de notes l'emporte, celui du chapitre ou de sa partie.
+        let dans = |d: &Option<usize>| *d == partie.division;
+        if partie.notes.is_some() || classement.notes_partagees.iter().any(|(d, _)| dans(d)) {
+            continue;
+        }
+        let lignes_de = |i: usize| lignes::lire(classement.parties[i].lignes()).0;
+        let autres = membres.iter().copied().filter(|i| *i != dernier);
+        let autres: Vec<Vec<Ligne>> = autres.map(lignes_de).collect();
+        if autres
+            .iter()
+            .any(|texte| fin_de_texte::a_ses_notes(texte, convention))
+        {
+            continue;
+        }
+        let lignes = lignes_de(dernier);
+        let titres = autres.iter().chain([&lignes]).flat_map(|texte| {
+            let ecrites = texte.iter().filter(|ligne| !ligne.est_vide());
+            ecrites.take(1).map(|ligne| titre_simple(ligne, convention))
+        });
+        let titres: BTreeSet<String> = titres.collect();
+        let autres: Vec<&[Ligne]> = autres.iter().map(Vec::as_slice).collect();
+        if let Some((retirer, premiere)) =
+            fin_de_texte::partagees(&lignes, &autres, &titres, convention)
+        {
+            finales.push(Finales {
+                dernier,
+                source: Source {
+                    fichier,
+                    lignes: lignes[premiere..retirer.end].to_vec(),
+                    division: partie.division,
+                },
+                retirer,
+                membres,
+            });
+        }
+    }
+    finales
+}
+
+/// Répartit les notes qui servent à plusieurs parties. Celles qui ont les leurs n'en
+/// reçoivent pas.
+fn partager_notes<'a>(
+    classement: &Classement<'a>,
+    finales: &[Finales<'a>],
+    separees: &mut [Separee<'a>],
+    convention: &Convention,
+    signalements: &mut Vec<Signalement>,
+) {
+    let dossiers = &classement.dossiers;
+    let mut fichiers = Vec::new();
+    for (division, fichier) in &classement.notes_partagees {
+        fichiers.push(Source {
+            fichier: &fichier.chemin,
+            lignes: lire_lignes(&fichier.lignes, &fichier.chemin, signalements),
+            division: *division,
+        });
+    }
+    let finales = finales.iter().map(|f| (&f.source, Some(&f.membres)));
+    for (source, voulus) in finales.chain(fichiers.iter().map(|source| (source, None))) {
+        let parties = classement.parties.iter().zip(separees.iter()).enumerate();
+        let membres = parties.filter(|(i, (partie, separee))| {
+            let dedans = match (voulus, source.division) {
+                (Some(voulus), _) => voulus.contains(i),
+                (None, Some(d)) => dossiers.remonter(partie.division).any(|m| m == d),
+                (None, None) => true,
+            };
+            dedans && separee.notes.notes.is_empty()
+        });
+        let membres: Vec<Membre> = membres
+            .map(|(place, (partie, separee))| Membre {
+                place,
+                genre: &partie.genre,
+                division: partie.division,
+                titre: &separee.titre,
+                corps: &separee.corps,
+            })
+            .collect();
+        match partage::repartir(source, &membres, dossiers, convention) {
+            Ok(partagees) => {
+                signalements.extend(partagees.signalements);
+                for (place, notes) in partagees.notes {
+                    separees[place].notes = notes;
+                    separees[place].fichier_notes = source.fichier;
+                }
+            }
+            Err(defauts) => signalements.extend(defauts),
+        }
+    }
+}
+
+/// Lit les fichiers d'une partie, et sépare le titre, le texte et les notes. `retirer` donne
+/// les lignes de notes qui servent aussi à d'autres parties.
 fn separer<'a>(
     trouvee: &PartieTrouvee<'a>,
+    retirer: Option<Range<usize>>,
     convention: &Convention,
     signalements: &mut Vec<Signalement>,
 ) -> Separee<'a> {
     let fichier = trouvee.texte.chemin.as_str();
     let texte = trouvee.lignes();
     let mut lignes = lire_lignes(texte, fichier, signalements);
+    let retirees = retirer.is_some();
+    if let Some(retirer) = retirer {
+        fin_de_texte::retirer(&mut lignes, retirer, convention);
+    }
     let mut fichier_notes = fichier;
     let mut notes = Notes::default();
     if let Some(texte_notes) = trouvee.notes {
@@ -214,7 +354,7 @@ fn separer<'a>(
             signalements.push(signalement.dans(fichier_notes, notes.titre[0].numero));
         }
     }
-    let ailleurs = trouvee.notes.is_some();
+    let ailleurs = trouvee.notes.is_some() || retirees;
     let (a_la_fin, trouves) = fin_de_texte::separer(&mut lignes, ailleurs, convention, fichier);
     signalements.extend(trouves);
     if !ailleurs {
@@ -372,6 +512,7 @@ fn remplir(
     }
     tracing::debug!(
         fichier = lue.fichier,
+        partie = partie.id,
         blocs = partie.blocs.len(),
         notes = partie.notes.len(),
         appelees = texte.appelees.len(),

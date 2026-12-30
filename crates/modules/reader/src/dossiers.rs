@@ -111,6 +111,19 @@ impl Dossiers {
         self.connus.get(chemin).copied().flatten() == self.de(chemin)
     }
 
+    /// Cherche une division à son nom simplifié ou à son numéro, dans une autre ou dans tout le
+    /// livre. Rend `None` si plusieurs conviennent.
+    pub fn chercher(&self, nom: &str, numero: Option<u32>, dans: Option<usize>) -> Option<usize> {
+        let dedans = |d: &usize| dans.is_none_or(|dans| self.remonter(Some(*d)).any(|m| m == dans));
+        let seule = |convient: &dyn Fn(&Dossier) -> bool| {
+            let toutes = (0..self.divisions.len()).filter(dedans);
+            let mut trouvees = toutes.filter(|d| convient(&self.divisions[*d]));
+            trouvees.next().filter(|_| trouvees.next().is_none())
+        };
+        // « Partie II » et `partie2` n'ont que leur numéro en commun.
+        seule(&|d| d.nom == nom).or_else(|| seule(&|d| numero.is_some() && d.numero == numero))
+    }
+
     /// Rend une division et toutes celles qui la contiennent.
     pub fn remonter(&self, division: Option<usize>) -> impl Iterator<Item = usize> {
         std::iter::successors(division, |d| self.divisions[*d].parent)

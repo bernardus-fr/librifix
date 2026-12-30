@@ -17,5 +17,6 @@ Version 2 is a complete rewrite in Rust. It cannot make a book yet.
 - Footnotes are found in their own file or at the end of the text, under a title such as "Notes", a line, or nothing at all
 - `librifix help`, and the short options `-v`, `-d` and `-q`. `--debug` shows every decision about your book and its reason
 - A whole part can be in one file, `part 1.txt`: it is split into chapters at lines such as "Chapter 2", "Chapter II" or `# The War`
+- Footnotes of a whole part or of the whole book can be kept together, in `notes part 1.txt`, in `notes.txt` or at the end of `part 1.txt`: each one goes to the chapter that references it
 - Old text encodings are recognized: UTF-16, Windows-1252 and Windows-1250
 - Messages in French and English

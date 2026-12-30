@@ -19,6 +19,7 @@ mod images;
 mod lignes;
 mod notes;
 mod ordre;
+mod partage;
 mod partie;
 mod sommaire;
 mod structure;

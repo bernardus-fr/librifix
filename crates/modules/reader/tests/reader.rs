@@ -37,6 +37,7 @@ fn la_fiche_et_les_phrases_sont_justes() {
         "fichiers",
         "fin_de_texte",
         "ordre",
+        "partage",
         "partie",
         "structure",
         "convention",
@@ -1667,26 +1668,6 @@ fn fic_13_une_autre_partie_dans_le_texte_est_signalee() {
 }
 
 #[test]
-fn fic_16_les_notes_d_une_partie_coupee_attendent_leur_lot() {
-    let texte = "Les débuts\n\nChapitre 1\n\na[1]\n\nChapitre 2\n\nb[1]";
-    let lu = lire(&[("partie1.txt", texte), ("notes partie 1.txt", "[1] Une.")]);
-    let bloquants = lu.signalements.iter();
-    let bloquants: Vec<&str> = bloquants
-        .filter(|s| s.gravite == Gravite::Bloquant)
-        .map(|s| s.code.as_str())
-        .collect();
-    assert_eq!(bloquants, ["part-notes-not-shared"]);
-    // Celles d'un seul chapitre lui reviennent.
-    let lu = lire(&[("partie1.txt", texte), ("notes chapitre 2.txt", "[1] Une.")]);
-    assert_eq!(lu.livre.parties[0].sous_parties[1].notes.len(), 1);
-    // Sous un titre de notes, « Chapitre 1 » ne recommence pas le chapitre 1.
-    let texte = format!("{texte}\n\nNotes\n\nChapitre 1\n[1] Une.\n\nChapitre 2\n[1] Deux.");
-    let (titres, codes) = partie_coupee(&texte);
-    assert_eq!(titres, ["Chapitre 1", "Chapitre 2"]);
-    assert!(codes.contains(&"chapter-names-kept partie1.txt:13".to_string()));
-}
-
-#[test]
 fn fic_3_l_ordre_peut_citer_un_fichier_coupe() {
     let fichiers = [
         ("partie1.txt", "# A\n\na\n\n# B\n\nb"),
@@ -1711,6 +1692,362 @@ fn txt_13_la_table_trouve_les_deux_lignes_d_un_titre() {
     let enfance = &lu.livre.parties[0].sous_parties[0];
     assert_eq!(montrer_bloc(&enfance.blocs[0]), "h2 Un");
     assert_eq!(compter(&lu, "contents-line-unknown"), 0);
+}
+
+// Notes à répartir
+
+/// Rend les notes de chaque partie qui en a : `chapter-1: 1 p Une. | 2 p Deux.`.
+fn notes_par_partie(lu: &commun::Lu) -> Vec<String> {
+    let mut trouvees = Vec::new();
+    let mut a_voir: Vec<_> = lu.livre.parties.iter().rev().collect();
+    while let Some(partie) = a_voir.pop() {
+        let notes = partie.notes.iter().map(|note| {
+            let blocs: Vec<String> = note.blocs.iter().map(montrer_bloc).collect();
+            format!("{} {}", note.marque, blocs.join(" / "))
+        });
+        let notes: Vec<String> = notes.collect();
+        if !notes.is_empty() {
+            trouvees.push(format!("{}: {}", partie.id, notes.join(" | ")));
+        }
+        a_voir.extend(partie.sous_parties.iter().rev());
+    }
+    trouvees
+}
+
+/// Une partie de deux chapitres, qui appellent chacun ces numéros.
+fn deux_chapitres(un: &str, deux: &str) -> String {
+    format!("Les débuts\n\nChapitre 1\n\nAlpha{un}.\n\nChapitre 2\n\nBêta{deux}.\n\n")
+}
+
+/// Donne les mêmes notes de quatre façons : `notes partie 1.txt`, `notes.txt`, la fin du
+/// fichier, et un dossier. Toutes doivent donner les mêmes notes par partie.
+fn notes_partagees(un: &str, deux: &str, notes: &str) -> (Vec<String>, Vec<String>) {
+    let texte = deux_chapitres(un, deux);
+    let chapitres = (
+        format!("Chapitre 1\n\nAlpha{un}."),
+        format!("Chapitre 2\n\nBêta{deux}."),
+    );
+    let lus = [
+        lire(&[("partie1.txt", &texte), ("notes partie 1.txt", notes)]),
+        lire(&[("partie1.txt", &texte), ("notes.txt", notes)]),
+        lire(&[
+            ("partie1/partie1.txt", "Les débuts"),
+            ("partie1/chapitre1.txt", &chapitres.0),
+            ("partie1/chapitre2.txt", &chapitres.1),
+            ("partie1/notes.txt", notes),
+        ]),
+        lire(&[("partie1.txt", &format!("{texte}NOTES\n\n{notes}"))]),
+    ];
+    let codes = |lu: &commun::Lu| {
+        let codes = lu.signalements.iter().map(|s| s.code.clone());
+        codes.collect::<Vec<String>>()
+    };
+    for lu in &lus[1..] {
+        assert_eq!(notes_par_partie(lu), notes_par_partie(&lus[0]));
+        assert_eq!(codes(lu), codes(&lus[0]));
+        assert_eq!(librifix_contrat::liens::verifier(&lu.livre).unwrap(), []);
+    }
+    (notes_par_partie(&lus[0]), codes(&lus[0]))
+}
+
+#[test]
+fn not_12_chaque_note_va_dans_le_chapitre_qui_l_appelle() {
+    let (notes, codes) =
+        notes_partagees("[1], [2]", "[3]", "[1] Un.\n[2] Deux.\nSuite.\n[3] Trois.");
+    let attendues = [
+        "part-1/chapter-1: 1 p Un. | 2 p Deux. / p Suite.",
+        "part-1/chapter-2: 3 p Trois.",
+    ];
+    assert_eq!(notes, attendues);
+    assert_eq!(codes, ["notes-shared"]);
+}
+
+#[test]
+fn not_12_une_note_appelee_deux_fois_est_copiee() {
+    let (notes, codes) = notes_partagees("[1], [2]", "[3], [1]", "[1] Un.\n[2] Deux.\n[3] Trois.");
+    let attendues = [
+        "part-1/chapter-1: 1 p Un. | 2 p Deux.",
+        "part-1/chapter-2: 1 p Un. | 3 p Trois.",
+    ];
+    assert_eq!(notes, attendues);
+    assert_eq!(codes, ["shared-note-copied", "notes-shared"]);
+    // Une seule note pour tous n'a pas d'ordre à respecter.
+    let texte = deux_chapitres("[1]", "[1]");
+    let lu = lire(&[("partie1.txt", &texte), ("notes.txt", "[1] Un.")]);
+    assert_eq!(notes_par_partie(&lu).len(), 2);
+    // Dans le même chapitre, elle n'est écrite qu'une fois (NOT-4).
+    let (notes, codes) = notes_partagees("[1], [1]", "[2]", "[1] Un.\n[2] Deux.");
+    assert_eq!(
+        notes,
+        ["part-1/chapter-1: 1 p Un.", "part-1/chapter-2: 2 p Deux."]
+    );
+    assert_eq!(codes, ["notes-shared"]);
+}
+
+#[test]
+fn not_12_le_titre_des_notes_et_leur_texte_restent_entiers() {
+    // « Introduction » est ici une ligne de la note, pas l'annonce d'une partie.
+    let notes = "Notes de la partie 1\n---\n[1] Un.\nIntroduction\nDe Turing.\n[2] Deux.";
+    let texte = deux_chapitres("[1]", "[2]");
+    let lu = lire(&[("partie1.txt", &texte), ("notes partie 1.txt", notes)]);
+    let attendues = [
+        "part-1/chapter-1: 1 p Un. / p Introduction / p De Turing.",
+        "part-1/chapter-2: 2 p Deux.",
+    ];
+    assert_eq!(notes_par_partie(&lu), attendues);
+    let titre = &lu.livre.parties[0].sous_parties[1].titre_notes;
+    assert_eq!(montrer(titre), "Notes de la partie 1");
+}
+
+#[test]
+fn not_12_des_notes_sans_appel_vont_au_texte_de_leur_partie() {
+    let lu = lire(&[
+        ("partie1/partie1.txt", "Les débuts"),
+        ("partie1/chapitre1.txt", "Un"),
+        ("partie1/notes partie 1.txt", "[1] Jamais appelée."),
+    ]);
+    assert_eq!(notes_par_partie(&lu), ["part-1: 1 p Jamais appelée."]);
+    assert_eq!(compter(&lu, "unreferenced-note"), 1);
+}
+
+#[test]
+fn not_12_une_note_jamais_appelee_reste_dans_le_livre() {
+    let (notes, codes) = notes_partagees("[1]", "[3]", "[1] Un.\n[2] Deux.\n[3] Trois.\n[4] Fin.");
+    let attendues = [
+        "part-1/chapter-1: 1 p Un. | 2 p Deux.",
+        "part-1/chapter-2: 3 p Trois. | 4 p Fin.",
+    ];
+    assert_eq!(notes, attendues);
+    let codes_attendus = ["notes-shared", "unreferenced-note", "unreferenced-note"];
+    assert_eq!(codes, codes_attendus);
+}
+
+#[test]
+fn not_12_des_titres_disent_a_qui_sont_les_notes() {
+    for (premier, second) in [
+        ("Chapitre 1", "Chapitre 2"),
+        ("Chapitre 1 :", "CHAPITRE II"),
+        ("Notes du chapitre 1", "Notes du chapitre 2"),
+        ("## Chapitre 1", "Chapitre 2 : La guerre"),
+        ("## Chapitre 1 : Enfance", "**Chapitre 2**"),
+        ("Chapitre 1\n---", "Chapitre 2\n* * *"),
+    ] {
+        let texte = format!("{premier}\n[1] Un.\n[2] Deux.\n\n{second}\n\n[1] Autre.");
+        // Le chapitre 1 n'appelle pas sa note 2 : les titres suffisent.
+        let (notes, codes) = notes_partagees("[1]", "[1]", &texte);
+        let attendues = [
+            "part-1/chapter-1: 1 p Un. | 2 p Deux.",
+            "part-1/chapter-2: 1 p Autre.",
+        ];
+        assert_eq!(notes, attendues, "{premier}");
+        assert_eq!(codes, ["notes-shared", "unreferenced-note"], "{premier}");
+    }
+}
+
+#[test]
+fn not_12_un_retour_a_1_est_accepte_si_tout_correspond() {
+    let texte = "[1] Un.\n[2] Deux.\n[1] Autre.";
+    let (notes, codes) = notes_partagees("[1], [2]", "[1]", texte);
+    let attendues = [
+        "part-1/chapter-1: 1 p Un. | 2 p Deux.",
+        "part-1/chapter-2: 1 p Autre.",
+    ];
+    assert_eq!(notes, attendues);
+    assert_eq!(codes, ["notes-shared-by-order", "notes-shared"]);
+    // Une note par chapitre, donc deux fois la note 1.
+    let (notes, _) = notes_partagees("[1]", "[1]", "[1] Un.\n[1] Autre.");
+    assert_eq!(notes.len(), 2);
+}
+
+#[test]
+fn not_12_dans_le_doute_rien_n_est_reparti() {
+    for (un, deux, notes) in [
+        // Le chapitre 2 appelle une note 2 qui n'existe pas dans son groupe.
+        ("[1], [2]", "[1], [2]", "[1] Un.\n[2] Deux.\n[1] Autre."),
+        // Trois groupes pour deux chapitres.
+        ("[1]", "[1]", "[1] Un.\n[1] Deux.\n[1] Trois."),
+        // Une seule suite, mais le chapitre 2 recommence à 1 : où sont ses notes ?
+        ("[1], [2]", "[1], [2]", "[1] Un.\n[2] Deux."),
+        // Des notes sans chapitre avant celles qui en ont un.
+        ("[1]", "[1]", "[1] Un.\n\nChapitre 2\n[1] Deux."),
+    ] {
+        let texte = deux_chapitres(un, deux);
+        let lu = lire(&[("partie1.txt", &texte), ("notes partie 1.txt", notes)]);
+        assert!(notes_par_partie(&lu).is_empty(), "{notes}");
+        let bloquants = lu.signalements.iter();
+        let bloquants: Vec<&str> = bloquants
+            .filter(|s| s.gravite == Gravite::Bloquant)
+            .map(|s| s.code.as_str())
+            .collect();
+        assert_eq!(bloquants, ["notes-not-shared"], "{notes}");
+    }
+    // Un chapitre qui n'existe pas.
+    let notes = "Chapitre 1\n[1] Un.\nChapitre 7\n[1] Sept.";
+    let texte = deux_chapitres("[1]", "[1]");
+    let lu = lire(&[("partie1.txt", &texte), ("notes.txt", notes)]);
+    assert_eq!(lu.codes()[0], "notes-section-unknown notes.txt:3");
+    assert!(notes_par_partie(&lu).is_empty());
+}
+
+#[test]
+fn not_12_les_notes_du_livre_suivent_les_parties() {
+    let partie = deux_chapitres("[1]", "[1]");
+    let fichiers = |notes: &'static str| {
+        let fichiers = [
+            ("introduction.txt", "Avant[1]"),
+            ("partie1.txt", partie.as_str()),
+            ("partie2.txt", partie.as_str()),
+            ("notes.txt", notes),
+        ];
+        lire(&fichiers)
+    };
+    let attendues = [
+        "introduction: 1 p a",
+        "part-1/chapter-1: 1 p b",
+        "part-1/chapter-2: 1 p c",
+        "part-2/chapter-1: 1 p d",
+        "part-2/chapter-2: 1 p e",
+    ];
+    // Les parties sont nommées, ou les chapitres y sont tous, dans l'ordre.
+    for notes in [
+        "Notes\n\nIntroduction\n[1] a\nPartie 1\nChapitre 1\n[1] b\nChapitre 2\n[1] c\n\
+         Partie II : La fin\nChapitre 1\n[1] d\nChapitre 2\n[1] e",
+        "Notes\n\nIntroduction\n[1] a\nChapitre 1\n[1] b\nChapitre 2\n[1] c\n\
+         Chapitre 1\n[1] d\nChapitre 2\n[1] e",
+        "[1] a\n[1] b\n[1] c\n[1] d\n[1] e",
+    ] {
+        let lu = fichiers(notes);
+        assert_eq!(notes_par_partie(&lu), attendues, "{notes}");
+    }
+    // Une partie que deux livres ont, ou que le livre n'a pas.
+    for titre in ["Partie 1", "Partie 9"] {
+        let lu = lire(&[
+            ("livre1/partie1/chapitre1.txt", "a[1]"),
+            ("livre2/partie1/chapitre1.txt", "b[1]"),
+            ("notes.txt", &format!("{titre}\n[1] a")),
+        ]);
+        let codes = lu.codes();
+        assert!(codes.contains(&"notes-section-unknown notes.txt:1".to_string()));
+    }
+    // Un seul « Chapitre 2 » pour deux parties : on ne sait pas lequel.
+    let lu = fichiers("Introduction\n[1] a\nChapitre 2\n[1] b");
+    assert_eq!(lu.codes()[0], "notes-section-unknown notes.txt:3");
+}
+
+#[test]
+fn not_12_un_titre_sans_numero_designe_aussi_son_chapitre() {
+    let texte = "# Enfance\n\nAlpha[1].\n\n# La guerre\n\nBêta[1].\n\n";
+    let notes = "Enfance\n[1] Un.\n\n# La guerre\n[1] Deux.";
+    let attendues = ["part-1/chapter: 1 p Un.", "part-1/chapter#2: 1 p Deux."];
+    let lu = lire(&[("partie1.txt", texte), ("notes.txt", notes)]);
+    assert_eq!(notes_par_partie(&lu), attendues);
+    let lu = lire(&[("partie1.txt", &format!("{texte}Notes\n\n{notes}"))]);
+    assert_eq!(notes_par_partie(&lu), attendues);
+    assert_eq!(lu.livre.parties[0].sous_parties.len(), 2);
+}
+
+#[test]
+fn not_12_la_fin_d_un_fichier_coupe_est_lue_avec_prudence() {
+    // Le dernier chapitre appelle toutes ses notes : elles sont à lui.
+    let texte = deux_chapitres("[1]", "[1], [2]");
+    let lu = lire(&[("partie1.txt", &format!("{texte}Notes\n[1] Un.\n[2] Deux."))]);
+    assert_eq!(
+        notes_par_partie(&lu),
+        ["part-1/chapter-2: 1 p Un. | 2 p Deux."]
+    );
+    // Sans titre au-dessus, toutes doivent être appelées quelque part.
+    let texte = deux_chapitres("[1]", "[2]");
+    let lu = lire(&[("partie1.txt", &format!("{texte}[1] Un.\n[2] Deux."))]);
+    assert_eq!(notes_par_partie(&lu).len(), 2);
+    let lu = lire(&[(
+        "partie1.txt",
+        &format!("{texte}[1] Un.\n[2] Deux.\n[3] Trois."),
+    )]);
+    assert!(notes_par_partie(&lu).is_empty());
+    // Un dernier chapitre encore vide ne garde pas les notes des autres.
+    let vide = "Chapitre 1\n\nAlpha[1], bêta[2].\n\nChapitre 2\n\n[1] Un.\n[2] Deux.";
+    let lu = lire(&[("partie1.txt", vide)]);
+    assert_eq!(
+        notes_par_partie(&lu),
+        ["part-1/chapter-1: 1 p Un. | 2 p Deux."]
+    );
+    // Si un chapitre finit par ses notes, le dernier aussi : le deuxième n'en a pas.
+    let trois = "Chapitre 1\n\na[1]\n\nNotes\n[1] Un.\n\nChapitre 2\n\nb[1]\n\n\
+                 Chapitre 3\n\nc[1]\n\nNotes\n[1] Trois.\n[2] Fin.";
+    let lu = lire(&[("partie1.txt", trois)]);
+    let attendues = [
+        "part-1/chapter-1: 1 p Un.",
+        "part-1/chapter-3: 1 p Trois. | 2 p Fin.",
+    ];
+    assert_eq!(notes_par_partie(&lu), attendues);
+    // Ce qui ressemble à des notes au-dessus des vraies reste dans le texte.
+    let lu = lire(&[(
+        "partie1.txt",
+        &format!("{texte}[2] Liste.\n\nNotes\n[1] Un.\n[2] Deux."),
+    )]);
+    let attendues = ["part-1/chapter-1: 1 p Un.", "part-1/chapter-2: 2 p Deux."];
+    assert_eq!(notes_par_partie(&lu), attendues);
+    // Une bibliographie numérotée reste dans le dernier chapitre.
+    let fin = "Notes\n[1] Un.\n[2] Deux.\n\nBibliographie\n[1] Turing.";
+    let lu = lire(&[("partie1.txt", &format!("{texte}{fin}"))]);
+    let attendues = ["part-1/chapter-1: 1 p Un.", "part-1/chapter-2: 2 p Deux."];
+    assert_eq!(notes_par_partie(&lu), attendues);
+    assert_eq!(lu.livre.parties[0].sous_parties[1].blocs.len(), 3);
+    // Imposées dans leur fichier, elles ne sont pas cherchées à la fin.
+    let options = options("librifix", "[notes]\nplacement = \"file\"");
+    let lu = lire_avec(&options, &[("partie1.txt", &format!("{texte}{fin}"))]);
+    assert!(notes_par_partie(&lu).is_empty());
+}
+
+#[test]
+fn not_12_un_chapitre_qui_a_ses_notes_n_en_recoit_pas() {
+    let lu = lire(&[
+        ("chapitre1.txt", "Un\n\na[1]"),
+        ("chapitre2.txt", "Deux\n\nb[1]\n\nNotes\n[1] À moi."),
+        ("chapitre3.txt", "Trois\n\nc[2]"),
+        ("notes.txt", "Notes de fin\n\n[1] Une.\n[2] Deux."),
+    ]);
+    let attendues = [
+        "chapter-1: 1 p Une.",
+        "chapter-2: 1 p À moi.",
+        "chapter-3: 2 p Deux.",
+    ];
+    assert_eq!(notes_par_partie(&lu), attendues);
+    assert_eq!(montrer(&lu.livre.parties[0].titre_notes), "Notes de fin");
+    // Les notes d'une partie passent avant celles du livre.
+    let lu = lire(&[
+        ("Notes.txt", "[1] Du livre."),
+        ("introduction.txt", "Avant[1]"),
+        ("partie1/chapitre1.txt", "Un[1]"),
+        ("partie1/notes.txt", "[1] De la partie."),
+    ]);
+    let attendues = [
+        "introduction: 1 p Du livre.",
+        "part-1/chapter-1: 1 p De la partie.",
+    ];
+    assert_eq!(notes_par_partie(&lu), attendues);
+    // Un seul fichier de notes par partie et pour le livre.
+    let lu = lire(&[
+        ("chapitre1.txt", "Un[1]"),
+        ("Notes.txt", "[1] a"),
+        ("footnotes.txt", "[1] b"),
+    ]);
+    assert!(
+        lu.codes()
+            .contains(&"duplicate-notes footnotes.txt".to_string())
+    );
+    let lu = lire(&[("chapitre1.txt", "Un[1]"), ("notes.txt", "Rien.")]);
+    assert_eq!(lu.codes()[0], "no-note-found notes.txt");
+}
+
+#[test]
+fn not_12_un_nombre_entre_parentheses_ne_prend_pas_une_note() {
+    // Avec cette convention, « (1) » peut être autre chose : les appels se suivent (NOT-8).
+    let texte = "Chapitre 1\n\nEn (1954), alpha (1).\n\nChapitre 2\n\nLes 5 (1) et bêta (2).";
+    let fichiers = [("partie1.txt", texte), ("notes.txt", "1) Un.\n2) Deux.")];
+    let lu = lire_avec(&options("parentheses", ""), &fichiers);
+    let attendues = ["part-1/chapter-1: 1 p Un.", "part-1/chapter-2: 2 p Deux."];
+    assert_eq!(notes_par_partie(&lu), attendues);
 }
 
 // Notes
@@ -1891,6 +2228,11 @@ fn not_11_un_titre_arrete_les_notes() {
             assert_eq!(notes, ["Notes", "1 p Un.", "2 p Deux."], "{fin}");
             assert_eq!(blocs.len(), 2 + suite.lines().count(), "{blocs:?}");
             assert_eq!(codes[0], "end-notes-found chapitre1.txt:6");
+            // « [1] Turing » n'appelle pas la note 1.
+            assert!(
+                !blocs[2].contains('<') && !blocs[2].contains('\\'),
+                "{blocs:?}"
+            );
         }
     }
     // Sans titre connu, la suite est gardée dans la note, et c'est à vérifier.

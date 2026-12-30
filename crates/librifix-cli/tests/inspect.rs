@@ -332,13 +332,19 @@ fn qua_7_un_log_ne_dit_pas_lues_pour_des_notes_laissees_dans_le_texte() {
 
 #[test]
 fn qua_7_les_logs_disent_si_une_partie_est_coupee() {
-    let coupee = "Un\n\nChapitre 1\n\na\n\nChapitre 2\n\nb";
+    let coupee = "Un\n\nChapitre 1\n\na[1]\n\nChapitre 2\n\nb[2]\n\nNotes\n[1] c\n[2] d";
     let liste = "Deux\n\nChapitre 3\nChapitre 4";
     let fichiers: [(&str, &[u8]); 2] = [
         ("partie1.txt", coupee.as_bytes()),
         ("partie2.txt", liste.as_bytes()),
     ];
     let reponse = librifix(&["inspect", &dossier("logs-coupe", &fichiers), "-d"]);
+    // Et de quelle façon ses notes sont réparties (NOT-12).
+    let mut logs = reponse.erreurs.lines();
+    let log = logs
+        .find(|ligne| ligne.contains("notes réparties"))
+        .unwrap();
+    assert!(log.contains("methode=\"numéros\" parties=2"), "{log}");
     for (fichier, coupe) in [
         ("partie1.txt", "coupe=true"),
         ("partie2.txt", "coupe=false"),

@@ -136,7 +136,7 @@ La guerre                       son titre peut être juste dessous
 # La paix                       un chapitre sans numéro
 ```
 
-Un nom de chapitre est seul sur sa ligne. `#` sert pour un titre sans numéro. Si une ligne « Chapitre 2 » n'est qu'une phrase de ton texte, mets un `\` devant. Pour l'instant, les notes se mettent à la fin de chaque chapitre, ou dans `notes chapitre 1.txt`.
+Un nom de chapitre est seul sur sa ligne. `#` sert pour un titre sans numéro. Si une ligne « Chapitre 2 » n'est qu'une phrase de ton texte, mets un `\` devant.
 
 Pour l'instant, avec des dossiers ou des parties en un seul fichier, la table des matières ne sert qu'à trouver les titres à l'intérieur des chapitres.
 
@@ -156,6 +156,21 @@ NOTES
 Un trait (`---`, `* * *`) peut remplacer le titre ou s'y ajouter. Sans rien au-dessus, les notes sont lues si elles sont toutes appelées dans le texte, et Librifix te demande de vérifier. Une liste numérotée ordinaire reste donc du texte.
 
 Un titre comme « Bibliographie » ou `## Sources` après les notes les arrête.
+
+Tu peux aussi réunir **les notes de plusieurs chapitres** : dans `notes partie 1.txt`, dans un seul `notes.txt` pour tout le livre, ou à la fin de `partie1.txt`. Chaque note va dans le chapitre qui l'appelle.
+
+Si les numéros repartent à 1 à chaque chapitre, dis à qui elles sont :
+
+```
+Chapitre 1
+[1] Le 23 juin 1912.
+[2] À Hastings.
+
+Chapitre 2
+[1] Au nord de Londres.
+```
+
+Sans ces titres, Librifix ne répartit les notes que si tout correspond, et te demande de vérifier. Au moindre doute, il s'arrête : un lien vers la mauvaise note ne se verrait pas.
 
 ### Les intertitres
 
