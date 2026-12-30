@@ -155,7 +155,7 @@ Il rassemble tous les problèmes avant de répondre, pour que tu les corriges en
 
 ## La commande, `librifix-cli`
 
-Elle est mince exprès. `arguments.rs` comprend ce que tu tapes, `main.rs` choisit la fonction du core, `affichage.rs` ou `sortie_json.rs` présente la réponse. `langue.rs` transforme un code en phrase : les textes du core viennent de `lang/`, ceux d'un module de son propre dossier. `journal.rs` règle les logs. `installation.rs` est le seul fichier qui se connecte au réseau : il est ici et pas dans le core, qui n'a pas à savoir ce qu'est epubcheck. Si on se surprend à écrire ici une règle sur les livres, c'est qu'elle est au mauvais endroit.
+Elle est mince exprès. `arguments.rs` comprend ce que tu tapes, `main.rs` choisit la fonction du core, `affichage.rs` ou `sortie_json.rs` présente la réponse. `langue.rs` transforme un code en phrase : les textes du core viennent de `lang/`, ceux d'un module de son propre dossier. `guide.rs` affiche les pages du manuel, écrites dans `docs/guide/`. `journal.rs` règle les logs. `installation.rs` est le seul fichier qui se connecte au réseau : il est ici et pas dans le core, qui n'a pas à savoir ce qu'est epubcheck. Si on se surprend à écrire ici une règle sur les livres, c'est qu'elle est au mauvais endroit.
 
 ## Un livre, du lancement au résultat
 

@@ -98,16 +98,15 @@ fn montrer_livre(livre: &Livre, langue: &Langue) -> String {
     let mut total = Bilan::default();
     let mut nombre = 0;
     let mut a_montrer: Vec<(usize, &Partie)> = livre.parties.iter().rev().map(|p| (0, p)).collect();
-    let largeur = livre.parties.iter().map(|p| p.id.chars().count()).max();
-    let largeur = largeur.unwrap_or_default();
+    let largeur = mesurer(&livre.parties, 0);
     while let Some((retrait, partie)) = a_montrer.pop() {
         let bilan = Bilan::new(partie);
         total.ajouter(bilan);
         nombre += 1;
         let titre = raccourcir(&texte_seul(&partie.titre));
         let contenu = montrer_bilan(bilan, langue);
-        let marge = " ".repeat(2 + retrait * 2);
-        let ligne = format!("{marge}{:largeur$}  {titre:TITRE$}  {contenu}", partie.id);
+        let id = format!("{}{}", " ".repeat(retrait * 2), partie.id);
+        let ligne = format!("  {id:largeur$}  {titre:TITRE$}  {contenu}");
         lignes.push(ligne.trim_end().to_string());
         a_montrer.extend(partie.sous_parties.iter().rev().map(|p| (retrait + 1, p)));
     }
@@ -118,6 +117,15 @@ fn montrer_livre(livre: &Livre, langue: &Langue) -> String {
     }
     let titre = langue.dire("book-title");
     format!("{titre} {}\n{}", comptes.join(", "), lignes.join("\n"))
+}
+
+/// Rend la largeur du plus long identifiant, retrait compris, pour aligner les titres.
+fn mesurer(parties: &[Partie], retrait: usize) -> usize {
+    let mesures = parties.iter().map(|partie| {
+        let ici = retrait * 2 + partie.id.chars().count();
+        ici.max(mesurer(&partie.sous_parties, retrait + 1))
+    });
+    mesures.max().unwrap_or(0)
 }
 
 /// Rend `12 paragraphes, 3 notes`, sans ce qui est à zéro.

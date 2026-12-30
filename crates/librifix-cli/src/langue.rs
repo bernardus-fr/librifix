@@ -12,6 +12,8 @@ const LANGUES: [(&str, &str); 2] = [
 
 /// De quoi écrire à l'utilisateur dans sa langue.
 pub struct Langue {
+    /// Son nom court, comme `fr`.
+    pub nom: String,
     phrases: Phrases,
 }
 
@@ -40,7 +42,10 @@ impl Langue {
             }
         }
         phrases.completer(catalogue.phrases(nom)?);
-        Ok(Self { phrases })
+        Ok(Self {
+            nom: nom.to_string(),
+            phrases,
+        })
     }
 
     /// Rend une phrase sans valeur.

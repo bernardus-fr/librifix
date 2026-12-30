@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.29. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : finir l'étape 1.** Ses lots, 1.1 à 1.30, sont écrits. Restent les contrôles sur les trois systèmes et un essai sur de vrais livres. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -69,7 +69,7 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 
 Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
 
-Dix-sept lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
+Dix-huit lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
 
 | Lot | Contenu |
 |---|---|
@@ -89,7 +89,8 @@ Dix-sept lots s'y ajoutent, pour que les titres et les conventions se reconnaiss
 | **1.26** | `inspect --answer` : donner une réponse dans la commande et relire le livre avec elle. D'abord pour la structure et ce qui manque (SIG-10, SIG-11, CMD-21) |
 | **1.27** | `inspect --preview` : montrer les conséquences de chaque réponse avant de la choisir (CMD-20) |
 | **1.28** | `librifix convention` : lister, montrer, créer et vérifier une convention |
-| **1.29** | Les sujets d'aide et les premières pages du guide (CMD-18) |
+| **1.29** | Le manuel, lu aussi avec `librifix help` : commencer, préparer son livre, régler les doutes, toutes les commandes, en cas de problème (CMD-18) |
+| **1.30** | Le manuel, page par sujet : fichiers, texte, notes, table des matières, conventions avec tous les réglages, et comment ça marche |
 
 La relecture du livre se fait en deux temps. Ici, les bases : les réponses possibles, leur application et leurs conséquences. À l'étape 3, avec les projets : le dialogue `librifix review` (CMD-16), les réponses enregistrées (PRJ-17), et celles des notes et du texte.
 

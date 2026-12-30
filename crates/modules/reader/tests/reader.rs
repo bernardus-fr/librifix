@@ -294,6 +294,35 @@ fn txt_5_l_italique_et_le_gras_sont_reconnus() {
 }
 
 #[test]
+fn txt_5_un_exposant_ou_un_indice_se_colle_a_un_mot() {
+    let style = "[style]\nsuperscript = [\"^{text}^\"]\nsubscript = [\"~{text}~\"]";
+    let options = options("librifix", style);
+    for (texte, attendu) in [
+        ("x^2^ + y^2^ = 1", "p x^2^ + y^2^ = 1"),
+        ("H~2~O, le 1^er^ mai", "p H~2~O, le 1^er^ mai"),
+        ("*x^2^*", "p _x^2^_"),
+    ] {
+        let lu = lire_avec(&options, &[("chapitre1.txt", &format!("Titre\n\n{texte}"))]);
+        assert_eq!(lu.blocs(), [attendu], "{texte}");
+        // Les signes ont disparu : ce sont ceux du test qu'on voit.
+        let blocs = serde_json::to_string(&lu.livre.parties[0].blocs).unwrap();
+        assert!(!blocs.contains('^') && !blocs.contains('~'), "{blocs}");
+    }
+    for texte in ["2^10 et 3^5", "a^ b^", "^^", "2*3*4"] {
+        let lu = lire_avec(&options, &[("chapitre1.txt", &format!("Titre\n\n{texte}"))]);
+        let blocs = serde_json::to_string(&lu.livre.parties[0].blocs).unwrap();
+        assert!(blocs.contains(texte), "{texte} : {blocs}");
+    }
+    // Un signe isolé n'empêche pas d'en reconnaître un vrai plus loin.
+    let lu = lire_avec(&options, &[("chapitre1.txt", "Titre\n\n2^10 et 3^5, x^2^")]);
+    assert!(
+        serde_json::to_string(&lu.livre)
+            .unwrap()
+            .contains("superscript")
+    );
+}
+
+#[test]
 fn mot_6_le_signe_le_plus_long_l_emporte() {
     // Les signes de Wikipédia : deux apostrophes pour l'italique, trois pour le gras.
     let options = options(

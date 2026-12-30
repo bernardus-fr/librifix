@@ -8,6 +8,7 @@ mod arguments;
 mod bilan;
 mod conventions;
 mod doutes;
+mod guide;
 mod journal;
 mod langue;
 mod modules;

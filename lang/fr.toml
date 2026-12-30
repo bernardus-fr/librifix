@@ -4,11 +4,13 @@
 help-about = "Transforme des textes en epub propre"
 help-commands = "Commandes"
 help-options = "Options"
+help-common = "Options communes"
+help-pages = "Manuel, avec « librifix help <page> » :"
 help-arguments = "Arguments"
 help-usage = "Utilisation :"
 help-inspect = "Montre ce que Librifix comprend d'un dossier, sans rien écrire"
 help-folder = "Un projet, ou un simple dossier de textes"
-help-lang = "La langue du livre, comme fr ou en"
+help-lang = "La langue du livre, comme fr ou pl. Elle sert à lire les vieux fichiers qui ne sont pas en Unicode"
 help-set = "Change un réglage pour cette fois, comme reader.convention=braces"
 help-issues = "Liste seulement les doutes, avec leurs réponses possibles"
 help-answer = "Répond à une question de --issues, comme 4=b. À répéter pour en donner plusieurs"
@@ -21,11 +23,12 @@ help-threads = "Le nombre de tâches à mener en même temps"
 help-ui-lang = "La langue des messages : fr ou en"
 help-help = "Montre cette aide"
 help-version = "Montre la version"
-help-command = "La commande à expliquer"
-help-help-command = "Explique une commande"
+help-command = "La commande à expliquer, ou une page du manuel"
+help-help-command = "Explique une commande, ou montre une page du manuel"
 help-help-examples = """
-Exemple :
-  librifix help inspect"""
+Exemples :
+  librifix help inspect
+  librifix help start"""
 help-inspect-examples = """
 Exemples :
   librifix inspect mon_livre

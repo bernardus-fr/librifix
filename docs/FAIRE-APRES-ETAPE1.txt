@@ -2,3 +2,5 @@
 - Créer un manuel d'utilisation qui permet à un humain de connaitre toutes les étapes et commandes pour utiliser le programme. Vérifier si ce n'est pas déjà fait.
 - Créer un lot de livres de test qui correspondent aux cas normaux et différents, ainsi qu'aux cas marginaux pour les test.
 - Créer une série de test avec des fonctions provisoires qui permettent de visualiser dans un fichier les résultats du traitement du programme (valeur/niveau de chaque composante du livre; doutes avec leurs questions, réponses, visualisation...; et tout le reste qui peut être visualisé)
+- Voir pour compiler le programme pour faire les test.
+- Voir si possible précompiler certaines parties pour la suite comme quelque module.

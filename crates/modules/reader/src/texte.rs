@@ -195,7 +195,10 @@ impl<'a> Recherche<'a> {
         if trouve.is_none() {
             self.sans_fin.borrow_mut()[rang] = debut;
         }
-        trouve
+        // « 2^10 et 3^5 » n'a pas d'exposant : le sien tient en un mot.
+        trouve.filter(|fin| {
+            !touche_un_mot(style) || !self.texte[debut..*fin].contains(char::is_whitespace)
+        })
     }
 
     fn chercher_fin(&self, debut: usize, style: &Style) -> Option<usize> {
@@ -246,7 +249,7 @@ impl<'a> Recherche<'a> {
         }
         // Si le même signe ouvre et ferme, `2*3*4` n'est pas du style, ni `****`.
         style.ouvre != style.ferme
-            || !avant.is_some_and(char::is_alphanumeric)
+            || (touche_un_mot(style) || !avant.is_some_and(char::is_alphanumeric))
                 && !self.texte[debut..].starts_with(&style.ouvre)
     }
 
@@ -254,8 +257,16 @@ impl<'a> Recherche<'a> {
         let avant = self.texte[..fin].chars().next_back();
         let apres = self.texte[fin + style.ferme.len()..].chars().next();
         avant.is_some_and(|c| !c.is_whitespace())
-            && (style.ouvre != style.ferme || !apres.is_some_and(char::is_alphanumeric))
+            && (style.ouvre != style.ferme
+                || touche_un_mot(style)
+                || !apres.is_some_and(char::is_alphanumeric))
     }
+}
+
+/// Dit si un style se colle à un mot, comme dans `x^2^` ou `H~2~O`. L'italique et le gras
+/// entourent des mots entiers.
+fn touche_un_mot(style: &Style) -> bool {
+    style.ouvre == style.ferme && matches!(style.sorte, SorteStyle::Exposant | SorteStyle::Indice)
 }
 
 /// Reconnaît `<br>`, `<br/>` et `<br />`.

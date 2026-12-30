@@ -4,11 +4,13 @@
 help-about = "Turns texts into a clean EPUB"
 help-commands = "Commands"
 help-options = "Options"
+help-common = "Common options"
+help-pages = "Manual, with \"librifix help <page>\":"
 help-arguments = "Arguments"
 help-usage = "Usage:"
 help-inspect = "Shows what Librifix understands of a folder, without writing anything"
 help-folder = "A project, or a simple folder of texts"
-help-lang = "The language of the book, such as fr or en"
+help-lang = "The language of the book, such as fr or pl. It is used to read old files that are not in Unicode"
 help-set = "Changes a setting for this time only, such as reader.convention=braces"
 help-issues = "Lists only the doubts, with their possible answers"
 help-answer = "Answers a question of --issues, such as 4=b. Repeat it to give several"
@@ -21,11 +23,12 @@ help-threads = "The number of tasks to run at the same time"
 help-ui-lang = "The language of the messages: fr or en"
 help-help = "Shows this help"
 help-version = "Shows the version"
-help-command = "The command to explain"
-help-help-command = "Explains a command"
+help-command = "The command to explain, or a page of the manual"
+help-help-command = "Explains a command, or shows a page of the manual"
 help-help-examples = """
-Example:
-  librifix help inspect"""
+Examples:
+  librifix help inspect
+  librifix help start"""
 help-inspect-examples = """
 Examples:
   librifix inspect my_book

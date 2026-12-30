@@ -6,6 +6,7 @@ use clap::builder::NonEmptyStringValueParser;
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 
+use crate::guide::{self, PAGES, Page};
 use crate::langue::{self, Langue};
 
 /// Ce que l'utilisateur demande.
@@ -100,8 +101,14 @@ pub fn analyser(arguments: &[String], langue: &Langue) -> Result<Demande, String
             if let Some(("help", choix)) = choix.subcommand() {
                 // `help inspect` donne exactement la réponse de `inspect --help`.
                 let voulue = choix.get_many::<String>("command").into_iter().flatten();
-                let aide = "--help".to_string();
-                let arguments: Vec<String> = voulue.cloned().chain([aide]).collect();
+                let mut arguments: Vec<String> = voulue.cloned().collect();
+                if let [sujet] = &arguments[..]
+                    && let Some(page) = Page::trouver(sujet)
+                {
+                    let texte = page.texte(&langue.nom);
+                    return Ok(Demande::Texte(guide::pour_le_terminal(texte)));
+                }
+                arguments.push("--help".to_string());
                 return analyser(&arguments, langue);
             }
             Ok(match choix.subcommand() {
@@ -157,6 +164,7 @@ fn convention(choix: &ArgMatches) -> Option<Convention> {
 fn commande(langue: &Langue) -> Command {
     let dire = |code: &str| langue.dire(code);
     let options = dire("help-options");
+    let communes = dire("help-common");
     let modele = format!(
         "{{about}}\n\n{} {{usage}}\n\n{{all-args}}{{after-help}}",
         dire("help-usage")
@@ -166,7 +174,8 @@ fn commande(langue: &Langue) -> Command {
         let arg = Arg::new(nom).long(nom).help(aide).global(true);
         let courte = COURTES.iter().find(|(longue, _)| *longue == nom);
         let arg = arg.short(courte.map(|(_, courte)| *courte));
-        arg.action(ArgAction::SetTrue).help_heading(options.clone())
+        arg.action(ArgAction::SetTrue)
+            .help_heading(communes.clone())
     };
     let valeur = |nom: &'static str, exemple: &'static str| {
         let arg = Arg::new(nom).long(nom).value_name(exemple);
@@ -176,14 +185,13 @@ fn commande(langue: &Langue) -> Command {
     let aide = |court: bool| {
         let arg = Arg::new("help").long("help").action(ArgAction::Help);
         let arg = if court { arg.short('h') } else { arg };
-        arg.help(dire("help-help")).help_heading(options.clone())
+        arg.help(dire("help-help")).help_heading(communes.clone())
     };
     let inspect = Command::new("inspect")
         .about(dire("help-inspect"))
         .after_help(dire("help-inspect-examples"))
         .help_template(modele.clone())
         .disable_help_flag(true)
-        .arg(aide(true))
         .arg(
             Arg::new("folder")
                 .value_name("FOLDER")
@@ -192,11 +200,16 @@ fn commande(langue: &Langue) -> Command {
                 .help(dire("help-folder"))
                 .help_heading(dire("help-arguments")),
         )
-        .arg(drapeau("issues").global(false))
+        .arg(
+            drapeau("issues")
+                .global(false)
+                .help_heading(options.clone()),
+        )
         .arg(valeur("answer", "QUESTION=ANSWER").action(ArgAction::Append))
         .arg(valeur("preview", "QUESTION").conflicts_with("issues"))
         .arg(valeur("lang", "CODE").value_parser(NonEmptyStringValueParser::new()))
-        .arg(valeur("set", "MODULE.SETTING=VALUE").action(ArgAction::Append));
+        .arg(valeur("set", "MODULE.SETTING=VALUE").action(ArgAction::Append))
+        .arg(aide(true));
     let nom = || {
         let arg = Arg::new("name").value_name("NAME").required(true);
         arg.help(dire("help-name"))
@@ -208,7 +221,6 @@ fn commande(langue: &Langue) -> Command {
             .after_help(dire(&format!("help-convention-{action}-examples")))
             .help_template(modele.clone())
             .disable_help_flag(true)
-            .arg(aide(true))
     };
     let convention = Command::new("convention")
         .about(dire("help-convention"))
@@ -218,13 +230,22 @@ fn commande(langue: &Langue) -> Command {
         .disable_help_subcommand(true)
         .disable_help_flag(true)
         .arg(aide(true))
-        .subcommand(action("list"))
-        .subcommand(action("show").arg(nom()))
-        .subcommand(action("new").arg(nom()).arg(valeur("base", "NAME")))
-        .subcommand(action("check").arg(nom()));
+        .subcommand(action("list").arg(aide(true)))
+        .subcommand(action("show").arg(nom()).arg(aide(true)))
+        .subcommand(
+            action("new")
+                .arg(nom())
+                .arg(valeur("base", "NAME"))
+                .arg(aide(true)),
+        )
+        .subcommand(action("check").arg(nom()).arg(aide(true)));
     let help = Command::new("help")
         .about(dire("help-help-command"))
-        .after_help(dire("help-help-examples"))
+        .after_help(format!(
+            "{}\n\n{}",
+            montrer_pages(langue),
+            dire("help-help-examples")
+        ))
         .help_template(modele.clone())
         .disable_help_flag(true)
         .arg(aide(true))
@@ -240,7 +261,11 @@ fn commande(langue: &Langue) -> Command {
         .bin_name("librifix")
         .version(librifix_core::version())
         .about(dire("help-about"))
-        .after_help(dire("help-exit-codes"))
+        .after_help(format!(
+            "{}\n\n{}",
+            montrer_pages(langue),
+            dire("help-exit-codes")
+        ))
         .help_template(modele)
         .subcommand_help_heading(dire("help-commands"))
         .disable_help_subcommand(true)
@@ -253,25 +278,39 @@ fn commande(langue: &Langue) -> Command {
                 .short('V')
                 .action(ArgAction::Version)
                 .help(dire("help-version"))
-                .help_heading(options.clone()),
+                .help_heading(communes.clone()),
         )
         .arg(drapeau("verbose"))
         .arg(drapeau("debug"))
         .arg(drapeau("quiet"))
         .arg(drapeau("json"))
         .arg(
+            // Aucun module ne s'en sert encore : la montrer serait une promesse fausse.
             valeur("threads", "N")
                 .global(true)
+                .hide(true)
                 .value_parser(value_parser!(u16).range(1..)),
         )
         .arg(
             valeur("ui-lang", "CODE")
                 .global(true)
+                .help_heading(communes.clone())
                 .value_parser(|texte: &str| langue::reconnaitre(texte).ok_or("langue non fournie")),
         )
         .subcommand(inspect)
         .subcommand(convention)
         .subcommand(help)
+}
+
+/// Liste les pages du manuel, avec leur titre.
+fn montrer_pages(langue: &Langue) -> String {
+    let largeur = PAGES.iter().map(|page| page.nom.len()).max().unwrap_or(0);
+    let mut lignes = vec![langue.dire("help-pages")];
+    for page in &PAGES {
+        let titre = page.titre(&langue.nom);
+        lignes.push(format!("  {:largeur$}  {titre}", page.nom));
+    }
+    lignes.join("\n")
 }
 
 /// Explique ce qui ne va pas dans la commande, dans la langue de l'utilisateur (CMD-7).
@@ -325,7 +364,7 @@ mod tests {
         if absente(commande.get_after_help().map(ToString::to_string)) {
             manques.push(format!("{nom}, exemples"));
         }
-        for argument in commande.get_arguments() {
+        for argument in commande.get_arguments().filter(|a| !a.is_hide_set()) {
             if absente(argument.get_help().map(ToString::to_string)) {
                 manques.push(format!("{nom} {}", argument.get_id()));
             }
@@ -346,6 +385,107 @@ mod tests {
                 manques.is_empty(),
                 "sans explication en {nom} : {manques:?}"
             );
+        }
+    }
+
+    /// Relève chaque commande, comme `convention new`, et ses options.
+    fn relever(commande: &Command, nom: &str, trouvees: &mut Vec<(String, Vec<String>)>) {
+        let visibles = commande.get_arguments().filter(|a| !a.is_hide_set());
+        let options = visibles.flat_map(|argument| {
+            let longue = argument.get_long().map(|longue| format!("--{longue}"));
+            let courte = argument.get_short().map(|courte| format!("-{courte}"));
+            longue.into_iter().chain(courte)
+        });
+        trouvees.push((nom.to_string(), options.collect()));
+        for dedans in commande.get_subcommands() {
+            let nom = format!("{nom} {}", dedans.get_name());
+            relever(dedans, nom.trim(), trouvees);
+        }
+    }
+
+    #[test]
+    fn cmd_18_le_manuel_decrit_toutes_les_commandes_et_rien_d_autre() {
+        let catalogue = Catalogue::new(crate::modules::internes()).unwrap();
+        for nom in ["fr", "en"] {
+            let mut commandes = Vec::new();
+            let langue = Langue::new(nom, &catalogue).unwrap();
+            relever(&commande(&langue), "", &mut commandes);
+            let page = Page::trouver("commands").unwrap().texte(nom);
+            for (commande, options) in &commandes {
+                let titre = format!("# {commande}\n");
+                assert!(
+                    commande.is_empty() || page.contains(&titre),
+                    "{nom} : {commande}"
+                );
+                for option in options {
+                    assert!(page.contains(&format!("`{option}")), "{nom} : {option}");
+                }
+            }
+            // Le manuel ne promet pas une option qui n'existe pas.
+            let connues: Vec<&String> = commandes.iter().flat_map(|(_, o)| o).collect();
+            for page in &PAGES {
+                let lignes = page.texte(nom).lines();
+                let ailleurs = |l: &&str| l.starts_with("git ") || l.starts_with("cargo ");
+                for mot in lignes
+                    .filter(|l| !ailleurs(l))
+                    .flat_map(str::split_whitespace)
+                {
+                    let mot = mot.trim_start_matches(['`', '"', '«', '(']);
+                    let fin = |c: char| !(c.is_ascii_alphabetic() || c == '-');
+                    let mot = mot.split(fin).next().unwrap_or_default();
+                    // `---` est un trait, pas une option.
+                    let nom_long = mot.strip_prefix("--").unwrap_or_default();
+                    if nom_long.starts_with(|c: char| c.is_ascii_alphabetic()) {
+                        let connue = connues.iter().any(|option| *option == mot);
+                        assert!(connue, "{} {nom} : {mot}", page.nom);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cmd_18_le_manuel_explique_tous_les_reglages() {
+        let catalogue = Catalogue::new(crate::modules::internes()).unwrap();
+        let connus = |module: &str| -> Vec<String> {
+            let disponible = catalogue.trouver(module).unwrap();
+            disponible.fiche.reglages.keys().cloned().collect()
+        };
+        let lus = connus("reader");
+        for langue in ["fr", "en"] {
+            let page = |nom| Page::trouver(nom).unwrap().texte(langue);
+            let (conventions, fichiers) = (page("conventions"), page("files"));
+            for reglage in &lus {
+                let explique = match reglage.strip_prefix("files.") {
+                    // Une liste de noms est expliquée avec les fichiers.
+                    Some(sorte) => fichiers.contains(&format!("- `{sorte}`")),
+                    None => conventions.contains(&format!("`{reglage}`")),
+                };
+                // Celui qui choisit une convention est montré dans les exemples, celui des
+                // grandes parties n'est pas un nom de fichier.
+                let ailleurs = ["convention", "files.division"].contains(&reglage.as_str());
+                assert!(explique || ailleurs, "{langue} : {reglage}");
+            }
+            // Un réglage expliqué existe.
+            for code in conventions.split('`').skip(1).step_by(2) {
+                let rubriques = [
+                    "files.",
+                    "text.",
+                    "structure.",
+                    "notes.",
+                    "images.",
+                    "style.",
+                ];
+                if rubriques.iter().any(|rubrique| code.starts_with(rubrique)) {
+                    assert!(lus.iter().any(|connu| connu == code), "{langue} : {code}");
+                }
+            }
+            for reglage in connus("import") {
+                assert!(
+                    fichiers.contains(&format!("`{reglage}`")),
+                    "{langue} : {reglage}"
+                );
+            }
         }
     }
 

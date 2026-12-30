@@ -35,6 +35,8 @@ cargo test
 
 ## Documentation
 
+The [manual](docs/guide/README.md) explains how to prepare a book and use every command, in English and French. `librifix help start` shows it in the terminal.
+
 The design documents are in [docs](docs), in French.
 
 ## License

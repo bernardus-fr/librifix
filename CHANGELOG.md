@@ -22,5 +22,6 @@ Version 2 is a complete rewrite in Rust. It cannot make a book yet.
 - `--answer 4=b` answers one of these doubts and reads the book again. Your files never change, and nothing is saved yet
 - `--preview 4` shows what each answer to a doubt would change in the book, before you choose
 - `librifix convention` lists, shows, creates and checks conventions. A new one only contains what you change
+- A manual, in English and French, also shown by `librifix help start`: every command, every file name and every setting
 - Old text encodings are recognized: UTF-16, Windows-1252 and Windows-1250
 - Messages in French and English
