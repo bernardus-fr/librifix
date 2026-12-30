@@ -84,37 +84,15 @@ pub fn preparer<'a>(
             ));
             return Err(defauts);
         }
-        let module = PourModule {
-            fiche,
-            fournis: disponible.module.reglages_fournis(),
-            etape: ecrite.options.as_ref(),
-        };
-        match assembler(couches, &module) {
+        match controler(couches, disponible, ecrite.options.as_ref()) {
             Err(trouves) => defauts.extend(trouves),
-            Ok(reglages) => match reglages.en_objet() {
-                Err(cause) => defauts.push(place(
-                    Signalement::bloquant("wrong-type")
-                        .avec("name", ecrite.module.as_str())
-                        .avec("expected", cause.to_string()),
-                )),
-                Ok(options) => {
-                    montrer_choix(&ecrite.module, &reglages);
-                    // Le module juge le sens. Le core sait où le réglage est écrit.
-                    for defaut in disponible.module.verifier(&options) {
-                        let origine = defaut
-                            .reglage
-                            .as_ref()
-                            .and_then(|nom| reglages.valeurs.get(nom))
-                            .map(|valeur| valeur.origine.clone())
-                            .unwrap_or_default();
-                        defauts.push(Signalement { origine, ..defaut });
-                    }
-                    etapes.push(Etape {
-                        disponible,
-                        options,
-                    });
-                }
-            },
+            Ok((reglages, options)) => {
+                montrer_choix(&ecrite.module, &reglages);
+                etapes.push(Etape {
+                    disponible,
+                    options,
+                });
+            }
         }
         if fiche.module.sortie != Matiere::Aucune {
             matiere = fiche.module.sortie;
@@ -130,6 +108,43 @@ pub fn preparer<'a>(
         Err(defauts)
     } else {
         Ok(etapes)
+    }
+}
+
+/// Assemble les réglages d'un module et les lui fait juger. `etape` donne ceux qui sont écrits
+/// avec l'étape.
+///
+/// Échoue avec tous les défauts trouvés.
+pub(crate) fn controler(
+    couches: &Couches,
+    disponible: &Disponible,
+    etape: Option<&Table>,
+) -> Result<(Reglages, Objet), Vec<Signalement>> {
+    let fiche = &disponible.fiche;
+    let module = PourModule {
+        fiche,
+        fournis: disponible.module.reglages_fournis(),
+        etape,
+    };
+    let reglages = assembler(couches, &module)?;
+    let options = reglages.en_objet().map_err(|cause| {
+        let defaut = Signalement::bloquant("wrong-type");
+        let defaut = defaut.avec("name", fiche.module.nom.as_str());
+        vec![defaut.avec("expected", cause.to_string())]
+    })?;
+    // Le module juge le sens. Le core sait où le réglage est écrit.
+    let situer = |defaut: Signalement| {
+        let valeur = defaut.reglage.as_ref();
+        let valeur = valeur.and_then(|nom| reglages.valeurs.get(nom));
+        let origine = valeur.map(|v| v.origine.clone()).unwrap_or_default();
+        Signalement { origine, ..defaut }
+    };
+    let defauts = disponible.module.verifier(&options).into_iter();
+    let defauts: Vec<Signalement> = defauts.map(situer).collect();
+    if defauts.is_empty() {
+        Ok((reglages, options))
+    } else {
+        Err(defauts)
     }
 }
 

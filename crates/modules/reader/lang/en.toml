@@ -161,3 +161,33 @@ unknown-text = "unknown file name"
 unreferenced-note = "footnote {note} is never referenced"
 unused-image = "image never mentioned in the text"
 xhtml-not-read = "XHTML page not read: this will come in a later version"
+new-convention = """
+# My convention. Only what changes is written here: the rest comes from "{base}".
+#   librifix convention show {name}     shows all its settings
+#   librifix convention check {name}    checks that it is well written
+
+name = "{name}"
+version = 1
+base = "{base}"
+
+# To use an example, remove the "#" before its section and its settings.
+
+# Footnotes: the reference in the text, then the start of the footnote. {n} is its number.
+# [notes]
+# reference = ["<{n}>"]
+# start = ["<{n}> {text}"]
+
+# File names, in addition to those Librifix knows.
+# [files]
+# chapter = ["episode {n}"]
+
+# Subheadings, and the break between two scenes.
+# [structure]
+# subheading = ["== {text} =="]
+# separator = ["~~~"]
+
+# Italic and bold.
+# [style]
+# italic = ["/{text}/"]
+# bold = ["+{text}+"]
+"""

@@ -172,6 +172,7 @@ dependencies = [
  "librifix-reader",
  "serde_json",
  "sys-locale",
+ "toml",
  "tracing",
  "tracing-subscriber",
 ]

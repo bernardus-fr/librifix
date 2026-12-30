@@ -20,6 +20,8 @@ librifix-reader = { path = "../modules/reader" }
 serde_json = "1"
 # La langue du système : chacun la donne à sa façon.
 sys-locale = "0.3"
+# Écrire une valeur de réglage comme dans son fichier.
+toml = "1"
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 # Écrire les logs.
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }

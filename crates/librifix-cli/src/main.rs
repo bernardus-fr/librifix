@@ -6,6 +6,7 @@ mod affichage;
 mod apercu;
 mod arguments;
 mod bilan;
+mod conventions;
 mod doutes;
 mod journal;
 mod langue;
@@ -23,10 +24,11 @@ use librifix_core::chaine::catalogue::Catalogue;
 use librifix_core::erreur::Erreur;
 use librifix_core::preferences::Preferences;
 use librifix_core::reglages::fichiers::FichierReglages;
+use librifix_core::reglages::nommes::Nommes;
 use librifix_core::{Inspection, Lecture};
 use serde_json::Value;
 
-use crate::arguments::{Communes, Demande, Inspecter};
+use crate::arguments::{Communes, Convention, Demande, Inspecter};
 use crate::langue::Langue;
 use crate::reponses::Refusee;
 
@@ -74,6 +76,10 @@ fn lancer() -> Result<u8, Box<dyn Error>> {
         }
         Ok(Demande::Inspecter(choix)) => match preferences {
             Ok(preferences) => inspection(choix, preferences, &catalogue, &langue, communes),
+            Err(cause) => echouer(&cause, &langue, communes),
+        },
+        Ok(Demande::Convention(voulue)) => match preferences {
+            Ok(preferences) => conventions(voulue, &preferences, &catalogue, &langue, communes),
             Err(cause) => echouer(&cause, &langue, communes),
         },
         Err(phrase) => {
@@ -136,6 +142,24 @@ fn inspection(
                 (false, false) => affichage::inspection(resultat, langue, communes),
             })?;
             Ok(code)
+        }
+        Err(cause) => echouer(&cause, langue, communes),
+    }
+}
+
+fn conventions(
+    voulue: Convention,
+    preferences: &Preferences,
+    catalogue: &Catalogue,
+    langue: &Langue,
+    communes: Communes,
+) -> Result<u8, Box<dyn Error>> {
+    let nommes = Nommes::ouvrir(catalogue, preferences, conventions::DOSSIER)
+        .ok_or("aucun module n'utilise de convention")?;
+    match conventions::repondre(voulue, &nommes, langue, communes) {
+        Ok(texte) => {
+            repondre(&texte)?;
+            Ok(REUSSI)
         }
         Err(cause) => echouer(&cause, langue, communes),
     }

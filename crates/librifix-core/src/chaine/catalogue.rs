@@ -41,6 +41,11 @@ impl Catalogue {
         self.modules.iter().find(|m| m.fiche.module.nom == nom)
     }
 
+    /// Rend tous les modules.
+    pub fn tous(&self) -> impl Iterator<Item = &Disponible> {
+        self.modules.iter()
+    }
+
     /// Rend les noms de tous les modules.
     pub fn noms(&self) -> impl Iterator<Item = &str> {
         self.modules.iter().map(|m| m.fiche.module.nom.as_str())

@@ -35,6 +35,34 @@ Exemples :
   librifix inspect mon_livre --issues --answer 4=b
   librifix inspect mon_livre --set reader.convention=braces
   librifix inspect mon_livre -d 2> journal.txt     garde les logs dans un fichier"""
+help-convention = "Liste, montre, crée ou vérifie une convention, la façon d'écrire tes textes"
+help-convention-examples = """
+Une convention ne contient que ce qui change. Le reste vient de sa base.
+
+Exemples :
+  librifix convention list
+  librifix convention new ma-convention
+  librifix help convention new"""
+help-convention-list = "Liste les conventions fournies et les tiennes"
+help-convention-list-examples = """
+Exemple :
+  librifix convention list"""
+help-convention-show = "Montre les réglages d'une convention, et d'où vient chacun"
+help-convention-show-examples = """
+Exemples :
+  librifix convention show braces
+  librifix convention show librifix -v     montre les listes en entier"""
+help-convention-new = "Crée une convention à toi, courte et commentée, sans rien écraser"
+help-convention-new-examples = """
+Exemples :
+  librifix convention new ma-convention
+  librifix convention new ma-convention --base braces"""
+help-convention-check = "Vérifie qu'une convention est bien écrite, sans avoir besoin d'un livre"
+help-convention-check-examples = """
+Exemple :
+  librifix convention check ma-convention"""
+help-name = "Le nom de la convention, sans .toml"
+help-base = "La convention à reprendre. Par défaut : librifix"
 help-exit-codes = """
 Codes de sortie :
   0  terminé
@@ -126,6 +154,36 @@ preview-left-one = "reste {count} question"
 preview-left-many = "reste {count} questions"
 preview-none-left = "plus aucune question"
 preview-how = "Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer {question}=b."
+
+# Conventions
+conventions-provided = "Conventions fournies"
+conventions-yours = "Tes conventions, dans {path}"
+conventions-none = """
+Tu n'as pas encore de convention à toi. Pour en créer une : librifix convention new ma-convention
+Elle sera dans {path}"""
+convention-base = "reprend {base}"
+convention-usual = "utilisée si tu n'en choisis pas"
+convention-replaces = "remplace celle de Librifix qui a le même nom"
+convention-defines = "Défini par {name}"
+convention-takes = "Repris de {name}"
+convention-nothing = "rien : tout vient de sa base"
+convention-more = "… et {count} de plus"
+convention-whole = "Ajoute -v pour voir les listes en entier."
+convention-adds = "(en plus de ceux de sa base)"
+convention-right = "« {name} » est bien écrite."
+convention-created = """
+Convention créée : {path}
+
+Ouvre ce fichier et écris ce qui change. Ensuite :
+  librifix convention check {name}
+  librifix inspect mon_livre --set {setting}={name}"""
+no-settings-folder = "Librifix ne trouve pas où ranger tes réglages. Indique un dossier avec la variable LIBRIFIX_CONFIG_DIR"
+settings-file-replaces = "elle porte le nom d'une convention fournie, et la remplace partout. Renomme-la pour garder les deux"
+settings-name-provided = "« {name} » est le nom d'une convention fournie avec Librifix. Choisis-en un autre"
+settings-name-taken = "« {name} » existe déjà. Choisis un autre nom, ou modifie ce fichier"
+unknown-settings-file = "aucune convention ne s'appelle « {name} ». « librifix convention list » montre celles qui existent"
+unknown-settings-file-suggestion = "aucune convention ne s'appelle « {name} », voulais-tu « {suggestion} » ?"
+wrong-settings-name = "« {name} » ne peut pas être un nom : utilise des lettres, des chiffres et des tirets, sans espace"
 
 # Erreurs
 error = "Erreur :"

@@ -161,3 +161,33 @@ unknown-text = "nom de fichier non reconnu"
 unreferenced-note = "note {note} jamais appelée"
 unused-image = "image jamais citée dans le texte"
 xhtml-not-read = "page XHTML non lue : ce sera possible à une prochaine étape"
+new-convention = """
+# Ma convention. Seul ce qui change est écrit ici : le reste vient de « {base} ».
+#   librifix convention show {name}     montre tous ses réglages
+#   librifix convention check {name}    vérifie qu'elle est bien écrite
+
+name = "{name}"
+version = 1
+base = "{base}"
+
+# Pour te servir d'un exemple, retire le « # » devant sa rubrique et ses réglages.
+
+# Les notes : l'appel dans le texte, puis le début de la note. {n} est son numéro.
+# [notes]
+# reference = ["<{n}>"]
+# start = ["<{n}> {text}"]
+
+# Des noms de fichiers, en plus de ceux que Librifix connaît.
+# [files]
+# chapter = ["épisode {n}"]
+
+# Les intertitres, et la coupure entre deux scènes.
+# [structure]
+# subheading = ["== {text} =="]
+# separator = ["~~~"]
+
+# L'italique et le gras.
+# [style]
+# italic = ["/{text}/"]
+# bold = ["+{text}+"]
+"""

@@ -703,6 +703,293 @@ fn cmd_21_une_mauvaise_reponse_est_expliquee() {
     assert_eq!(messages(&json)[0]["code"], "reply-no-question");
 }
 
+// Conventions
+
+/// Un dossier de configuration à part, avec ces conventions.
+fn configuration(nom: &str, conventions: &[(&str, &str)]) -> PathBuf {
+    let fichiers: Vec<(String, &str)> = conventions
+        .iter()
+        .map(|(nom, toml)| (format!("conventions/{nom}.toml"), *toml))
+        .collect();
+    let fichiers: Vec<(&str, &[u8])> = fichiers
+        .iter()
+        .map(|(nom, toml)| (nom.as_str(), toml.as_bytes()))
+        .collect();
+    PathBuf::from(dossier(nom, &fichiers))
+}
+
+#[test]
+fn cmd_22_les_conventions_sont_listees() {
+    let vide = configuration("convention-vide", &[]);
+    let liste = librifix_avec(&vide, &["convention", "list"]);
+    assert_eq!(liste.code, 0);
+    for attendu in [
+        "  braces       reprend librifix\n",
+        "  file-names\n",
+        "  librifix     reprend file-names, utilisée si tu n'en choisis pas\n",
+        "  parentheses  reprend librifix\n",
+        "Tu n'as pas encore de convention",
+    ] {
+        assert!(
+            liste.sortie.contains(attendu),
+            "{attendu} :\n{}",
+            liste.sortie
+        );
+    }
+    let tiennes = configuration(
+        "convention-liste",
+        &[
+            ("à-moi", "base = \"braces\""),
+            ("cassee", "base ="),
+            ("braces", "base = \"librifix\""),
+        ],
+    );
+    fs::write(tiennes.join("conventions/lisez-moi.txt"), "x").unwrap();
+    let preferences = "[options.reader]\nconvention = \"à-moi\"";
+    fs::write(tiennes.join("config.toml"), preferences).unwrap();
+    let liste = librifix_avec(&tiennes, &["convention", "list"]).sortie;
+    let (_, siennes) = liste.split_once("Tes conventions, dans ").unwrap();
+    let lignes: Vec<&str> = siennes.lines().skip(1).collect();
+    assert_eq!(lignes.len(), 3, "{siennes}");
+    assert!(lignes[0].contains("remplace celle de Librifix"));
+    assert!(lignes[1].contains("cassee.toml:1  fichier de réglages mal écrit"));
+    assert!(
+        lignes[2].ends_with("à-moi        reprend braces, utilisée si tu n'en choisis pas"),
+        "{}",
+        lignes[2]
+    );
+    let messages = messages(&librifix_avec(&tiennes, &["convention", "list", "--json"]));
+    assert_eq!(messages.len(), 8);
+    assert_eq!(messages[4]["replaces"], true);
+}
+
+#[test]
+fn cmd_22_show_dit_d_ou_vient_chaque_reglage() {
+    let toml =
+        "base = \"braces\"\n[notes]\nreference = [\"<{n}>\"]\n[files]\nchapter = [\"épisode {n}\"]";
+    let dossier = configuration("convention-montrer", &[("sienne", toml)]);
+    let montre = librifix_avec(&dossier, &["convention", "show", "sienne"]).sortie;
+    let titres: Vec<&str> = montre
+        .lines()
+        .filter(|l| !l.starts_with(' ') && l.contains("ar ") || l.starts_with("Repris"))
+        .collect();
+    let attendus = [
+        "Défini par sienne",
+        "Repris de braces",
+        "Repris de librifix",
+        "Repris de file-names",
+    ];
+    assert_eq!(titres, attendus);
+    let (sienne, reste) = montre.split_once("\n\n").unwrap();
+    assert!(
+        sienne.contains("  [notes]\n  reference = [\"<{n}>\"]"),
+        "{sienne}"
+    );
+    assert!(
+        sienne.contains("[\"épisode {n}\", \"chapitre {n}\""),
+        "{sienne}"
+    );
+    assert!(
+        sienne.ends_with("  reference = [\"<{n}>\"]")
+            && sienne.contains("(en plus de ceux de sa base)")
+    );
+    // Ce qu'elle remplace n'est plus montré ailleurs, le reste l'est.
+    assert_eq!(montre.matches("  reference = ").count(), 1);
+    assert!(
+        reste.starts_with("Repris de braces\n  [notes]\n  start = [\"{{n}} {text}\""),
+        "{reste}"
+    );
+    assert!(montre.ends_with("Ajoute -v pour voir les listes en entier.\n"));
+    assert_eq!(montre.matches("(en plus de ceux de sa base)").count(), 1);
+    // Celle de l'utilisateur passe avant celle de Librifix qui a le même nom.
+    let toml = "base = \"parentheses\"\n[text]\nhtml = true";
+    let remplacee = configuration("convention-remplacee", &[("braces", toml)]);
+    let remplacee = librifix_avec(&remplacee, &["convention", "show", "braces"]).sortie;
+    assert!(
+        remplacee
+            .starts_with("Défini par braces\n  [text]\n  html = true\n\nRepris de parentheses"),
+        "{remplacee}"
+    );
+    // Sans base, tout le reste vient quand même de celle par défaut.
+    let seule = configuration("convention-seule", &[("seule", "base = \"file-names\"")]);
+    let seule = librifix_avec(&seule, &["convention", "show", "seule"]).sortie;
+    assert!(
+        seule.find("Repris de file-names") < seule.find("Repris de librifix"),
+        "{seule}"
+    );
+    let entier = librifix_avec(&dossier, &["convention", "show", "sienne", "-v"]).sortie;
+    assert!(entier.contains("\"глава {n}\"") && !entier.contains("de plus"));
+
+    let messages = messages(&librifix_avec(
+        &dossier,
+        &["convention", "show", "sienne", "--json"],
+    ));
+    let reference = messages
+        .iter()
+        .find(|m| m["name"] == "notes.reference")
+        .unwrap();
+    assert_eq!(
+        (&reference["from"], &reference["line"]),
+        (&"sienne".into(), &3.into())
+    );
+}
+
+#[test]
+fn cmd_22_new_cree_un_fichier_court_et_n_ecrase_rien() {
+    let dossier = configuration("convention-creer", &[]);
+    let creer = |arguments: &[&str]| {
+        let mut commande = vec!["convention", "new"];
+        commande.extend(arguments);
+        librifix_avec(&dossier, &commande)
+    };
+    let creee = creer(&["ma-convention", "--base", "braces"]);
+    assert_eq!(creee.code, 0, "{}", creee.erreurs);
+    let chemin = dossier.join("conventions").join("ma-convention.toml");
+    assert!(creee.sortie.contains(&chemin.display().to_string()));
+    assert!(
+        creee
+            .sortie
+            .contains("--set reader.convention=ma-convention")
+    );
+    let ecrite = fs::read_to_string(&chemin).unwrap();
+    assert!(ecrite.contains("name = \"ma-convention\"") && ecrite.contains("base = \"braces\""));
+    assert!(ecrite.lines().count() < 40);
+    // Telle quelle, elle est bien écrite et ne change rien.
+    assert_eq!(
+        librifix_avec(&dossier, &["convention", "check", "ma-convention"]).code,
+        0
+    );
+    let montre = librifix_avec(&dossier, &["convention", "show", "ma-convention"]).sortie;
+    assert!(
+        montre.starts_with("Défini par ma-convention\n  rien"),
+        "{montre}"
+    );
+
+    for (arguments, attendu) in [
+        (&["ma-convention"][..], "« ma-convention » existe déjà"),
+        (&["Ma-Convention"], "« ma-convention » existe déjà"),
+        (&["braces"], "nom d'une convention fournie"),
+        (&["LIBRIFIX"], "nom d'une convention fournie"),
+        (&["../dehors"], "ne peut pas être un nom"),
+        (&["deux mots"], "ne peut pas être un nom"),
+        (&[""], "ne peut pas être un nom"),
+        (&["autre", "--base", "brace"], "voulais-tu « braces » ?"),
+    ] {
+        let refus = creer(arguments);
+        assert_eq!(
+            (refus.code, refus.sortie.as_str()),
+            (2, ""),
+            "{arguments:?}"
+        );
+        assert!(
+            refus.erreurs.contains(attendu),
+            "{arguments:?} : {}",
+            refus.erreurs
+        );
+    }
+    assert_eq!(fs::read_to_string(&chemin).unwrap(), ecrite);
+    assert_eq!(
+        fs::read_dir(dossier.join("conventions")).unwrap().count(),
+        1
+    );
+}
+
+/// Les exemples du fichier créé doivent marcher une fois leur `#` retiré, dans chaque langue.
+#[test]
+fn cmd_22_les_exemples_du_fichier_cree_sont_justes() {
+    for langue in ["fr", "en"] {
+        let dossier = configuration(&format!("convention-exemples-{langue}"), &[]);
+        let creee = Command::new(env!("CARGO_BIN_EXE_librifix"))
+            .args(["--ui-lang", langue, "convention", "new", "essai"])
+            .env("LIBRIFIX_CONFIG_DIR", &dossier)
+            .output()
+            .unwrap();
+        assert!(creee.status.success());
+        let chemin = dossier.join("conventions").join("essai.toml");
+        let ecrite = fs::read_to_string(&chemin).unwrap();
+        let active = |ligne: &str| match ligne.strip_prefix("# ") {
+            Some(suite) if suite.starts_with('[') || suite.contains(" = [") => suite.to_string(),
+            _ => ligne.to_string(),
+        };
+        let actives: Vec<String> = ecrite.lines().map(active).collect();
+        fs::write(&chemin, actives.join("\n")).unwrap();
+        let montre = librifix_avec(&dossier, &["convention", "show", "essai"]);
+        assert_eq!(montre.code, 0, "{langue} : {}", montre.erreurs);
+        let (definis, _) = montre.sortie.split_once("\n\n").unwrap();
+        assert_eq!(definis.matches(" = [").count(), 7, "{langue} : {definis}");
+    }
+}
+
+#[test]
+fn cmd_22_check_explique_ce_qui_ne_va_pas() {
+    let dossier = configuration(
+        "convention-verifier",
+        &[
+            (
+                "faute",
+                "base = \"librifix\"\n[notes]\nrefrence = [\"<{n}>\"]",
+            ),
+            (
+                "vide-de-sens",
+                "base = \"librifix\"\n[notes]\n\nstart = [\"{nun}\"]",
+            ),
+            ("boucle", "base = \"boucle\""),
+            ("orpheline", "base = \"absente\""),
+            ("parentheses", "base = \"librifix\""),
+        ],
+    );
+    let verifier = |nom: &str| librifix_avec(&dossier, &["convention", "check", nom]);
+    for (nom, attendu) in [
+        (
+            "faute",
+            "faute.toml:3  réglage « notes.refrence » inconnu, voulais-tu",
+        ),
+        ("vide-de-sens", "vide-de-sens.toml:4  motif « {nun} »"),
+        ("boucle", "se reprennent l'un l'autre"),
+        ("orpheline", "orpheline.toml:1  « absente » n'existe pas"),
+        ("inconnue", "aucune convention ne s'appelle « inconnue »"),
+    ] {
+        let reponse = verifier(nom);
+        assert_eq!(reponse.code, 2, "{nom} : {}", reponse.sortie);
+        assert!(
+            reponse.erreurs.contains(attendu),
+            "{nom} : {}",
+            reponse.erreurs
+        );
+    }
+    // Une convention qui en cache une de Librifix est juste, mais c'est dit.
+    let cachee = verifier("parentheses");
+    assert_eq!(cachee.code, 0);
+    assert!(cachee.sortie.contains("est bien écrite") && cachee.sortie.contains("la remplace"));
+    assert_eq!(
+        verifier("braces").sortie.trim(),
+        "« braces » est bien écrite."
+    );
+}
+
+#[test]
+fn cmd_22_une_convention_se_verifie_sans_les_preferences() {
+    // Des préférences mal choisies ne rendent pas une convention mauvaise.
+    let dossier = configuration("convention-preferences", &[]);
+    fs::create_dir_all(&dossier).unwrap();
+    let preferences = "[options.reader.notes]\nplacement = \"nulle-part\"";
+    fs::write(dossier.join("config.toml"), preferences).unwrap();
+    assert_eq!(
+        librifix_avec(&dossier, &["convention", "check", "braces"]).code,
+        0
+    );
+}
+
+#[test]
+fn cmd_17_l_aide_des_conventions() {
+    let aide = librifix(&["convention"]);
+    assert_eq!(aide.code, 0);
+    assert_eq!(aide.sortie, librifix(&["help", "convention"]).sortie);
+    let nouvelle = librifix(&["help", "convention", "new"]).sortie;
+    assert_eq!(nouvelle, librifix(&["convention", "new", "--help"]).sortie);
+    assert!(nouvelle.contains("--base <NAME>"));
+}
+
 #[test]
 fn cmd_19_un_livre_sans_doute_le_dit() {
     let livre = dossier("sans-doute", &[("chapitre1.txt", b"Un\n\nTexte.")]);

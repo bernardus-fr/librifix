@@ -10,6 +10,18 @@ Il y a trois façons de s'en servir, de la plus simple à la plus précise :
 2. **Laisser deviner.** `librifix detect mon_dossier` essaie les conventions connues, dit laquelle colle le mieux et ce qui reste douteux, et l'enregistre si tu ajoutes `--save ma-convention`.
 3. **Décrire la tienne.** Tu pars d'une convention existante et tu n'écris que ce qui change.
 
+Pour la troisième, une commande prépare le fichier :
+
+```
+librifix convention list                                   celles qui existent
+librifix convention new ma-convention --base librifix      en crée une, courte et commentée
+librifix convention show ma-convention                     ses réglages, et d'où vient chacun
+librifix convention check ma-convention                    est-elle bien écrite ?
+librifix inspect mon_livre --set reader.convention=ma-convention
+```
+
+Ce que ta convention définit l'emporte. Tout le reste vient de sa `base`, puis de la base de celle-ci. Une seule exception : les noms de fichiers et les titres de notes **s'ajoutent** à ceux de la base.
+
 La troisième seule ne suffirait pas : décrire un livre avant de commencer, c'est encore du travail. C'est pourquoi la détection passe avant.
 
 ## À quoi ça ressemble

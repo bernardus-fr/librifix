@@ -23,7 +23,7 @@ You need [Rust](https://www.rust-lang.org/tools/install), stable version.
 cargo run -- inspect my_book
 ```
 
-For now, `inspect` is the only command. It shows what Librifix understands of a folder of `.txt` files: parts, footnotes, images, and anything to check. It never writes in this folder. Type `librifix help inspect` to see its options.
+For now, `inspect` shows what Librifix understands of a folder of `.txt` files: parts, footnotes, images, and anything to check. It never writes in this folder. `convention` manages the files that describe how you write your texts. Type `librifix help inspect` or `librifix help convention` to see what they can do.
 
 Before submitting a change:
 

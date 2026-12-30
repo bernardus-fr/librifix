@@ -39,6 +39,7 @@ librifix-core/               LE CHEF D'ATELIER
 ├── reglages/
 │   ├── fichiers.rs          lire un fichier TOML en retenant ses lignes
 │   ├── fusion.rs            assembler les réglages d'un module, et les contrôler
+│   ├── nommes.rs            lister, montrer, créer et vérifier un fichier nommé, comme une convention
 │   └── proche.rs            trouver le nom le plus proche d'une faute de frappe
 ├── chaine/
 │   ├── catalogue.rs         les modules disponibles

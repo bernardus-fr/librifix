@@ -262,9 +262,7 @@ impl Recherche<'_> {
 
     /// Cherche dans les dossiers, puis parmi les fichiers fournis avec le module.
     fn trouver(&self, nom: &str) -> Result<Option<FichierReglages>, Box<Signalement>> {
-        // Un nom n'est pas un chemin : `../ailleurs` ne doit pas sortir du dossier.
-        let permis = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
-        if !nom.chars().all(permis) {
+        if !nom_permis(nom) {
             return Ok(None);
         }
         let fichier = format!("{nom}.toml");
@@ -285,6 +283,13 @@ impl Recherche<'_> {
             .map(|(_, toml)| FichierReglages::depuis_toml(&fichier, toml))
             .transpose()
     }
+}
+
+/// Dit si un fichier de réglages peut porter ce nom. Ce n'est pas un chemin : `../ailleurs` ne
+/// doit pas sortir du dossier.
+pub(crate) fn nom_permis(nom: &str) -> bool {
+    let permis = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
+    nom.chars().all(permis)
 }
 
 /// Lit une table de réglages en la comparant à la fiche. `chemin` est sa place dans le
@@ -398,7 +403,7 @@ fn convertir(texte: &str, declare: &Reglage) -> Option<Value> {
         .find(|valeur| declare.accepte(valeur))
 }
 
-fn descendre<'a>(table: &'a Table, chemin: &[String]) -> Option<&'a Table> {
+pub(crate) fn descendre<'a>(table: &'a Table, chemin: &[String]) -> Option<&'a Table> {
     chemin
         .iter()
         .try_fold(table, |table, nom| table.get(nom)?.as_table())

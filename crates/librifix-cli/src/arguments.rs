@@ -15,6 +15,21 @@ pub enum Demande {
     Texte(String),
     /// Montrer ce qui est compris d'un dossier.
     Inspecter(Inspecter),
+    /// S'occuper des conventions.
+    Convention(Convention),
+}
+
+/// Ce qu'on demande sur les conventions (CMD-22).
+#[derive(Debug)]
+pub enum Convention {
+    /// Lister celles qui existent.
+    Lister,
+    /// Montrer les réglages de l'une d'elles.
+    Montrer(String),
+    /// En créer une, à partir d'une autre.
+    Creer { nom: String, base: Option<String> },
+    /// Vérifier qu'elle est bien écrite.
+    Verifier(String),
 }
 
 /// Les choix de `inspect`.
@@ -84,15 +99,20 @@ pub fn analyser(arguments: &[String], langue: &Langue) -> Result<Demande, String
         Ok(choix) => {
             if let Some(("help", choix)) = choix.subcommand() {
                 // `help inspect` donne exactement la réponse de `inspect --help`.
-                let voulue = choix.get_one::<String>("command").cloned();
-                let arguments: Vec<String> =
-                    voulue.into_iter().chain(["--help".to_string()]).collect();
+                let voulue = choix.get_many::<String>("command").into_iter().flatten();
+                let aide = "--help".to_string();
+                let arguments: Vec<String> = voulue.cloned().chain([aide]).collect();
                 return analyser(&arguments, langue);
             }
-            let texte = Demande::Texte(commande.render_help().to_string());
-            Ok(choix
-                .subcommand()
-                .map_or(texte, |(_, choix)| Demande::Inspecter(inspecter(choix))))
+            Ok(match choix.subcommand() {
+                Some(("inspect", choix)) => Demande::Inspecter(inspecter(choix)),
+                Some((nom, choix)) => match convention(choix) {
+                    Some(voulue) => Demande::Convention(voulue),
+                    // `librifix convention` seul montre ce qu'on peut en faire.
+                    None => return analyser(&[nom.to_string(), "--help".to_string()], langue),
+                },
+                None => Demande::Texte(commande.render_help().to_string()),
+            })
         }
         Err(erreur) => match erreur.kind() {
             ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
@@ -117,6 +137,20 @@ fn inspecter(choix: &ArgMatches) -> Inspecter {
             .map_or_else(Vec::new, |reponses| reponses.cloned().collect()),
         apercu: choix.get_one("preview").cloned(),
     }
+}
+
+fn convention(choix: &ArgMatches) -> Option<Convention> {
+    let (action, choix) = choix.subcommand()?;
+    let nom = || choix.get_one("name").cloned().unwrap_or_default();
+    Some(match action {
+        "show" => Convention::Montrer(nom()),
+        "new" => Convention::Creer {
+            nom: nom(),
+            base: choix.get_one("base").cloned(),
+        },
+        "check" => Convention::Verifier(nom()),
+        _ => Convention::Lister,
+    })
 }
 
 /// Décrit la commande. Les textes viennent de `lang/`.
@@ -163,6 +197,31 @@ fn commande(langue: &Langue) -> Command {
         .arg(valeur("preview", "QUESTION").conflicts_with("issues"))
         .arg(valeur("lang", "CODE").value_parser(NonEmptyStringValueParser::new()))
         .arg(valeur("set", "MODULE.SETTING=VALUE").action(ArgAction::Append));
+    let nom = || {
+        let arg = Arg::new("name").value_name("NAME").required(true);
+        arg.help(dire("help-name"))
+            .help_heading(dire("help-arguments"))
+    };
+    let action = |action: &'static str| {
+        Command::new(action)
+            .about(dire(&format!("help-convention-{action}")))
+            .after_help(dire(&format!("help-convention-{action}-examples")))
+            .help_template(modele.clone())
+            .disable_help_flag(true)
+            .arg(aide(true))
+    };
+    let convention = Command::new("convention")
+        .about(dire("help-convention"))
+        .after_help(dire("help-convention-examples"))
+        .help_template(modele.clone())
+        .subcommand_help_heading(dire("help-commands"))
+        .disable_help_subcommand(true)
+        .disable_help_flag(true)
+        .arg(aide(true))
+        .subcommand(action("list"))
+        .subcommand(action("show").arg(nom()))
+        .subcommand(action("new").arg(nom()).arg(valeur("base", "NAME")))
+        .subcommand(action("check").arg(nom()));
     let help = Command::new("help")
         .about(dire("help-help-command"))
         .after_help(dire("help-help-examples"))
@@ -172,6 +231,7 @@ fn commande(langue: &Langue) -> Command {
         .arg(
             Arg::new("command")
                 .value_name("COMMAND")
+                .num_args(0..)
                 .help(dire("help-command"))
                 .help_heading(dire("help-arguments")),
         );
@@ -210,6 +270,7 @@ fn commande(langue: &Langue) -> Command {
                 .value_parser(|texte: &str| langue::reconnaitre(texte).ok_or("langue non fournie")),
         )
         .subcommand(inspect)
+        .subcommand(convention)
         .subcommand(help)
 }
 
