@@ -63,6 +63,10 @@ Validées par Tom le 27 décembre 2026, sauf date indiquée. Une décision peut 
 | Structure du livre | Un dossier par partie est recommandé, jamais obligatoire. Sinon, elle est déduite de la table des matières et des noms. Un doute est signalé, jamais tranché en silence | Décidé le 29 décembre |
 | Table des matières contre fichiers | Aucun des deux ne l'emporte d'office. Une contradiction est une question posée à l'utilisateur, dans `review` | Décidé le 30 décembre |
 | Relecture de la structure | Une personne la relit et la corrige avec `review`, puis dans la gui. Ses choix sont gardés dans le projet | Décidé le 29 décembre |
+| Doutes | Rangés par sujet : ce qui manque, la structure, les notes, le texte, le reste. Le module trouve le doute et applique la réponse, le core range et compare, la commande dialogue | Décidé le 30 décembre |
+| Conséquences d'une réponse | Montrées avant de choisir, une question à l'avance, sans calculer toutes les possibilités | Décidé le 30 décembre |
+| Ce qui manque | Montré en premier. L'utilisateur corrige, ou ignore quand une échappatoire existe | Décidé le 30 décembre |
+| `review` en deux temps | Les réponses et leurs conséquences à l'étape 1, le dialogue et la sauvegarde à l'étape 3 | Décidé le 30 décembre |
 | Table des matières de l'auteur | Si elle existe, elle donne les titres, leur niveau, l'ordre du livre et ses divisions | Décidé le 29 décembre |
 | Format produit | L'epub, et lui seul. Une seule chaîne par livre. Un autre format pourra s'ajouter sans casser les projets existants | Décidé le 28 décembre |
 | Conventions | Une par défaut, toutes réglables, interprétées par le module `reader` | Décidé |

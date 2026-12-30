@@ -41,6 +41,7 @@ Hors de la 2.0 : interfaces graphiques, OCR, IA, GPU, autres formats que l'epub,
 | PRJ-14 | Un projet garde une copie de la convention qu'il utilise, et de celles qu'elle reprend, dans son dossier `conventions/`. Elle est faite par `new`, ou par le premier `build` qui en a besoin. C'est elle qui sert ensuite : changer ta convention, ou installer un nouveau Librifix, ne change pas un livre terminé | coûteux |
 | PRJ-15 | Si la convention d'origine a changé depuis la copie, c'est signalé en info. `librifix update mon_livre` refait la copie de la convention, jamais celle des textes, et seulement sur demande | facile |
 | PRJ-16 | `new` copie les textes et les images dans le dossier `sources/` du projet. C'est cette copie qui sert ensuite, et que l'utilisateur corrige. Librifix n'y touche plus : il ne recopie jamais l'original par-dessus. Sans `--source`, `sources/` est créé vide, à remplir | coûteux |
+| PRJ-17 | Les réponses de l'utilisateur sont enregistrées dans le projet, à part des sources. Relire le livre les applique de nouveau, sans reposer les questions | coûteux |
 
 Les modèles sont rangés dans `~/.config/librifix/templates/`, un dossier par modèle, facile à partager.
 
@@ -428,6 +429,9 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | SIG-5 | Le même code répété est regroupé à l'écran. `--verbose` montre tout | facile |
 | SIG-6 | Un module fournit les phrases de ses signalements avec lui, au moins en anglais. S'il en manque une, le code est affiché avec ses valeurs | facile |
 | SIG-7 | Trois gravités dans les échanges : `info`, `warning` (à vérifier) et `blocking` (bloquant) | coûteux |
+| SIG-8 | Un doute peut porter les réponses possibles, et le sujet qu'il concerne : ce qui manque, la structure, les notes, le texte, ou le reste. Les sujets sont traités dans cet ordre, car une réponse peut faire disparaître des doutes des suivants. Ce sont des champs facultatifs : un module qui ne les donne pas marche toujours | coûteux |
+| SIG-9 | Ce qui manque est montré en premier, avant tout travail sur le livre : une image absente, un fichier illisible, un chapitre cité sans fichier. L'utilisateur corrige le problème, ou choisit de l'ignorer si une échappatoire existe, comme retirer du livre la ligne de l'image. Ce retrait est son choix : il est signalé en info, et ses fichiers ne changent pas | facile |
+| SIG-10 | Une réponse est appliquée par le module qui a trouvé le doute, par-dessus les sources, qui restent intactes. Le module ne pose jamais la question lui-même : le core lui donne la réponse avec ses réglages et relance la chaîne à partir de lui | coûteux |
 
 ## 8. La commande
 
@@ -448,9 +452,11 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | CMD-13 | `build` sans chaîne écrite utilise celle par défaut : `["import", "reader", "epub", "epubcheck"]`. Elle est dans un fichier de configuration intégré à la commande, pas dans le code du core. `inspect` et `detect` utilisent la même | facile |
 | CMD-14 | Quand un livre n'est pas vérifié parce qu'epubcheck manque, la fin de `build` donne la commande à taper : `librifix install epubcheck`. Elle installe le module s'il est absent, et télécharge la version officielle d'epubcheck prévue par Librifix, dont elle contrôle l'empreinte. Rien n'est téléchargé sans cette commande. Si c'est Java qui manque, Librifix dit comment l'installer et ne le fait pas lui-même | facile |
 | CMD-15 | `add module mon_livre` active un module dans un projet : il le place (MOD-21) et l'écrit dans `librifix.toml`, sans toucher au reste du fichier | facile |
-| CMD-16 | `review mon_livre` montre la structure comprise, comme un sommaire, avec les doutes à leur place. Chaque contradiction entre la table des matières et les fichiers (FIC-18) y est une question, avec les deux réponses possibles. L'utilisateur relit et corrige aussi le reste : titre, ordre, nature d'une partie, division qui la contient. Ses choix sont écrits dans le projet, jamais dans les sources, et restent valables quand le livre est relu. C'est la seule commande qui pose des questions (CMD-1). La gui fera la même chose avec les mêmes choix | facile |
+| CMD-16 | `review mon_livre` montre la structure comprise, comme un sommaire, puis pose les questions une par une, dans l'ordre des sujets (SIG-8). Des doutes semblables font une seule question, qu'on peut ouvrir pour répondre au cas par cas. Avant le choix, l'utilisateur voit la conséquence de chaque réponse, une question à l'avance (CMD-20). Après chaque réponse, le livre est relu et seules les questions encore utiles sont posées. L'utilisateur relit et corrige aussi le reste : titre, ordre, nature d'une partie, division qui la contient. Un projet n'est pas nécessaire pour répondre, mais il l'est pour retenir les réponses (PRJ-17) : `review` propose de l'enregistrer. C'est la seule commande qui pose des questions (CMD-1). La gui fera la même chose avec les mêmes choix | facile |
 | CMD-17 | `librifix help` et `librifix help commande` répondent comme `--help`. Chaque commande a une description et un exemple, chaque option une explication, et l'aide donne les codes de sortie. Un test échoue s'il en manque une, dans l'une des langues | facile |
 | CMD-18 | Un guide court, en français et en anglais, dans `docs/guide/` : premier livre, noms de fichiers, notes, parties, images, conventions, et comment le programme travaille. `librifix help notes` affiche la page du guide, intégrée au programme : un seul texte pour les deux. Les tests donnent les exemples du guide à Librifix, et vérifient qu'il en comprend ce que le guide annonce | facile |
+| CMD-19 | `inspect --issues` liste les doutes, numérotés et rangés par sujet, chacun avec ses réponses possibles et de quoi le corriger. Il ne pose aucune question : c'est la même matière que `review`, pour un script ou une lecture d'un coup | facile |
+| CMD-20 | Le core peut essayer une réponse sans la retenir, et comparer les deux livres : parties déplacées, notes qui suivent, doutes qui disparaissent ou apparaissent. Seules les réponses de la question affichée sont essayées, et rien n'est gardé des essais. `inspect` permet aussi de donner une réponse dans la commande | facile |
 
 | Code | Sens |
 |---|---|
@@ -534,7 +540,7 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 18, TXT-1 à 13, NOT-1 à 8, NOT-10 à 13, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 7, CMD-1 à 7, CMD-10, CMD-17, CMD-18, QUA-2, QUA-4 à 7.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 18, TXT-1 à 13, NOT-1 à 8, NOT-10 à 13, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 10, CMD-1 à 7, CMD-10, CMD-17 à 20, QUA-2, QUA-4 à 7.
 
 Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 
@@ -553,18 +559,19 @@ Exigences : PRJ-3, PRJ-6, PRJ-7, EPB-1 à 5, EPB-7 à 14, EPB-19, CMD-13, QUA-1,
 
 ### Étape 3, projets et modules externes
 
-Quatre lots : projets et modèles, atelier, modules externes, module `epubcheck` et verdicts.
+Cinq lots : projets et modèles, atelier, `review` et ses réponses enregistrées, modules externes, module `epubcheck` et verdicts.
 
 - Un module Python de quelques lignes s'ajoute à la chaîne sans recompiler Librifix.
 - Un module externe qui plante, se tait ou écrit n'importe quoi donne un message clair, et l'étape précédente reste valable.
 - Une chaîne impossible est refusée avant de commencer.
 - `add` met un module à sa place logique, et ne change rien à un ordre choisi à la main.
+- Une réponse donnée dans `review` est appliquée, les sources n'ont pas changé, et la question ne revient pas au lancement suivant.
 - Changer le style ne relance pas la lecture.
 - Deux tomes créés avec le même modèle ont les mêmes réglages, mais ni le même titre ni le même identifiant.
 - Changer sa convention ne change pas un projet déjà fabriqué.
 - Un livre abîmé exprès est annoncé non conforme, avec le code 3. Sans Java, il est annoncé non vérifié.
 
-Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 16, CFG-5, CFG-7, CNV-4, LIV-12, MOD-1 à 14, MOD-16 à 24, SIG-4, CMD-8, CMD-11, CMD-12, CMD-14 à 16.
+Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 17, CFG-5, CFG-7, CNV-4, LIV-12, MOD-1 à 14, MOD-16 à 24, SIG-4, CMD-8, CMD-11, CMD-12, CMD-14 à 16.
 
 ### Étape 4, un vrai livre
 
@@ -586,6 +593,8 @@ Exigence : LIV-8, les corrections à la main (section 12).
 
 Ces points ne bloquent pas les premières étapes, et rien de ce qui précède ne les empêche :
 
+- **`build` quand des questions sont sans réponse** : fabriquer un livre provisoire en le disant, ou refuser, au moins pour ce qui manque (SIG-9). À décider avec `review`, à l'étape 3.
+- **Combien de temps une réponse reste valable** quand le texte concerné a changé, et comment la retrouver. Un numéro de ligne ne suffit pas. À décider avec PRJ-17, comme le rapport entre une réponse et `accept` (SIG-4).
 - **Corrections à la main** : où les garder et à quel moment de la chaîne les rejouer. LIV-2 et LIV-7 préparent le terrain, LIV-8 fixe la règle à suivre et sera écrite en même temps. À décider avant la gui.
 - **Le format détaillé de `pages`**, et la forme exacte de la position et de la fiabilité dans `text` : à décider avant l'OCR, avec de vraies pages.
 - **Plusieurs sources pour un livre**, par exemple des pages numérisées et une préface tapée.

@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.27. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.28. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -11,7 +11,7 @@ Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, s
 | **0. Installer** | `cargo run` affiche la version. Les contrôles automatiques tournent sur GitHub | cargo, crates, modules, tests |
 | **1. Langage commun et lecture** | `librifix inspect` lit le même chapitre écrit avec `[1]`, `{1}` ou `(1)` | `String` et `&str`, possession et emprunt, `enum`, `match`, `Result` |
 | **2. Un premier epub** | `librifix build mon_dossier` fabrique un epub simple, que les tests vérifient avec epubcheck | traits, bibliothèques XML et zip, gestion d'erreurs |
-| **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `librifix review` montre la structure comprise, et permet de la corriger à la main. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
+| **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `librifix review` pose les questions, montre la conséquence de chaque réponse et retient les choix. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
 | **4. Un vrai livre** | Images, couvertures, langues, métadonnées complètes, accessibilité, styles au choix | threads avec rayon, traitement d'images |
 | **5. Vieux txt** | `librifix detect` reconnaît la convention. Lignes recollées, mots coupés réparés, numéros de page retirés, notes de bas de page retrouvées | expressions régulières, algorithmes sur le texte |
 
@@ -69,7 +69,7 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 
 Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
 
-Quinze lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
+Seize lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
 
 | Lot | Contenu |
 |---|---|
@@ -85,10 +85,11 @@ Quinze lots s'y ajoutent, pour que les titres et les conventions se reconnaissen
 | **1.22** | Couper `partie1.txt` en chapitres, et signaler les chapitres trouvés dans un autre fichier (FIC-16) |
 | **1.23** | Les notes d'une partie ou du livre entier, réparties par chapitre (NOT-12) |
 | **1.24** | Croiser les dossiers et la table des matières. Les dossiers donnent le contenu, la table les titres et l'ordre. Une contradiction est à vérifier : l'utilisateur choisit (FIC-18). `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
-| **1.25** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
-| **1.26** | `librifix convention` : lister, montrer, créer et vérifier une convention |
-| **1.27** | Les sujets d'aide et les premières pages du guide (CMD-18) |
+| **1.25** | `inspect --issues` : tous les doutes, numérotés et rangés par sujet, chacun avec ses réponses possibles. Ce qui manque, comme une image absente, vient en premier (SIG-8, SIG-9, CMD-19) |
+| **1.26** | Appliquer une réponse, donnée dans la commande, et montrer ses conséquences avant de la choisir. D'abord pour la structure et ce qui manque (SIG-10, CMD-20) |
+| **1.27** | `librifix convention` : lister, montrer, créer et vérifier une convention |
+| **1.28** | Les sujets d'aide et les premières pages du guide (CMD-18) |
 
-Relire la structure du livre, la corriger et retenir ces choix, avec `librifix review` (CMD-16), demande un projet où les enregistrer : c'est à l'étape 3.
+La relecture du livre se fait en deux temps. Ici, les bases : les réponses possibles, leur application et leurs conséquences. À l'étape 3, avec les projets : le dialogue `librifix review` (CMD-16), les réponses enregistrées (PRJ-17), et celles des notes et du texte.
 
 L'étape est finie quand le même chapitre, écrit dans trois conventions, donne le même `Livre`, hors indication d'origine.
