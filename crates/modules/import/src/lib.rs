@@ -82,7 +82,11 @@ impl Module for Import {
                             let signalement = Signalement::bloquant("unreadable-file")
                                 .sur_le_sujet(Sujet::Manque, &["leave-out"])
                                 .avec("encoding", ancien.name());
-                            signalements.push(signalement.dans_fichier(chemin));
+                            let signalement = signalement.dans_fichier(chemin);
+                            // Réglé d'avance : l'utilisateur fait le livre sans ce fichier.
+                            if !demande.reponses.iter().any(|r| r.est_le_meme(&signalement)) {
+                                signalements.push(signalement);
+                            }
                         }
                     }
                 }

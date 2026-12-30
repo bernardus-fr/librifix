@@ -56,7 +56,10 @@ impl Dossiers {
             return *connue;
         }
         let nom = Nom::new(dernier(chemin));
-        let numero = numero_de_division(&nom, convention);
+        let numero = numero_de_division(&nom, convention).or_else(|| {
+            // L'utilisateur a dit que ce dossier en est une, quel que soit son nom.
+            convention.reponses.est_une_division(chemin).then_some(None)
+        });
         let effet = numero.map_or("rangement", |_| "division");
         tracing::debug!(
             dossier = chemin,

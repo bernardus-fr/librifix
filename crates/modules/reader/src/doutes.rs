@@ -3,18 +3,53 @@
 //! Tout est ici, pour être relu d'un coup. Les phrases sont dans `lang/` : `answer-` suivi de
 //! la réponse, et `fix-` suivi du doute, pour ce que l'utilisateur peut corriger lui-même.
 
-use librifix_contrat::signalement::{Signalement, Sujet};
+use librifix_contrat::signalement::{Gravite, Signalement, Sujet};
 
 /// Donne à chaque doute son sujet et ses réponses.
 pub fn completer(signalements: Vec<Signalement>) -> Vec<Signalement> {
     let completer = |signalement: Signalement| {
         // Une simple information n'est pas dans la table.
-        match decrire(&signalement.code) {
-            Some((sujet, reponses)) => signalement.sur_le_sujet(sujet, reponses),
-            None => signalement,
+        let Some((sujet, reponses)) = decrire(&signalement.code) else {
+            return signalement;
+        };
+        let mut signalement = signalement.sur_le_sujet(sujet, reponses);
+        let provisoire = signalement.gravite == Gravite::AVerifier;
+        for (rang, reponse) in signalement.reponses.iter_mut().enumerate() {
+            // Confirmer la lecture provisoire est toujours possible : rien n'est à changer.
+            let confirme = provisoire && rang == 0;
+            reponse.a_venir = !confirme && !sait_appliquer(&signalement.code, &reponse.code);
+            reponse.avec_texte = reponse.code == "choose-part";
         }
+        signalement
     };
     signalements.into_iter().map(completer).collect()
+}
+
+/// Dit si `reader` sait appliquer cette réponse. Les autres sont montrées, mais refusées.
+fn sait_appliquer(doute: &str, reponse: &str) -> bool {
+    matches!(
+        (doute, reponse),
+        ("missing-image", "remove-line")
+            | ("empty-text", "leave-out")
+            | ("unknown-text", "choose-part" | "leave-out")
+            | ("duplicate-part", "use-this" | "use-other")
+            | ("duplicate-part-in-folders", _)
+            | ("duplicate-chapter", "two-chapters")
+            | ("duplicate-contents", "use-this")
+            | ("division-without-folder", "leave-out")
+            | ("part-name-in-text", "is-part")
+            | ("maybe-division", "is-division")
+            | ("maybe-division-folder", "is-division")
+            | ("contents-other-folder", "follow-contents")
+            | ("contents-outside-division", "follow-contents")
+            | ("contents-order-differs", "follow-files")
+            | ("contents-title-differs", "title-from-contents")
+            | ("ambiguous-notes", "leave-out")
+            | ("notes-without-text", "leave-out")
+            | ("no-note-found", "leave-out")
+            | ("duplicate-notes", "use-this" | "use-other")
+            | ("guessed-subheading", "is-paragraph")
+    )
 }
 
 /// Décrit un doute. La première réponse est celle de la lecture provisoire, s'il y en a une.

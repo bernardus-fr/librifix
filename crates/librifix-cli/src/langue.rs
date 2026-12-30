@@ -1,6 +1,6 @@
 //! La langue des messages : la choisir, et composer les phrases (CMD-5).
 
-use librifix_contrat::signalement::{Phrases, Reponse, Signalement};
+use librifix_contrat::signalement::{Choix, Phrases, Reponse, Signalement};
 use librifix_core::chaine::catalogue::Catalogue;
 use serde_json::{Map, Value};
 
@@ -67,7 +67,23 @@ impl Langue {
         let mut valeurs = signalement.valeurs.clone();
         valeurs.extend(reponse.valeurs.clone());
         let code = format!("answer-{}", reponse.code);
-        self.phrases.composer(&code, &valeurs)
+        let phrase = self.phrases.composer(&code, &valeurs);
+        let precision = match reponse {
+            r if r.a_venir => "reply-later",
+            r if r.avec_texte => "reply-with-text",
+            _ => return phrase,
+        };
+        self.dire_avec(precision, &[("answer", phrase.into())])
+    }
+
+    /// Rend la phrase de la réponse que l'utilisateur a choisie.
+    pub fn choix(&self, signalement: &Signalement, choix: &Choix) -> String {
+        let code = format!("answer-{}", choix.code);
+        let phrase = self.phrases.composer(&code, &signalement.valeurs);
+        match &choix.texte {
+            Some(texte) => format!("{phrase} : {texte}"),
+            None => phrase,
+        }
     }
 
     /// Dit comment corriger un problème soi-même, si un module l'explique.

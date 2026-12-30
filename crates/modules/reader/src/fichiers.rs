@@ -59,7 +59,7 @@ pub fn classer<'a>(
     let mut notes_partagees: Vec<(Option<usize>, &Fichier)> = Vec::new();
     for fichier in fichiers {
         let chemin = fichier.chemin.as_str();
-        let nom = Nom::new(sans_extension(chemin));
+        let nom = nom_de(chemin, convention);
         let identifier = |nom: &Nom| identifier(nom, chemin, &dossiers, convention);
         let motifs = convention.fichiers_notes.iter();
         let de_la_partie = motifs.filter_map(|motif| {
@@ -73,7 +73,11 @@ pub fn classer<'a>(
         } else if est_le_nom_des_notes(&nom, convention) {
             montrer_role(chemin, "notes à répartir", None, &dossiers);
             notes_partagees.push((dossiers.de(chemin), fichier));
-        } else if porte_un_nom(chemin, &convention.table_des_matieres) {
+        } else if convention
+            .table_des_matieres
+            .iter()
+            .any(|m| m.nom(&nom).is_some())
+        {
             montrer_role(chemin, "table des matières", None, &dossiers);
             // Celle du livre est à la racine, avant celle d'un dossier.
             let profondeur = |fichier: &Fichier| fichier.chemin.matches('/').count();
@@ -100,10 +104,19 @@ pub fn classer<'a>(
                 ));
             }
             for nouvelle in nouvelles {
-                if let Some(doublon) = chercher_doublon(&parties, &nouvelle) {
-                    signalements.push(doublon);
-                } else {
-                    parties.push(nouvelle);
+                let doublon = chercher_doublon(&parties, &nouvelle);
+                let reponse = doublon.as_ref().map(|d| convention.reponses.a(d));
+                match (doublon, reponse.flatten()) {
+                    (None, _) | (_, Some("two-chapters")) => parties.push(nouvelle),
+                    (_, Some("use-other")) => {}
+                    (_, Some("use-this")) => {
+                        let meme = |p: &PartieTrouvee| {
+                            p.genre == nouvelle.genre && p.division == nouvelle.division
+                        };
+                        parties.retain(|partie| !meme(partie));
+                        parties.push(nouvelle);
+                    }
+                    (Some(doublon), _) => signalements.push(doublon),
                 }
             }
         } else {
@@ -188,7 +201,7 @@ fn couper_les_divisions<'a>(
     let avec_table = fichiers.iter().any(|f| porte_un_nom(&f.chemin, table));
     for fichier in fichiers {
         let chemin = fichier.chemin.as_str();
-        let nom = Nom::new(sans_extension(chemin));
+        let nom = nom_de(chemin, convention);
         if reconnaitre(&nom, convention).is_some() {
             continue;
         }
@@ -366,6 +379,12 @@ fn est_le_nom_des_notes(nom: &Nom, convention: &Convention) -> bool {
 pub fn porte_un_nom(chemin: &str, motifs: &[Motif]) -> bool {
     let nom = Nom::new(sans_extension(chemin));
     motifs.iter().any(|motif| motif.nom(&nom).is_some())
+}
+
+/// Rend le nom d'un fichier, ou celui que l'utilisateur lui a donné.
+fn nom_de(chemin: &str, convention: &Convention) -> Nom {
+    let donne = convention.reponses.nom_donne(chemin);
+    Nom::new(donne.unwrap_or_else(|| sans_extension(chemin)))
 }
 
 /// Rend `chapitre1` pour `textes/chapitre1.txt`.

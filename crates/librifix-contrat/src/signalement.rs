@@ -76,6 +76,26 @@ pub struct Reponse {
     /// De quoi compléter la phrase, en plus des valeurs du signalement.
     #[serde(rename = "values", default, skip_serializing_if = "Map::is_empty")]
     pub valeurs: Objet,
+    /// Vrai si elle demande un texte de plus, comme le nom d'une partie.
+    #[serde(rename = "text", default, skip_serializing_if = "est_faux")]
+    pub avec_texte: bool,
+    /// Vrai si le module ne sait pas encore l'appliquer.
+    #[serde(rename = "pending", default, skip_serializing_if = "est_faux")]
+    pub a_venir: bool,
+}
+
+/// La réponse que l'utilisateur a choisie.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Choix {
+    /// Le code de la réponse.
+    pub code: String,
+    /// Le texte donné avec elle, si elle en demande un.
+    #[serde(rename = "text", default, skip_serializing_if = "Option::is_none")]
+    pub texte: Option<String>,
+}
+
+fn est_faux(valeur: &bool) -> bool {
+    !valeur
 }
 
 /// Ce qui a été corrigé, ce qui est douteux, ou ce qui bloque.
@@ -106,6 +126,10 @@ pub struct Signalement {
     /// une.
     #[serde(rename = "answers", default, skip_serializing_if = "Vec::is_empty")]
     pub reponses: Vec<Reponse>,
+    /// La réponse choisie par l'utilisateur. Un module reçoit ainsi les doutes déjà réglés
+    /// (SIG-10), et n'a pas à remplir ce champ.
+    #[serde(rename = "answer", default, skip_serializing_if = "Option::is_none")]
+    pub reponse: Option<Choix>,
     /// L'endroit des sources, si on le connaît : `file`, `line` et `page`.
     #[serde(flatten)]
     pub origine: Origine,
@@ -131,6 +155,7 @@ impl Signalement {
             valeurs: Map::new(),
             sujet: None,
             reponses: Vec::new(),
+            reponse: None,
             origine: Origine::default(),
         }
     }
@@ -162,9 +187,25 @@ impl Signalement {
         let reponse = |code: &&str| Reponse {
             code: code.to_string(),
             valeurs: Map::new(),
+            avec_texte: false,
+            a_venir: false,
         };
         self.reponses = reponses.iter().map(reponse).collect();
         self
+    }
+
+    /// Dit si deux signalements d'une même version des sources parlent de la même chose.
+    ///
+    /// Les nombres ne comptent pas : une autre réponse a pu les changer.
+    pub fn est_le_meme(&self, autre: &Self) -> bool {
+        let textes = |s: &Self| -> Vec<(String, Value)> {
+            let textes = s.valeurs.iter().filter(|(_, valeur)| valeur.is_string());
+            textes.map(|(n, v)| (n.clone(), v.clone())).collect()
+        };
+        self.code == autre.code
+            && self.reglage == autre.reglage
+            && self.origine == autre.origine
+            && textes(self) == textes(autre)
     }
 
     /// Nomme le réglage en cause.
@@ -297,6 +338,19 @@ mod tests {
         let lu: Signalement = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(lu.sujet, Some(Sujet::Inconnu("music".to_string())));
         assert_eq!(serde_json::to_value(&lu).unwrap(), json);
+    }
+
+    #[test]
+    fn sig_10_le_meme_doute_est_reconnu_meme_si_un_comptage_change() {
+        let doute = |nom: &str, nombre: u32, ligne| {
+            let doute = Signalement::a_verifier("a").avec("name", nom);
+            doute.avec("count", nombre).dans("f", ligne)
+        };
+        let ici = doute("x", 1, 3);
+        assert!(ici.est_le_meme(&doute("x", 2, 3)));
+        assert!(!ici.est_le_meme(&doute("y", 1, 3)));
+        assert!(!ici.est_le_meme(&doute("x", 1, 4)));
+        assert!(!ici.est_le_meme(&doute("x", 1, 3).sur_reglage("order")));
     }
 
     #[test]

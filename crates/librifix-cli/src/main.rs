@@ -9,6 +9,7 @@ mod doutes;
 mod journal;
 mod langue;
 mod modules;
+mod reponses;
 mod sortie_json;
 
 use std::env;
@@ -21,11 +22,12 @@ use librifix_core::chaine::catalogue::Catalogue;
 use librifix_core::erreur::Erreur;
 use librifix_core::preferences::Preferences;
 use librifix_core::reglages::fichiers::FichierReglages;
-use librifix_core::{Inspection, inspecter};
+use librifix_core::{Inspection, Lecture};
 use serde_json::Value;
 
 use crate::arguments::{Communes, Demande, Inspecter};
 use crate::langue::Langue;
+use crate::reponses::Refusee;
 
 /// Les codes de sortie (CMD-4).
 const REUSSI: u8 = 0;
@@ -102,8 +104,13 @@ fn inspection(
         preferences,
         defaut,
     };
-    match inspecter(demande, catalogue) {
-        Ok(resultat) => {
+    let lecture = match Lecture::ouvrir(demande, catalogue) {
+        Ok(lecture) => lecture,
+        Err(cause) => return echouer(&cause, langue, communes),
+    };
+    match reponses::lire(&lecture, &choix.reponses) {
+        Ok(Err(refus)) => refuser(&refus, langue, communes),
+        Ok(Ok(resultat)) => {
             let mut signalements = resultat.signalements.iter();
             let bloque = signalements.any(|s| s.gravite == Gravite::Bloquant);
             let code = if bloque { ECHEC } else { REUSSI };
@@ -117,6 +124,21 @@ fn inspection(
         }
         Err(cause) => echouer(&cause, langue, communes),
     }
+}
+
+/// Explique pourquoi une réponse est refusée.
+fn refuser(refus: &Refusee, langue: &Langue, communes: Communes) -> Result<u8, Box<dyn Error>> {
+    let (code, valeurs) = refus.decrire();
+    if communes.json {
+        repondre(&sortie_json::erreur(code, &valeurs, MAL_ECRIT))?;
+    } else {
+        eprintln!(
+            "{} {}",
+            langue.dire("error"),
+            langue.dire_avec(code, &valeurs)
+        );
+    }
+    Ok(MAL_ECRIT)
 }
 
 /// Explique une erreur du core, et rend le code de sortie.

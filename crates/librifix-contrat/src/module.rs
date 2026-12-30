@@ -50,6 +50,9 @@ pub struct Demande<'a> {
     pub options: &'a Objet,
     /// Les métadonnées qu'il a demandées dans sa fiche, et pas d'autres (MOD-15).
     pub livre: &'a Metadonnees,
+    /// Les doutes auxquels l'utilisateur a déjà répondu, chacun avec son choix (SIG-10). Le
+    /// module applique ceux qu'il reconnaît, et ne les signale plus.
+    pub reponses: &'a [Signalement],
     /// Le nombre de tâches qu'il peut mener en même temps.
     pub threads: usize,
 }

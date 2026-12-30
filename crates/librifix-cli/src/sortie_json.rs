@@ -29,7 +29,10 @@ pub fn doutes(resultat: &Resultat, sortie: u8) -> String {
         })
     };
     let questions = questions(&resultat.signalements).into_iter();
-    let mut lignes: Vec<Value> = questions.map(en_message).collect();
+    let repondus = resultat.signalements.iter().filter(|s| s.reponse.is_some());
+    let repondus: Vec<Signalement> = repondus.cloned().collect();
+    let mut lignes = signalements(&repondus);
+    lignes.extend(questions.map(en_message));
     lignes.push(fin(sortie));
     assembler(&lignes)
 }

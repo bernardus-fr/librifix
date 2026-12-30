@@ -4,13 +4,14 @@ use librifix_contrat::signalement::Sujet;
 use librifix_core::chaine::execution::Resultat;
 use librifix_core::doutes::{Question, questions};
 
-use crate::affichage::{EXEMPLES, montrer_signalement, montrer_tout};
+use crate::affichage::{EXEMPLES, montrer_reponses, montrer_signalement, montrer_tout};
 use crate::arguments::Communes;
 use crate::langue::Langue;
 
 /// Compose la liste, un paragraphe par sujet.
 pub fn montrer(resultat: &Resultat, langue: &Langue, communes: Communes) -> String {
     let mut questions = questions(&resultat.signalements);
+    let reponses = montrer_reponses(resultat, langue, communes);
     if communes.quiet {
         questions.retain(Question::bloque);
     }
@@ -18,7 +19,8 @@ pub fn montrer(resultat: &Resultat, langue: &Langue, communes: Communes) -> Stri
         return if communes.quiet {
             String::new()
         } else {
-            langue.dire("no-issue")
+            let sections = reponses.into_iter().chain([langue.dire("no-issue")]);
+            sections.collect::<Vec<_>>().join("\n\n")
         };
     }
     let mut titre = langue.compter("issue", questions.len());
@@ -30,7 +32,7 @@ pub fn montrer(resultat: &Resultat, langue: &Langue, communes: Communes) -> Stri
         let suite = langue.compter("blocking", bloquantes);
         titre = format!("{titre}, {suite}");
     }
-    let mut sections = vec![titre];
+    let mut sections: Vec<String> = reponses.into_iter().chain([titre]).collect();
     for memes in questions.chunk_by(|a, b| a.sujet == b.sujet) {
         let mut lignes = vec![nommer(&memes[0].sujet, langue)];
         for question in memes {
@@ -38,10 +40,12 @@ pub fn montrer(resultat: &Resultat, langue: &Langue, communes: Communes) -> Stri
         }
         sections.push(lignes.join("\n"));
     }
-    // TODO(SIG-10) : à retirer quand une réponse pourra être donnée, au lot 1.26.
-    let avec_reponses = |question: &Question| !question.signalements[0].reponses.is_empty();
-    if questions.iter().any(avec_reponses) {
-        sections.push(langue.dire("issues-not-yet"));
+    let possible = |question: &Question| {
+        let mut reponses = question.signalements[0].reponses.iter();
+        reponses.any(|reponse| !reponse.a_venir)
+    };
+    if questions.iter().any(possible) {
+        sections.push(langue.dire("issues-how"));
     }
     sections.join("\n\n")
 }
@@ -71,8 +75,11 @@ fn montrer_question(question: &Question, langue: &Langue, communes: Communes) ->
         lignes.push(format!("{tete}{}", langue.compter("similar", doutes.len())));
         let regrouper = !montrer_tout(communes) && doutes.len() > EXEMPLES + 1;
         let montres = if regrouper { EXEMPLES } else { doutes.len() };
-        for doute in &doutes[..montres] {
-            lignes.push(format!("{marge}{}", montrer_signalement(doute, langue)));
+        for (rang, doute) in (1..).zip(&doutes[..montres]) {
+            // `4.2` désigne ce doute seul, pour répondre au cas par cas.
+            let numero = question.numero;
+            let doute = montrer_signalement(doute, langue);
+            lignes.push(format!("{marge}{numero}.{rang}  {doute}"));
         }
         if regrouper {
             let reste = doutes.len() - EXEMPLES;
@@ -120,12 +127,12 @@ mod tests {
                        Rien à choisir ici : vérifie ce point toi-même.";
         let doute = doute.dans("chapitre3.txt", 12);
         assert_eq!(liste(vec![doute.clone()]), attendu);
-        // La phrase sur les réponses n'est écrite que s'il y en a.
+        // La façon de répondre n'est dite que s'il y a une réponse à donner.
         let image = Signalement::a_verifier("missing-image")
             .avec("name", "a.png")
             .sur_le_sujet(Sujet::Manque, &["remove-line"]);
         let liste = liste(vec![doute, image]);
-        assert!(liste.contains("Ces réponses ne peuvent pas encore"));
+        assert!(liste.contains("--answer"));
         assert_eq!(liste.matches("Rien à choisir ici").count(), 1);
     }
 }

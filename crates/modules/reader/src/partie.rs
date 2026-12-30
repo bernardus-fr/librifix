@@ -81,7 +81,17 @@ pub fn assembler(
         let corps: Vec<&[Ligne]> = separees.iter().map(|s| s.corps.as_slice()).collect();
         Habitudes::observer(&corps, convention)
     });
-    let Table { annonces, plan } = lire_table(classement, &separees, convention, signalements);
+    let Table {
+        annonces,
+        plan,
+        titres,
+    } = lire_table(classement, &separees, convention, signalements);
+    for (partie, titre) in titres {
+        let titre_ecrit = &mut separees[partie].titre;
+        if let Some(ligne) = titre_ecrit.first() {
+            *titre_ecrit = vec![ligne.avec_texte(&titre)];
+        }
+    }
     if let Some(habitudes) = &mut habitudes {
         // Ce que l'auteur annonce lève les doutes sur ce qu'on avait deviné.
         let titres = separees
@@ -177,6 +187,7 @@ fn lire_table(
         return Table {
             annonces: vec![BTreeMap::new(); separees.len()],
             plan: classement.plan.clone(),
+            titres: Vec::new(),
         };
     };
     let parties: Vec<sommaire::Partie> = classement
@@ -195,18 +206,19 @@ fn lire_table(
     let dossiers = &classement.dossiers;
     let (mut lue, trouves) = sommaire::lire(&table.chemin, &lignes, &parties, dossiers, convention);
     signalements.extend(trouves);
-    lue.plan = croiser(&lue.plan, classement, separees, convention, signalements);
+    (lue.plan, lue.titres) = croiser(&lue.plan, classement, separees, convention, signalements);
     lue
 }
 
-/// Croise la table et les dossiers, et dit ce qui ne s'accorde pas (FIC-17).
+/// Croise la table et les dossiers, et dit ce qui ne s'accorde pas (FIC-17). Rend le plan, et
+/// les titres que l'utilisateur a choisi de prendre dans la table.
 fn croiser(
     table: &[Noeud],
     classement: &Classement,
     separees: &[Separee],
     convention: &Convention,
     signalements: &mut Vec<Signalement>,
-) -> Vec<Noeud> {
+) -> (Vec<Noeud>, Vec<(usize, String)>) {
     let dossiers = &classement.dossiers;
     let trouvees = &classement.parties;
     let est_un_texte = |p: usize| trouvees[p].genre.sorte == SortePartie::Division;
@@ -227,16 +239,39 @@ fn croiser(
     };
     let sortes: Vec<&SortePartie> = trouvees.iter().map(|p| &p.genre.sorte).collect();
     let mut complete = croisement::completer(table, &sortes, &regles);
-    // L'ordre choisi dans les réglages l'emporte sur celui de la table.
-    let ordonner = convention.ordre.is_empty();
+    let reponses = &convention.reponses;
+    let repondu = |code: &str, p: usize| {
+        let place = situer(&trouvees[p], Signalement::a_verifier(code));
+        reponses.a(&place).map(str::to_string)
+    };
+    let suit = |code: &str, p: usize| repondu(code, p).as_deref() == Some("follow-contents");
+    // Les divisions où l'utilisateur préfère l'ordre des fichiers.
+    let garde = |choix: Option<&str>| choix == Some("follow-files");
+    let des_parties = (0..trouvees.len())
+        .filter(|p| garde(repondu("contents-order-differs", *p).as_deref()))
+        .map(|p| trouvees[p].division);
+    let des_dossiers = dossiers
+        .divisions
+        .iter()
+        .filter(|division| garde(reponses.pour("contents-order-differs", &division.chemin, None)));
+    let des_dossiers = des_dossiers.map(|division| division.parent);
+    let comme_les_fichiers: BTreeSet<Option<usize>> = des_parties.chain(des_dossiers).collect();
+    let choix = croisement::Choix {
+        suit_la_table: &|p| {
+            suit("contents-other-folder", p) || suit("contents-outside-division", p)
+        },
+        // L'ordre choisi dans les réglages l'emporte aussi sur celui de la table.
+        ordonner: &|d| convention.ordre.is_empty() && !comme_les_fichiers.contains(&d),
+    };
     if dossiers.divisions.is_empty() {
-        if !ordonner {
+        if !(choix.ordonner)(None) {
             divisions::trier(&mut complete);
         }
-        return complete;
+        return (complete, Vec::new());
     }
     let plan = classement.plan.clone();
-    let mut croise = croisement::croiser(plan, table, &complete, ordonner, &regles);
+    let mut croise = croisement::croiser(plan, table, &complete, &regles, &choix);
+    let mut titres_choisis = Vec::new();
 
     let nom_table = classement.table.map_or("", |table| table.chemin.as_str());
     for desaccord in &croise.desaccords {
@@ -262,7 +297,14 @@ fn croiser(
             titre = extrait(titre),
             "division trouvée dans la table"
         );
-        let ecrit = texte_de(*d).and_then(|texte| separees[texte].titre.first());
+        let texte = texte_de(*d);
+        if let Some(texte) = texte
+            && reponses.pour("contents-title-differs", dossier, None) == Some("title-from-contents")
+        {
+            titres_choisis.push((texte, titre.clone()));
+            continue;
+        }
+        let ecrit = texte.and_then(|texte| separees[texte].titre.first());
         let ecrit = ecrit.map(|ligne| sommaire::texte_du_titre(ligne, convention));
         if let Some(ecrit) = ecrit
             && sommaire::titres_differents(titre, &ecrit, convention)
@@ -305,7 +347,7 @@ fn croiser(
             signalements.push(signalement.dans_fichier(&division.chemin));
         }
     }
-    croise.plan
+    (croise.plan, titres_choisis)
 }
 
 /// Cherche les parties que la table met dans un autre ordre que leurs numéros, ou que le

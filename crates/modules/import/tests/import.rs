@@ -28,6 +28,7 @@ fn importer(dossier: &Path, ignore: &[&str]) -> Vec<String> {
         sortie: &dossier.join("sortie"),
         options: options.as_object().unwrap(),
         livre: &Metadonnees::default(),
+        reponses: &[],
         threads: 1,
     };
     let signalements = Import.travailler(&demande).unwrap();
@@ -118,6 +119,7 @@ fn txt_2_un_fichier_illisible_bloque() {
         sortie: &dossier.join("sortie"),
         options: options.as_object().unwrap(),
         livre: &Metadonnees::default(),
+        reponses: &[],
         threads: 1,
     };
     let signalements = Import.travailler(&demande).unwrap();

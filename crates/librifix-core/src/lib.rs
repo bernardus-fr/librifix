@@ -19,12 +19,14 @@ pub mod reperes;
 
 use std::path::PathBuf;
 
+use librifix_contrat::livre::Metadonnees;
 use librifix_contrat::matiere::Matiere;
+use librifix_contrat::signalement::Signalement;
 
 use crate::chaine::atelier::Atelier;
 use crate::chaine::catalogue::Catalogue;
 use crate::chaine::execution::{Resultat, derouler};
-use crate::chaine::plan::preparer;
+use crate::chaine::plan::{Etape, preparer};
 use crate::erreur::Erreur;
 use crate::preferences::Preferences;
 use crate::projet::Projet;
@@ -62,30 +64,67 @@ pub struct Inspection {
 /// N'écrit rien dans le dossier. Échoue si les réglages sont mal écrits, ou si un module n'a
 /// pas pu travailler. Un problème dans le livre n'est pas un échec : il est signalé.
 pub fn inspecter(demande: Inspection, catalogue: &Catalogue) -> Result<Resultat, Erreur> {
-    let projet = Projet::ouvrir(&demande.dossier)?;
-    let mut livre = projet.livre;
-    livre.langue = demande.langue.or(livre.langue);
-    let threads = demande
-        .threads
-        .or(demande.preferences.threads)
-        .or_else(|| std::thread::available_parallelism().ok().map(usize::from))
-        .unwrap_or(1);
+    Lecture::ouvrir(demande, catalogue)?.lire(&[])
+}
 
-    let couches = Couches {
-        preferences: demande.preferences.fichier,
-        projet: projet.fichier,
-        commande: demande.choix,
-        dossiers: [Some(demande.dossier.clone()), demande.preferences.dossier]
-            .into_iter()
-            .flatten()
-            .collect(),
-    };
-    let etapes = preparer(catalogue, &couches, &demande.defaut, Matiere::Livre)
-        .map_err(Erreur::Configuration)?;
-    let dossier = demande.dossier.display();
-    tracing::info!(%dossier, etapes = etapes.len(), threads, "dossier ouvert");
+/// Un dossier ouvert, qu'on peut lire plusieurs fois avec d'autres réponses.
+pub struct Lecture<'a> {
+    etapes: Vec<Etape<'a>>,
+    sources: PathBuf,
+    livre: Metadonnees,
+    threads: usize,
+}
 
-    let atelier = Atelier::temporaire()?;
-    tracing::debug!(dossier = %atelier.dossier().display(), "atelier temporaire");
-    derouler(&etapes, &projet.sources, &livre, threads, &atelier)
+impl<'a> Lecture<'a> {
+    /// Ouvre un dossier et prépare la chaîne, sans rien lancer.
+    ///
+    /// Échoue si le dossier est illisible ou si les réglages sont mal écrits.
+    pub fn ouvrir(demande: Inspection, catalogue: &'a Catalogue) -> Result<Self, Erreur> {
+        let projet = Projet::ouvrir(&demande.dossier)?;
+        let mut livre = projet.livre;
+        livre.langue = demande.langue.or(livre.langue);
+        let threads = demande
+            .threads
+            .or(demande.preferences.threads)
+            .or_else(|| std::thread::available_parallelism().ok().map(usize::from))
+            .unwrap_or(1);
+
+        let couches = Couches {
+            preferences: demande.preferences.fichier,
+            projet: projet.fichier,
+            commande: demande.choix,
+            dossiers: [Some(demande.dossier.clone()), demande.preferences.dossier]
+                .into_iter()
+                .flatten()
+                .collect(),
+        };
+        let etapes = preparer(catalogue, &couches, &demande.defaut, Matiere::Livre)
+            .map_err(Erreur::Configuration)?;
+        let dossier = demande.dossier.display();
+        tracing::info!(%dossier, etapes = etapes.len(), threads, "dossier ouvert");
+        Ok(Self {
+            etapes,
+            sources: projet.sources,
+            livre,
+            threads,
+        })
+    }
+
+    /// Lit le livre avec ces réponses, rendues par [`doutes::choisir`]. Rien n'est retenu :
+    /// la lecture suivante repart des sources.
+    ///
+    /// Échoue si un module n'a pas pu travailler.
+    pub fn lire(&self, reponses: &[Signalement]) -> Result<Resultat, Erreur> {
+        let atelier = Atelier::temporaire()?;
+        let dossier = atelier.dossier().display();
+        tracing::debug!(%dossier, reponses = reponses.len(), "atelier temporaire");
+        derouler(
+            &self.etapes,
+            &self.sources,
+            &self.livre,
+            self.threads,
+            &atelier,
+            reponses,
+        )
+    }
 }

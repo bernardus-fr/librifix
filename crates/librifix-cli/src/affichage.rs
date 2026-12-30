@@ -22,6 +22,7 @@ pub fn inspection(resultat: &Resultat, langue: &Langue, communes: Communes) -> S
             None => langue.dire("no-book"),
         });
     }
+    sections.extend(montrer_reponses(resultat, langue, communes));
     let bloquants = trier(&resultat.signalements, Gravite::Bloquant);
     if !bloquants.is_empty() {
         sections.push(montrer_groupe("to-fix", &bloquants, langue, communes));
@@ -31,7 +32,8 @@ pub fn inspection(resultat: &Resultat, langue: &Langue, communes: Communes) -> S
         if !a_verifier.is_empty() {
             sections.push(montrer_groupe("to-check", &a_verifier, langue, communes));
         }
-        let infos = trier(&resultat.signalements, Gravite::Info);
+        let mut infos = trier(&resultat.signalements, Gravite::Info);
+        infos.retain(|info| info.reponse.is_none());
         if !infos.is_empty() {
             sections.push(if montrer_tout(communes) {
                 montrer_groupe("notices", &infos, langue, communes)
@@ -46,6 +48,30 @@ pub fn inspection(resultat: &Resultat, langue: &Langue, communes: Communes) -> S
         sections.push(langue.dire("see-issues"));
     }
     sections.join("\n\n")
+}
+
+/// Rappelle les réponses de l'utilisateur : ce qu'elles changent n'est jamais caché.
+pub fn montrer_reponses(
+    resultat: &Resultat,
+    langue: &Langue,
+    communes: Communes,
+) -> Option<String> {
+    let repondus = resultat.signalements.iter();
+    let repondus = repondus.filter_map(|s| Some((s, s.reponse.as_ref()?)));
+    let mut lignes: Vec<String> = repondus
+        .map(|(signalement, choix)| {
+            let choix = langue.choix(signalement, choix);
+            format!(
+                "  {}\n    → {choix}",
+                montrer_signalement(signalement, langue)
+            )
+        })
+        .collect();
+    if lignes.is_empty() || communes.quiet {
+        return None;
+    }
+    lignes.insert(0, format!("{} ({})", langue.dire("answered"), lignes.len()));
+    Some(lignes.join("\n"))
 }
 
 /// Compose des défauts de configuration.

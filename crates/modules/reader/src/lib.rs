@@ -23,6 +23,7 @@ mod notes;
 mod ordre;
 mod partage;
 mod partie;
+mod reponses;
 mod sommaire;
 mod structure;
 mod texte;
@@ -38,6 +39,7 @@ use librifix_contrat::signalement::Signalement;
 
 use crate::convention::Convention;
 use crate::images::Images;
+use crate::reponses::Reponses;
 
 /// Le sous-dossier des images d'un livre.
 const MEDIA: &str = "media";
@@ -83,9 +85,12 @@ impl Module for Reader {
     }
 
     fn travailler(&self, demande: &Demande) -> Result<Vec<Signalement>, ErreurModule> {
-        let convention = Convention::preparer(demande.options)
+        let mut convention = Convention::preparer(demande.options)
             .map_err(|defauts| ErreurModule::Autre(format!("réglages refusés : {defauts:?}")))?;
-        let texte = matiere::lire_texte(demande.entree)?;
+        convention.reponses = Reponses::new(demande.reponses);
+        let mut texte = matiere::lire_texte(demande.entree)?;
+        let ecartes = convention.reponses.fichiers_ecartes();
+        texte.fichiers.retain(|f| !ecartes.contains(&f.chemin));
         let accompagnement = demande.entree.join(ACCOMPAGNEMENT);
         let mut chemins = BTreeSet::new();
         if accompagnement.is_dir() {

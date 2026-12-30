@@ -3,6 +3,7 @@
 //! Un chapitre y commence à son nom, seul sur sa ligne, ou à un titre écrit avec un signe.
 //! Ce fichier dit seulement où couper : chaque morceau est ensuite lu comme un fichier.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 use librifix_contrat::livre::{Genre, Partie, SortePartie};
@@ -49,8 +50,17 @@ pub fn couper(
 ) -> (Option<Vec<Morceau>>, Vec<Signalement>) {
     let mut signalements = Vec::new();
     let trouves = lignes.iter().enumerate();
+    // « Épilogue » ne coupe la partie que si l'utilisateur l'a confirmé.
+    let confirmees = convention
+        .reponses
+        .lignes("part-name-in-text", fichier, "is-part");
+    let debut = |ligne: &Ligne| {
+        let confirmee = || confirmees.contains(&ligne.numero);
+        debut_de_chapitre(&ligne.texte, convention)
+            .or_else(|| confirmee().then(|| nommer(&ligne.texte, convention))?)
+    };
     let trouves: Vec<(usize, Debut)> = trouves
-        .filter_map(|(i, ligne)| Some((i, debut_de_chapitre(&ligne.texte, convention)?)))
+        .filter_map(|(i, ligne)| Some((i, debut(ligne)?)))
         .collect();
     let nombre = trouves.len();
     let (gardes, cites) = ecarter_listes(trouves, lignes, convention);
@@ -79,7 +89,10 @@ pub fn couper(
         let signalement = Signalement::info("chapter-names-kept").avec("count", cites.len());
         signalements.push(signalement.dans(fichier, lignes[*cite].numero));
     }
-    signalements.extend(chercher_autres(fichier, &lignes[*premier..], convention));
+    let coupees: BTreeSet<u32> = gardes.iter().map(|(i, _)| lignes[*i].numero).collect();
+    let autres = chercher_autres(fichier, &lignes[*premier..], convention);
+    let restent = |s: &Signalement| s.origine.ligne.is_none_or(|n| !coupees.contains(&n));
+    signalements.extend(autres.into_iter().filter(restent));
 
     let mut morceaux = Vec::new();
     if lignes[..*premier].iter().any(|ligne| !ligne.est_vide()) {

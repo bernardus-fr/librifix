@@ -3,7 +3,7 @@
 //! Le core ne comprend pas ces doutes : il suit le sujet que chaque module leur donne.
 //! `inspect --issues` les montre, et `review` les posera.
 
-use librifix_contrat::signalement::{Gravite, Signalement, Sujet};
+use librifix_contrat::signalement::{Choix, Gravite, Reponse, Signalement, Sujet};
 
 /// Un doute, ou plusieurs doutes semblables qui appellent la même réponse.
 #[derive(Debug, Clone, PartialEq)]
@@ -56,6 +56,120 @@ pub fn questions(signalements: &[Signalement]) -> Vec<Question<'_>> {
         question.numero = numero;
     }
     questions
+}
+
+/// Ce qui empêche de donner une réponse.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Refus {
+    /// Aucune question ne correspond. Donne le nombre de questions.
+    QuestionInconnue(usize),
+    /// Cette question n'a pas cette réponse.
+    ReponseInconnue,
+    /// Le module ne sait pas encore appliquer cette réponse.
+    AVenir,
+    /// Il faut un texte avec cette réponse.
+    TexteAbsent,
+    /// Cette réponse ne prend pas de texte.
+    TexteEnTrop,
+}
+
+/// Répond à une question, et rend les doutes qu'elle contient avec leur réponse.
+///
+/// `question` est son numéro, comme `4`, le numéro d'un seul de ses doutes, comme `4.2`, ou
+/// un identifiant. `reponse` est sa lettre dans la liste, ou son code.
+pub fn choisir(
+    signalements: &[Signalement],
+    question: &str,
+    reponse: &str,
+    texte: Option<&str>,
+) -> Result<Vec<Signalement>, Refus> {
+    let questions = questions(signalements);
+    let doutes = chercher(&questions, question).ok_or(Refus::QuestionInconnue(questions.len()))?;
+    let possibles = &doutes[0].reponses;
+    let trouvee = lettre(reponse).and_then(|rang| possibles.get(rang));
+    let trouvee = trouvee.or_else(|| possibles.iter().find(|r| r.code == reponse));
+    let trouvee: &Reponse = trouvee.ok_or(Refus::ReponseInconnue)?;
+    if trouvee.a_venir {
+        return Err(Refus::AVenir);
+    }
+    let texte = texte.map(str::trim).filter(|texte| !texte.is_empty());
+    match (trouvee.avec_texte, texte) {
+        (true, None) => return Err(Refus::TexteAbsent),
+        (false, Some(_)) => return Err(Refus::TexteEnTrop),
+        _ => {}
+    }
+    let avec_choix = |doute: &&Signalement| {
+        let mut doute = (*doute).clone();
+        doute.reponse = Some(Choix {
+            code: trouvee.code.clone(),
+            texte: texte.map(str::to_string),
+        });
+        doute
+    };
+    Ok(doutes.iter().map(avec_choix).collect())
+}
+
+fn chercher<'a>(questions: &[Question<'a>], voulue: &str) -> Option<Vec<&'a Signalement>> {
+    let mut tous = questions.iter().flat_map(|q| &q.signalements);
+    if let Some(doute) = tous.find(|doute| !voulue.is_empty() && doute.id == voulue) {
+        return Some(vec![doute]);
+    }
+    let (numero, rang) = match voulue.split_once('.') {
+        Some((numero, rang)) => (numero, Some(rang.parse::<usize>().ok()?)),
+        None => (voulue, None),
+    };
+    let numero: usize = numero.parse().ok()?;
+    let doutes = &questions.get(numero.checked_sub(1)?)?.signalements;
+    match rang {
+        Some(rang) => Some(vec![*doutes.get(rang.checked_sub(1)?)?]),
+        None => Some(doutes.clone()),
+    }
+}
+
+/// Rend 0 pour `a`, 1 pour `b`...
+fn lettre(texte: &str) -> Option<usize> {
+    let [lettre @ b'a'..=b'z'] = texte.as_bytes() else {
+        return None;
+    };
+    Some(usize::from(lettre - b'a'))
+}
+
+/// Dit ce que sont devenues les réponses, après une lecture qui les a reçues.
+///
+/// Un doute réglé devient une information, avec la réponse choisie : rien de ce que
+/// l'utilisateur a décidé ne disparaît (SIG-2). Une réponse restée sans effet est signalée.
+pub fn regler(signalements: &mut Vec<Signalement>, reponses: &[Signalement]) {
+    for repondu in reponses {
+        let mut doutes = signalements.iter_mut();
+        let reste = doutes.find(|s| s.gravite > Gravite::Info && s.est_le_meme(repondu));
+        match reste {
+            None => {
+                let mut regle = repondu.clone();
+                regle.gravite = Gravite::Info;
+                signalements.push(regle);
+            }
+            // La lecture provisoire est la bonne : le module n'a rien à changer.
+            Some(doute) if confirme(repondu) => {
+                doute.gravite = Gravite::Info;
+                doute.reponse.clone_from(&repondu.reponse);
+            }
+            Some(_) => {
+                let sujet = repondu.sujet.clone().unwrap_or(Sujet::Autre);
+                let mut echec = Signalement::a_verifier("answer-not-applied");
+                echec = echec.sur_le_sujet(sujet, &[]);
+                echec.origine = repondu.origine.clone();
+                signalements.push(echec);
+            }
+        }
+    }
+}
+
+/// Dit si une réponse confirme la lecture provisoire : c'est la première d'un doute qui ne
+/// bloque pas.
+fn confirme(repondu: &Signalement) -> bool {
+    let premiere = repondu.reponses.first().map(|reponse| &reponse.code);
+    repondu.gravite == Gravite::AVerifier
+        && premiere == repondu.reponse.as_ref().map(|choix| &choix.code)
 }
 
 #[cfg(test)]
@@ -129,5 +243,97 @@ mod tests {
             "6 text titre",
         ];
         assert_eq!(montrer(&signalements), attendues);
+    }
+    /// Trois doutes : deux semblables, et un bloquant qui demande un texte.
+    fn doutes() -> Vec<Signalement> {
+        let image = |ligne| {
+            Signalement::a_verifier("image")
+                .sur_le_sujet(Sujet::Manque, &["garder", "retirer", "plus-tard"])
+                .dans("a.txt", ligne)
+        };
+        let nom = Signalement::bloquant("nom")
+            .sur_le_sujet(Sujet::Structure, &["nommer", "ecarter"])
+            .avec("count", 1)
+            .dans_fichier("b.txt");
+        let mut doutes = vec![image(3), image(9), nom];
+        for doute in &mut doutes[..2] {
+            doute.reponses[2].a_venir = true;
+        }
+        doutes[2].reponses[0].avec_texte = true;
+        doutes[0].id = "x-y".to_string();
+        doutes
+    }
+
+    #[test]
+    fn cmd_21_une_reponse_se_donne_par_numero_ou_par_identifiant() {
+        let doutes = doutes();
+        let lignes = |question: &str, reponse: &str| {
+            let choisis = choisir(&doutes, question, reponse, None).unwrap();
+            let codes = choisis.iter().map(|d| d.reponse.clone().unwrap().code);
+            assert!(codes.into_iter().all(|code| code == "retirer"));
+            let lignes = choisis.iter().map(|d| d.origine.ligne.unwrap());
+            lignes.collect::<Vec<u32>>()
+        };
+        assert_eq!(lignes("1", "b"), [3, 9]);
+        assert_eq!(lignes("1", "retirer"), [3, 9]);
+        assert_eq!(lignes("1.2", "b"), [9]);
+        assert_eq!(lignes("x-y", "b"), [3]);
+        let nomme = choisir(&doutes, "2", "a", Some(" chapitre 3 ")).unwrap();
+        let choix = nomme[0].reponse.clone().unwrap();
+        assert_eq!(choix.texte.as_deref(), Some("chapitre 3"));
+    }
+
+    #[test]
+    fn cmd_21_une_mauvaise_reponse_est_refusee() {
+        let doutes = doutes();
+        for question in ["0", "3", "1.0", "1.3", "1.a", "a", "", "-1"] {
+            let refus = choisir(&doutes, question, "a", None);
+            assert_eq!(refus, Err(Refus::QuestionInconnue(2)), "{question}");
+        }
+        for (question, reponse, texte, refus) in [
+            ("1", "d", None, Refus::ReponseInconnue),
+            ("1", "B", None, Refus::ReponseInconnue),
+            ("1", "c", None, Refus::AVenir),
+            ("1", "a", Some("x"), Refus::TexteEnTrop),
+            ("2", "a", None, Refus::TexteAbsent),
+            ("2", "a", Some("  "), Refus::TexteAbsent),
+        ] {
+            let obtenu = choisir(&doutes, question, reponse, texte);
+            assert_eq!(obtenu, Err(refus), "{question}={reponse}");
+        }
+    }
+
+    #[test]
+    fn sig_10_une_reponse_devient_une_information_ou_un_echec() {
+        let repondu = |question: &str, reponse: &str| {
+            choisir(&doutes(), question, reponse, None)
+                .unwrap()
+                .remove(0)
+        };
+        let regles = |restent: Vec<Signalement>, reponse: Signalement| {
+            let mut signalements = restent;
+            regler(&mut signalements, &[reponse]);
+            let montrer = |s: Signalement| {
+                let choix = s.reponse.map(|choix| choix.code).unwrap_or_default();
+                format!("{:?} {} {choix}", s.gravite, s.code)
+            };
+            signalements.into_iter().map(montrer).collect::<Vec<_>>()
+        };
+        // Appliquée par le module : le doute a disparu, la décision reste.
+        assert_eq!(regles(vec![], repondu("1.1", "b")), ["Info image retirer"]);
+        // La lecture provisoire est confirmée, sans que le module ait rien à faire.
+        let premier = || vec![doutes().remove(0)];
+        assert_eq!(
+            regles(premier(), repondu("1.1", "a")),
+            ["Info image garder"]
+        );
+        // Sans effet : le doute reste, et c'est dit.
+        let attendu = ["AVerifier image ", "AVerifier answer-not-applied "];
+        assert_eq!(regles(premier(), repondu("1.1", "b")), attendu);
+        // Ce qui bloque n'a pas de lecture provisoire à confirmer.
+        let bloquant = vec![doutes().remove(2).avec("count", 2)];
+        let nomme = choisir(&doutes(), "2", "a", Some("x")).unwrap().remove(0);
+        let attendu = ["Bloquant nom ", "AVerifier answer-not-applied "];
+        assert_eq!(regles(bloquant, nomme), attendu);
     }
 }

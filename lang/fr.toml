@@ -11,6 +11,7 @@ help-folder = "Un projet, ou un simple dossier de textes"
 help-lang = "La langue du livre, comme fr ou en"
 help-set = "Change un réglage pour cette fois, comme reader.convention=braces"
 help-issues = "Liste seulement les doutes, avec leurs réponses possibles"
+help-answer = "Répond à une question de --issues, comme 4=b. À répéter pour en donner plusieurs"
 help-verbose = "Montre tout, y compris le détail des étapes"
 help-debug = "Montre aussi les décisions du programme, pour chercher un problème"
 help-quiet = "Ne montre que ce qui bloque"
@@ -29,6 +30,7 @@ Exemples :
   librifix inspect mon_livre
   librifix inspect mon_livre -v
   librifix inspect mon_livre --issues
+  librifix inspect mon_livre --issues --answer 4=b
   librifix inspect mon_livre --set reader.convention=braces
   librifix inspect mon_livre -d 2> journal.txt     garde les logs dans un fichier"""
 help-exit-codes = """
@@ -69,7 +71,20 @@ issue-one = "{count} question sur ce livre"
 issue-many = "{count} questions sur ce livre"
 blocking-one = "dont {count} qui bloque"
 blocking-many = "dont {count} qui bloquent"
-issues-not-yet = "Ces réponses ne peuvent pas encore être données ici : ce sera possible dans une prochaine version."
+issues-how = """
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande."""
+answered = "Tes réponses"
+answer-not-applied = "ta réponse n'a rien changé ici : la question reste posée"
+reply-later = "{answer} (bientôt possible)"
+reply-with-text = "{answer} : à écrire après deux points, comme a:chapitre 3"
+reply-malformed = "« {text} » est mal écrit. Exemple : --answer 4=b"
+reply-no-question = "« {text} » : cette question n'existe pas. Il y en a {count}"
+reply-unknown = "« {text} » : cette question n'a pas cette réponse. --issues montre les réponses possibles"
+reply-pending = "« {text} » : Librifix ne sait pas encore appliquer cette réponse"
+reply-needs-text = "« {text} » : cette réponse demande un texte, comme 2=a:chapitre 3"
+reply-takes-no-text = "« {text} » : cette réponse ne prend pas de texte"
 no-answer = "Rien à choisir ici : vérifie ce point toi-même."
 no-issue = "Aucune question sur ce livre."
 see-issues = "Ajoute --issues pour voir comment régler ces points."

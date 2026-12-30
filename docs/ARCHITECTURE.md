@@ -215,6 +215,8 @@ Un module externe reçoit une demande en JSON, sur son entrée standard :
  "machine": {"threads": 8}}
 ```
 
+Si l'utilisateur a déjà répondu à des doutes, la demande les contient dans `answers`, chacun avec son choix : `{"code": "missing-image", "file": "chapitre1.txt", "line": 12, "answer": {"code": "remove-line"}}`. Le module applique ceux qu'il reconnaît, et peut ignorer les autres : le core signale les réponses restées sans effet.
+
 Il écrit son résultat dans le dossier `output`, et raconte ce qu'il fait sur sa sortie standard, une ligne JSON à la fois :
 
 ```json

@@ -11,6 +11,7 @@ use librifix_contrat::{identifiants, liens};
 
 use super::atelier::Atelier;
 use super::plan::Etape;
+use crate::doutes;
 use crate::erreur::Erreur;
 use crate::reperes;
 
@@ -31,6 +32,7 @@ pub fn derouler(
     metadonnees: &Metadonnees,
     threads: usize,
     atelier: &Atelier,
+    reponses: &[Signalement],
 ) -> Result<Resultat, Erreur> {
     let mut resultat = Resultat::default();
     let mut entree = sources.to_path_buf();
@@ -53,6 +55,7 @@ pub fn derouler(
             sortie: &sortie,
             options: &etape.options,
             livre: &livre,
+            reponses,
             threads,
         };
         // Chaque log écrit par le module portera son nom, à tous les niveaux.
@@ -88,6 +91,7 @@ pub fn derouler(
             entree = sortie;
         }
     }
+    doutes::regler(&mut resultat.signalements, reponses);
     reperes::identifier(&mut resultat.signalements, texte.as_ref());
     Ok(resultat)
 }

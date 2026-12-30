@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.28. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : compléter l'étape 1**, avec les lots 1.13 à 1.29. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -69,7 +69,7 @@ On commence par le langage commun, parce que tout le reste le parle. Douze petit
 
 Les conventions des notes, des intertitres et du style ont été réglées sur les livres d'exemple de la v1.3.
 
-Seize lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
+Dix-sept lots s'y ajoutent, pour que les titres et les conventions se reconnaissent avec le moins de signes possible :
 
 | Lot | Contenu |
 |---|---|
@@ -86,9 +86,10 @@ Seize lots s'y ajoutent, pour que les titres et les conventions se reconnaissent
 | **1.23** | Les notes d'une partie ou du livre entier, réparties par chapitre (NOT-12) |
 | **1.24** | Croiser les dossiers et la table des matières. Les dossiers donnent le contenu, la table les titres et l'ordre. Une contradiction est à vérifier : l'utilisateur choisit (FIC-18). `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
 | **1.25** | `inspect --issues` : tous les doutes, numérotés et rangés par sujet, chacun avec ses réponses possibles. Ce qui manque, comme une image absente, vient en premier (SIG-8, SIG-9, CMD-19) |
-| **1.26** | Appliquer une réponse, donnée dans la commande, et montrer ses conséquences avant de la choisir. D'abord pour la structure et ce qui manque (SIG-10, CMD-20) |
-| **1.27** | `librifix convention` : lister, montrer, créer et vérifier une convention |
-| **1.28** | Les sujets d'aide et les premières pages du guide (CMD-18) |
+| **1.26** | `inspect --answer` : donner une réponse dans la commande et relire le livre avec elle. D'abord pour la structure et ce qui manque (SIG-10, SIG-11, CMD-21) |
+| **1.27** | Montrer les conséquences de chaque réponse avant de la choisir (CMD-20) |
+| **1.28** | `librifix convention` : lister, montrer, créer et vérifier une convention |
+| **1.29** | Les sujets d'aide et les premières pages du guide (CMD-18) |
 
 La relecture du livre se fait en deux temps. Ici, les bases : les réponses possibles, leur application et leurs conséquences. À l'étape 3, avec les projets : le dialogue `librifix review` (CMD-16), les réponses enregistrées (PRJ-17), et celles des notes et du texte.
 

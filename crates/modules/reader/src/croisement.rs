@@ -19,6 +19,15 @@ pub struct Dossiers<'a> {
     pub est_un_texte: &'a dyn Fn(usize) -> bool,
 }
 
+/// Ce que l'utilisateur a déjà choisi.
+pub struct Choix<'a> {
+    /// Dit si une partie va là où la table la met, plutôt que dans son dossier.
+    pub suit_la_table: &'a dyn Fn(usize) -> bool,
+    /// Dit si une division, ou la racine du livre, prend l'ordre de la table plutôt que celui
+    /// des fichiers.
+    pub ordonner: &'a dyn Fn(Option<usize>) -> bool,
+}
+
 /// Le résultat du croisement.
 #[derive(Debug, Default)]
 pub struct Croisement {
@@ -53,13 +62,12 @@ struct Titre {
 }
 
 /// Croise le plan des dossiers et celui de la table, qui ne contient que les parties citées.
-/// `ordonner` est faux si l'ordre est déjà choisi dans les réglages.
 pub fn croiser(
     mut plan: Vec<Noeud>,
     table: &[Noeud],
     complete: &[Noeud],
-    ordonner: bool,
     dossiers: &Dossiers,
+    choix: &Choix,
 ) -> Croisement {
     let mut titres = Vec::new();
     relever(table, complete, None, &mut titres);
@@ -67,6 +75,29 @@ pub fn croiser(
     let mut connues = Vec::new();
     relever_dossiers(&plan, &citees, &mut connues);
     associer(&mut titres, &connues);
+    let suivies: BTreeSet<usize> = citees
+        .iter()
+        .copied()
+        .filter(|partie| (choix.suit_la_table)(*partie))
+        .collect();
+    for partie in &suivies {
+        // Le titre le plus proche : une division vient après celle qui la contient.
+        let connue = |titre: &&Titre| {
+            let connue = |d| connues.iter().any(|(c, _)| *c == d);
+            titre.citees.contains(partie) && titre.dossier.is_some_and(connue)
+        };
+        let dossier = titres.iter().rfind(connue).and_then(|titre| titre.dossier);
+        retirer(&mut plan, *partie);
+        let vers = match dossier {
+            Some(d) => contenu_de(&mut plan, d),
+            None => Some(&mut plan),
+        };
+        if let Some(vers) = vers {
+            vers.push(Noeud::Partie(*partie));
+        }
+    }
+    connues.clear();
+    relever_dossiers(&plan, &citees, &mut connues);
 
     let mut croisement = Croisement::default();
     let mut deplacees = BTreeSet::new();
@@ -78,7 +109,8 @@ pub fn croiser(
             continue;
         };
         croisement.titres.insert(d, titre.texte.clone());
-        for partie in titre.citees.iter().filter(|p| !(dossiers.contient)(**p, d)) {
+        let ailleurs = |p: &&usize| !(dossiers.contient)(**p, d) && !suivies.contains(p);
+        for partie in titre.citees.iter().filter(ailleurs) {
             if deplacees.insert(*partie) {
                 let desaccord = Desaccord::AutreDossier(*partie, titre.texte.clone());
                 croisement.desaccords.push(desaccord);
@@ -135,11 +167,9 @@ pub fn croiser(
         }
     }
 
-    if ordonner {
-        let places = feuilles(table).into_iter().enumerate();
-        let places: BTreeMap<usize, usize> = places.map(|(place, p)| (p, place)).collect();
-        trier(&mut plan, &places, &deplacees);
-    }
+    let places = feuilles(table).into_iter().enumerate();
+    let places: BTreeMap<usize, usize> = places.map(|(place, p)| (p, place)).collect();
+    trier(&mut plan, None, &places, &deplacees, choix);
     croisement.plan = plan;
     croisement
 }
@@ -218,6 +248,28 @@ fn contenu_de(noeuds: &mut [Noeud], d: usize) -> Option<&mut Vec<Noeud>> {
     })
 }
 
+/// Retire une partie du plan. Une division qui n'a plus rien disparaît avec elle.
+fn retirer(noeuds: &mut Vec<Noeud>, partie: usize) -> bool {
+    if let Some(place) = noeuds.iter().position(|n| *n == Noeud::Partie(partie)) {
+        noeuds.remove(place);
+        return true;
+    }
+    let place = noeuds.iter_mut().position(|noeud| match noeud {
+        Noeud::Division(_, contenu) => retirer(contenu, partie),
+        Noeud::Partie(_) => false,
+    });
+    let Some(place) = place else {
+        return false;
+    };
+    if let Noeud::Division(division, contenu) = &noeuds[place]
+        && contenu.is_empty()
+        && division.texte.is_none()
+    {
+        noeuds.remove(place);
+    }
+    true
+}
+
 /// Réunit des parties dans une nouvelle division, sans couper celles qui existent. Rend faux
 /// si c'est impossible.
 fn entourer(noeuds: &mut Vec<Noeud>, voulues: &BTreeSet<usize>, division: &Division) -> bool {
@@ -250,12 +302,19 @@ fn entourer(noeuds: &mut Vec<Noeud>, voulues: &BTreeSet<usize>, division: &Divis
 
 /// Met le plan dans l'ordre de la table. Une partie qu'elle ne cite pas reste après sa voisine
 /// du même dossier (FIC-12), et une partie déplacée ne dit rien de l'ordre de sa division.
-fn trier(noeuds: &mut Vec<Noeud>, places: &BTreeMap<usize, usize>, deplacees: &BTreeSet<usize>) {
+fn trier(
+    noeuds: &mut Vec<Noeud>,
+    dans: Option<usize>,
+    places: &BTreeMap<usize, usize>,
+    deplacees: &BTreeSet<usize>,
+    choix: &Choix,
+) {
     let mut avant = None;
     let mut avec_place = Vec::new();
     for mut noeud in noeuds.drain(..) {
-        if let Noeud::Division(_, contenu) = &mut noeud {
-            trier(contenu, places, deplacees);
+        if let Noeud::Division(division, contenu) = &mut noeud {
+            // Une division que seule la table connaît suit le dossier où elle est.
+            trier(contenu, division.dossier.or(dans), places, deplacees, choix);
         }
         let parties = feuilles(std::slice::from_ref(&noeud));
         let place = |sauf: bool| {
@@ -265,7 +324,9 @@ fn trier(noeuds: &mut Vec<Noeud>, places: &BTreeMap<usize, usize>, deplacees: &B
         avant = place(true).or_else(|| place(false)).or(avant);
         avec_place.push((avant, noeud));
     }
-    avec_place.sort_by_key(|(place, _)| *place);
+    if (choix.ordonner)(dans) {
+        avec_place.sort_by_key(|(place, _)| *place);
+    }
     noeuds.extend(avec_place.into_iter().map(|(_, noeud)| noeud));
 }
 

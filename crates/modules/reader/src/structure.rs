@@ -58,8 +58,16 @@ pub fn lire(lignes: &[Ligne], lecture: &Lecture) -> (Vec<Bloc>, Vec<Signalement>
     // Pour les logs : ce qui a fait lire chaque ligne comme un titre ou une image.
     let mut titres: Vec<String> = Vec::new();
     let mut images: Vec<String> = Vec::new();
+    // Ce que l'utilisateur a déjà décidé, ligne par ligne.
+    let reponses = &convention.reponses;
+    let retirees = reponses.lignes("missing-image", lecture.fichier, "remove-line");
+    let paragraphes = reponses.lignes("guessed-subheading", lecture.fichier, "is-paragraph");
     for (i, ligne) in lignes.iter().enumerate() {
         if ligne.est_vide() {
+            finir_paragraphe(&mut en_cours, &mut blocs, convention);
+            continue;
+        }
+        if retirees.contains(&ligne.numero) {
             finir_paragraphe(&mut en_cours, &mut blocs, convention);
             continue;
         }
@@ -84,6 +92,7 @@ pub fn lire(lignes: &[Ligne], lecture: &Lecture) -> (Vec<Bloc>, Vec<Signalement>
             }
         }
         if contenu.is_none()
+            && !paragraphes.contains(&ligne.numero)
             && let Some(habitudes) = lecture.habitudes
             && let Some((niveau, signalement)) = deviner(lignes, i, habitudes, convention)
         {

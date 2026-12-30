@@ -47,6 +47,8 @@ pub struct Table {
     pub annonces: Annonces,
     /// Les divisions et les parties citées, dans l'ordre de la table.
     pub plan: Vec<Noeud>,
+    /// Les titres que l'utilisateur a choisi de prendre dans la table, par partie.
+    pub titres: Vec<(usize, String)>,
 }
 
 /// Une division des dossiers, telle que la table peut la citer.
@@ -114,6 +116,10 @@ pub fn lire(
         portees: Vec::new(),
     };
     let entrees = lire_entrees(lignes, convention);
+    let confirmees = convention
+        .reponses
+        .lignes("maybe-division", fichier, "is-division");
+    let confirmee = |entree: &Entree| confirmees.contains(&entree.ligne.numero);
     let mut comprises: Vec<(usize, divisions::Ligne)> = Vec::new();
     // Une ligne inconnue est peut-être une division : on ne le sait qu'en lisant la suite.
     let mut inconnues = Vec::new();
@@ -129,7 +135,7 @@ pub fn lire(
             recherche.sortir(retrait);
             let homonyme = recherche.a_un_homonyme(&entrees, i);
             let connue = recherche.placer_division(entree, homonyme);
-            let nommee = est_une_division(&entree.texte, convention);
+            let nommee = est_une_division(&entree.texte, convention) || confirmee(entree);
             if connue.is_some() || nommee || homonyme && dessous > retrait {
                 recherche.entrer(retrait, dessous <= retrait, connue);
                 let signalement = Signalement::a_verifier("empty-division");
@@ -163,7 +169,7 @@ pub fn lire(
     let mut introuvables = BTreeSet::new();
     for (i, signalement, connue) in inconnues {
         let entree = &entrees[i];
-        let nommee = est_une_division(&entree.texte, convention);
+        let nommee = est_une_division(&entree.texte, convention) || confirmee(entree);
         let (dessous, chapitre_apres) = regarder_dessous(&comprises, i, parties);
         // Un dossier dit déjà ce que contient sa division, même si la table l'oublie.
         let avec_contenu = connue.is_some_and(|d| !dossiers.divisions[d].sans_contenu);
@@ -223,7 +229,12 @@ pub fn lire(
     signalements.push(bilan.dans_fichier(fichier));
     signalements.extend(recherche.chapitres_oublies(fichier));
     let annonces = recherche.annoncer();
-    (Table { annonces, plan }, signalements)
+    let table = Table {
+        annonces,
+        plan,
+        titres: Vec::new(),
+    };
+    (table, signalements)
 }
 
 struct Recherche<'a> {

@@ -10,6 +10,8 @@ use librifix_motifs::{Case, ErreurMotif, Motif};
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::reponses::Reponses;
+
 /// Les sortes de parties qu'un fichier peut contenir, dans l'ordre du livre (FIC-2), avec
 /// leur nom sous `[files]`.
 const PARTIES: [(&str, SortePartie); 24] = [
@@ -162,6 +164,8 @@ pub struct Convention {
     pub images: Vec<Motif>,
     /// Les mises en valeur, du signe le plus long au plus court (MOT-6).
     pub styles: Vec<Style>,
+    /// Ce que l'utilisateur a déjà répondu sur ce livre.
+    pub reponses: Reponses,
 }
 
 impl Convention {
@@ -268,6 +272,7 @@ impl Convention {
             traits_notes: notes.divider.clone(),
             images: lecteur.motifs("images.line", &options.images.line, Some(Case::Fichier)),
             styles,
+            reponses: Reponses::default(),
         };
         if lecteur.defauts.is_empty() {
             Ok(convention)

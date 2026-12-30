@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use librifix_contrat::livre::{Bloc, Contenu, Livre, Metadonnees, Objet, Texte};
 use librifix_contrat::matiere;
 use librifix_contrat::module::{Demande, Module};
-use librifix_contrat::signalement::{Gravite, Phrases, Signalement};
+use librifix_contrat::signalement::{Choix, Gravite, Phrases, Signalement};
 use librifix_contrat::texte_brut::{Fichier, Ligne, TexteBrut};
 use librifix_reader::Reader;
 use serde_json::{Value, json};
@@ -44,6 +44,32 @@ pub fn options(convention: &str, changements: &str) -> Objet {
 
 /// Lit des fichiers donnés par leur nom et leur texte. Un nom sans `.txt` est une image.
 pub fn lire_avec(options: &Objet, fichiers: &[(&str, &str)]) -> Lu {
+    lire_avec_reponses(options, fichiers, &[])
+}
+
+/// Rend un doute de ce code, avec une réponse.
+pub fn repondre(lu: &Lu, code: &str, reponse: &str, texte: Option<&str>) -> Signalement {
+    let mut doutes = lu.signalements.iter();
+    let mut doute = doutes
+        .find(|s| s.code == code && s.gravite > Gravite::Info)
+        .unwrap_or_else(|| panic!("{code} : {:?}", lu.codes()))
+        .clone();
+    let possible = doute.reponses.iter().find(|r| r.code == reponse).unwrap();
+    assert!(!possible.a_venir, "{code} {reponse}");
+    assert_eq!(possible.avec_texte, texte.is_some());
+    doute.reponse = Some(Choix {
+        code: reponse.to_string(),
+        texte: texte.map(str::to_string),
+    });
+    doute
+}
+
+/// Lit des fichiers en tenant compte de réponses déjà données.
+pub fn lire_avec_reponses(
+    options: &Objet,
+    fichiers: &[(&str, &str)],
+    reponses: &[Signalement],
+) -> Lu {
     static NUMERO: AtomicU32 = AtomicU32::new(0);
     let numero = NUMERO.fetch_add(1, Ordering::Relaxed);
     let nom = format!("reader-{}-{numero}", std::process::id());
@@ -71,6 +97,7 @@ pub fn lire_avec(options: &Objet, fichiers: &[(&str, &str)]) -> Lu {
         sortie: &sortie,
         options,
         livre: &Metadonnees::default(),
+        reponses,
         threads: 1,
     };
     let signalements = Reader.travailler(&demande).unwrap();

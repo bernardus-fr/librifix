@@ -143,7 +143,7 @@ Il rassemble tous les problèmes avant de répondre, pour que tu les corriges en
 
 **`atelier.rs`** range chaque résultat dans un dossier numéroté, avec une **empreinte** : un résumé de tout ce qui a compté pour le produire (l'entrée, les réglages, les métadonnées que le module lit, sa version, et le contenu du dossier pour un module externe). Si l'empreinte n'a pas bougé, le résultat est encore bon. C'est le principe de `make`, mais avec le contenu des fichiers au lieu de leur date. Les signalements sont rangés avec le résultat : une étape reprise doit redire ses avertissements, sinon ils disparaîtraient au deuxième lancement.
 
-**`doutes.rs`** fait des questions de tout ce qui est à vérifier ou bloquant. Il les range par sujet et réunit celles qui se ressemblent, sans comprendre ce qu'elles disent. `inspect --issues` les montre, `review` les posera.
+**`doutes.rs`** fait des questions de tout ce qui est à vérifier ou bloquant. Il les range par sujet et réunit celles qui se ressemblent, sans comprendre ce qu'elles disent. Il reçoit aussi les réponses, vérifie qu'elles sont possibles, et dit après la lecture ce qu'elles sont devenues. `inspect --issues` les montre, `review` les posera.
 
 **`reperes.rs`** donne un identifiant à chaque doute, calculé à partir de son contenu, et le retrouve à la lecture suivante. S'il n'est pas certain que ce soit le même, il ne rend rien : mieux vaut reposer une question que lui donner la réponse d'une autre.
 

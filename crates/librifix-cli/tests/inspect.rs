@@ -419,7 +419,7 @@ Ce qui manque
 
 La structure du livre
   2. [bloque] brouillon.txt  nom de fichier non reconnu
-       a) choisir la partie du livre qui convient
+       a) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
        b) laisser hors du livre
        Ou, dans tes fichiers : renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste \
 « ignore » du module import
@@ -430,12 +430,12 @@ La structure du livre
 
 Les notes
   4. 5 cas semblables
-     partie1/chapitre1.txt:10  note 2 jamais appelée
-     partie1/chapitre1.txt:11  note 3 jamais appelée
-     partie1/chapitre1.txt:12  note 4 jamais appelée
+     4.1  partie1/chapitre1.txt:10  note 2 jamais appelée
+     4.2  partie1/chapitre1.txt:11  note 3 jamais appelée
+     4.3  partie1/chapitre1.txt:12  note 4 jamais appelée
      … et 2 de plus (--verbose pour les voir)
        a) garder la note
-       b) retirer la note du livre
+       b) retirer la note du livre (bientôt possible)
        Ou, dans tes fichiers : ajoute son appel dans le texte, ou retire la note
 
 Le texte
@@ -445,10 +445,10 @@ Le texte
        Ou, dans tes fichiers : mets « ## » devant un titre. Pour un paragraphe, sépare-le du suivant \
 par une ligne vide
 ";
-    // Rien n'est promis avant de marcher : une phrase le dit à la fin.
-    let (liste, fin) = reponse.sortie.split_once("\nCes réponses").unwrap();
+    let (liste, fin) = reponse.sortie.split_once("\nPour répondre").unwrap();
     assert_eq!(liste, attendu);
-    assert!(fin.contains("pas encore"));
+    // Rien n'est promis qui ne marche pas.
+    assert!(fin.contains("Rien n'est enregistré"));
 
     let complet = librifix(&["inspect", &livre, "--issues", "-v"]).sortie;
     assert_eq!(complet.matches("jamais appelée").count(), 5);
@@ -462,6 +462,103 @@ par une ligne vide
         "{ordinaire}"
     );
     assert!(ordinaire.contains("Ajoute --issues"));
+}
+
+#[test]
+fn cmd_21_des_reponses_changent_la_lecture_sans_toucher_aux_sources() {
+    let livre = livre_douteux("repondre");
+    let index = Path::new(&livre).join("index.txt");
+    let avant = fs::read(&index).unwrap();
+    // Chaque réponse porte sur la liste obtenue avec les précédentes : une fois l'image
+    // réglée, le brouillon est la première question.
+    let reponse = librifix(&[
+        "inspect",
+        &livre,
+        "--answer",
+        "1=b",
+        "--answer",
+        "1=a:épilogue",
+        "--answer",
+        "1=b",
+    ]);
+    assert_eq!(reponse.code, 0, "{}{}", reponse.sortie, reponse.erreurs);
+    for attendu in [
+        "epilogue",
+        "part-2/chapter-2",
+        "Tes réponses (3)",
+        "introuvable, la ligne est restée dans le texte\n    → retirer cette ligne du livre",
+        "→ choisir la partie du livre qui convient : épilogue",
+        "→ suivre index.txt",
+    ] {
+        assert!(
+            reponse.sortie.contains(attendu),
+            "{attendu} :\n{}",
+            reponse.sortie
+        );
+    }
+    assert!(!reponse.sortie.contains("À régler"));
+    assert_eq!(fs::read(&index).unwrap(), avant);
+    assert_eq!(fs::read_dir(&livre).unwrap().count(), 4);
+
+    // Le livre sans doute garde la trace des réponses, même dans la liste et en JSON.
+    let seule = dossier("repondre-seule", &[("chapitre1.txt", b"Un\n\na.png")]);
+    let liste = librifix(&["inspect", &seule, "--issues", "--answer", "1=a"]).sortie;
+    assert!(liste.starts_with("Tes réponses (1)"), "{liste}");
+    assert!(liste.contains("Aucune question"));
+    let json = librifix(&["inspect", &seule, "--issues", "--json", "--answer", "1=b"]);
+    let messages = messages(&json);
+    assert_eq!(messages[0]["type"], "report");
+    assert_eq!(messages[0]["answer"]["code"], "remove-line");
+    assert_eq!(messages.len(), 2);
+}
+
+#[test]
+fn cmd_21_un_fichier_illisible_peut_etre_laisse_de_cote() {
+    let fichiers: [(&str, &[u8]); 2] = [("chapitre1.txt", b"Un"), ("vieux.txt", b"\x81\x00\x9d")];
+    let livre = dossier("repondre-illisible", &fichiers);
+    assert_eq!(librifix(&["inspect", &livre]).code, 1);
+    let reponse = librifix(&["inspect", &livre, "--answer", "1=a"]);
+    assert_eq!(reponse.code, 0, "{}", reponse.sortie);
+    assert!(
+        reponse.sortie.contains("chapter-1  Un"),
+        "{}",
+        reponse.sortie
+    );
+    assert!(reponse.sortie.contains("→ laisser hors du livre"));
+    // Une réponse donnée est montrée une fois, pas aussi dans les informations.
+    assert!(!reponse.sortie.contains("Info ("), "{}", reponse.sortie);
+    // Un deuxième fichier illisible garde sa question.
+    fs::write(Path::new(&livre).join("vieux2.txt"), b"\x81\x00\x9d").unwrap();
+    let reponse = librifix(&["inspect", &livre, "--answer", "1.1=a"]);
+    assert_eq!(reponse.code, 1);
+    assert!(
+        reponse.sortie.contains("À régler (1)"),
+        "{}",
+        reponse.sortie
+    );
+}
+
+#[test]
+fn cmd_21_une_mauvaise_reponse_est_expliquee() {
+    let livre = livre_douteux("repondre-mal");
+    for (ecrite, attendu) in [
+        ("zut", "« zut » est mal écrit"),
+        ("9=a", "n'existe pas. Il y en a 5"),
+        ("1=z", "n'a pas cette réponse"),
+        ("2=a", "demande un texte"),
+        ("1=a:x", "ne prend pas de texte"),
+        ("4=b", "ne sait pas encore"),
+    ] {
+        let reponse = librifix(&["inspect", &livre, "--answer", ecrite]);
+        assert_eq!((reponse.code, reponse.sortie.as_str()), (2, ""), "{ecrite}");
+        assert!(reponse.erreurs.contains(attendu), "{}", reponse.erreurs);
+    }
+    // Un nom que Librifix ne connaît pas ne règle rien, et c'est dit.
+    let reponse = librifix(&["inspect", &livre, "--answer", "2=a:n'importe quoi"]);
+    assert_eq!(reponse.code, 1);
+    assert!(reponse.sortie.contains("ta réponse n'a rien changé"));
+    let json = librifix(&["inspect", &livre, "--answer", "9=a", "--json"]);
+    assert_eq!(messages(&json)[0]["code"], "reply-no-question");
 }
 
 #[test]

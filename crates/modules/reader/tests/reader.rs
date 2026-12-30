@@ -4,7 +4,7 @@ mod commun;
 
 use std::fs;
 
-use commun::{lire, lire_avec, montrer, montrer_bloc, options};
+use commun::{lire, lire_avec, lire_avec_reponses, montrer, montrer_bloc, options, repondre};
 use librifix_contrat::fiche::Fiche;
 use librifix_contrat::livre::SortePartie;
 use librifix_contrat::module::Module;
@@ -2288,6 +2288,541 @@ fn fic_17_dans_un_fichier_coupe_l_ordre_du_texte_compte() {
         ("index.txt", "Partie 1\n  Chapitre 2\n  Chapitre 1"),
     ]);
     assert!(contradictions(&lu).is_empty());
+}
+
+// Réponses de l'utilisateur
+
+/// Une réponse, le livre qui pose la question, et le plan obtenu avant et après.
+struct Essai {
+    doute: &'static str,
+    reponse: &'static str,
+    texte: Option<&'static str>,
+    fichiers: &'static [(&'static str, &'static str)],
+    avant: &'static str,
+    apres: &'static str,
+}
+
+const fn essai(
+    doute: &'static str,
+    reponse: &'static str,
+    fichiers: &'static [(&'static str, &'static str)],
+    avant: &'static str,
+    apres: &'static str,
+) -> Essai {
+    Essai {
+        doute,
+        reponse,
+        texte: None,
+        fichiers,
+        avant,
+        apres,
+    }
+}
+
+const DEUX_UN: &[(&str, &str)] = &[("Chapter 1.txt", "A"), ("chapitre1.txt", "B")];
+const DEUX_LIVRES: &[(&str, &str)] = &[
+    ("La fin/chapitre1.txt", "B"),
+    ("Les débuts/chapitre1.txt", "A"),
+];
+const DEUX_NOTES: &[(&str, &str)] = &[
+    ("chapitre1.txt", "A[1]"),
+    ("chapitre1 notes.txt", "[1] Une."),
+    ("notes chapitre1.txt", "[1] Deux."),
+];
+const MAL_PLACE: &[(&str, &str)] = &[
+    ("partie1/chapitre1.txt", "A"),
+    ("partie1/chapitre2.txt", "B"),
+    ("partie2/chapitre1.txt", "C"),
+    ("index.txt", "Partie 1\n  A\nPartie 2\n  C\n  B"),
+];
+const MAL_RANGE: &str = "part-1[Partie 1: part-1/chapter-1 part-1/chapter-2] \
+                         part-2[Partie 2: part-2/chapter-1]";
+
+/// Toutes les réponses que `reader` sait appliquer, avec ce qu'elles changent.
+const ESSAIS: &[Essai] = &[
+    essai(
+        "empty-text",
+        "leave-out",
+        &[("chapitre1.txt", "A"), ("chapitre2.txt", "")],
+        "chapter-1=A chapter-2=",
+        "chapter-1=A",
+    ),
+    Essai {
+        texte: Some("Épilogue"),
+        ..essai(
+            "unknown-text",
+            "choose-part",
+            &[("chapitre1.txt", "A"), ("brouillon.txt", "Fin")],
+            "chapter-1=A",
+            "chapter-1=A epilogue=Fin",
+        )
+    },
+    essai(
+        "unknown-text",
+        "leave-out",
+        &[("chapitre1.txt", "A"), ("brouillon.txt", "Fin")],
+        "chapter-1=A",
+        "chapter-1=A",
+    ),
+    essai(
+        "duplicate-part",
+        "use-this",
+        DEUX_UN,
+        "chapter-1=A",
+        "chapter-1=B",
+    ),
+    essai(
+        "duplicate-part",
+        "use-other",
+        DEUX_UN,
+        "chapter-1=A",
+        "chapter-1=A",
+    ),
+    essai(
+        "duplicate-part-in-folders",
+        "are-divisions",
+        DEUX_LIVRES,
+        "chapter-1=B",
+        "part-1=La fin[part-1/chapter-1=B] part-2=Les débuts[part-2/chapter-1=A]",
+    ),
+    essai(
+        "duplicate-part-in-folders",
+        "use-this",
+        DEUX_LIVRES,
+        "chapter-1=B",
+        "chapter-1=A",
+    ),
+    essai(
+        "duplicate-part-in-folders",
+        "use-other",
+        DEUX_LIVRES,
+        "chapter-1=B",
+        "chapter-1=B",
+    ),
+    essai(
+        "duplicate-chapter",
+        "two-chapters",
+        &[("partie1.txt", "Chapitre 1\n\na\n\nChapitre 1 : Bis\n\nb")],
+        "part-1=Partie 1[part-1/chapter-1=Chapitre 1]",
+        "part-1=Partie 1[part-1/chapter-1=Chapitre 1 part-1/chapter-1#2=Chapitre 1 : Bis]",
+    ),
+    essai(
+        "duplicate-contents",
+        "use-this",
+        &[
+            ("chapitre1.txt", "A"),
+            ("chapitre2.txt", "B"),
+            ("index.txt", "Tome I\n  A\n  B"),
+            ("sommaire.txt", "Tome II\n  A\n  B"),
+        ],
+        "part-1=Tome I[part-1/chapter-1=A part-1/chapter-2=B]",
+        "part-1=Tome II[part-1/chapter-1=A part-1/chapter-2=B]",
+    ),
+    essai(
+        "division-without-folder",
+        "leave-out",
+        &[("chapitre1.txt", "A"), ("partie2.txt", "Seule")],
+        "chapter-1=A",
+        "chapter-1=A",
+    ),
+    essai(
+        "part-name-in-text",
+        "is-part",
+        &[("partie1.txt", "Chapitre 1\n\na\n\nÉpilogue\n\nb")],
+        "part-1=Partie 1[part-1/chapter-1=Chapitre 1{p a|p Épilogue|p b}]",
+        "part-1=Partie 1[part-1/chapter-1=Chapitre 1 part-1/epilogue=Épilogue]",
+    ),
+    essai(
+        "maybe-division",
+        "is-division",
+        &[
+            ("chapitre1.txt", "A"),
+            ("chapitre2.txt", "B"),
+            ("index.txt", "Les débuts\nA\nB"),
+        ],
+        "chapter-1=A chapter-2=B",
+        "part-1=Les débuts[part-1/chapter-1=A part-1/chapter-2=B]",
+    ),
+    essai(
+        "maybe-division-folder",
+        "is-division",
+        &[
+            ("chapitre1.txt", "A"),
+            ("suite/chapitre2.txt", "B"),
+            ("suite/chapitre3.txt", "C"),
+        ],
+        "chapter-1=A chapter-2=B chapter-3=C",
+        "chapter-1=A part-1=Suite[part-1/chapter-2=B part-1/chapter-3=C]",
+    ),
+    essai(
+        "contents-other-folder",
+        "follow-contents",
+        MAL_PLACE,
+        "part-1=Partie 1[part-1/chapter-1=A part-1/chapter-2=B] \
+         part-2=Partie 2[part-2/chapter-1=C]",
+        "part-1=Partie 1[part-1/chapter-1=A] \
+         part-2=Partie 2[part-2/chapter-1=C part-2/chapter-2=B]",
+    ),
+    essai(
+        "contents-outside-division",
+        "follow-contents",
+        &[
+            ("partie1/chapitre1.txt", "A"),
+            ("partie1/chapitre2.txt", "B"),
+            ("index.txt", "Partie 1\n  A\nB"),
+        ],
+        "part-1=Partie 1[part-1/chapter-1=A part-1/chapter-2=B]",
+        "part-1=Partie 1[part-1/chapter-1=A] chapter-2=B",
+    ),
+    essai(
+        "contents-order-differs",
+        "follow-files",
+        &[
+            ("chapitre1.txt", "A"),
+            ("chapitre2.txt", "B"),
+            ("index.txt", "Tome I\n  B\n  A"),
+        ],
+        "part-1=Tome I[part-1/chapter-2=B part-1/chapter-1=A]",
+        "part-1=Tome I[part-1/chapter-1=A part-1/chapter-2=B]",
+    ),
+    essai(
+        "contents-title-differs",
+        "title-from-contents",
+        &[
+            ("partie1/partie1.txt", "Les débuts\n\nTexte."),
+            ("partie1/chapitre1.txt", "A"),
+            ("index.txt", "Partie 1 : La fin\n  A"),
+        ],
+        "part-1=Les débuts[part-1/chapter-1=A]",
+        "part-1=Partie 1 : La fin[part-1/chapter-1=A]",
+    ),
+    essai(
+        "missing-image",
+        "remove-line",
+        &[("chapitre1.txt", "A\n\nun\na.png: Légende\ndeux")],
+        "chapter-1=A{p un|p a.png: Légende|p deux}",
+        "chapter-1=A{p un|p deux}",
+    ),
+    essai(
+        "guessed-subheading",
+        "is-paragraph",
+        &[(
+            "chapitre1.txt",
+            "A\n\nLondres\nUn paragraphe assez long pour ne pas être pris pour un titre, avec \
+             plusieurs mots.",
+        )],
+        "chapter-1=A{h2 Londres|p Un paragraphe assez long pour ne pas être pris pour un titre, \
+         avec plusieurs mots.}",
+        "chapter-1=A{p Londres|p Un paragraphe assez long pour ne pas être pris pour un titre, \
+         avec plusieurs mots.}",
+    ),
+    essai(
+        "ambiguous-notes",
+        "leave-out",
+        &[
+            ("partie1/chapitre1.txt", "A"),
+            ("partie2/chapitre1.txt", "B"),
+            ("notes chapitre 1.txt", "[1] a"),
+        ],
+        "part-1=Partie 1[part-1/chapter-1=A] part-2=Partie 2[part-2/chapter-1=B]",
+        "part-1=Partie 1[part-1/chapter-1=A] part-2=Partie 2[part-2/chapter-1=B]",
+    ),
+    essai(
+        "notes-without-text",
+        "leave-out",
+        &[("chapitre1.txt", "A"), ("notes chapitre 2.txt", "[1] a")],
+        "chapter-1=A",
+        "chapter-1=A",
+    ),
+    essai(
+        "no-note-found",
+        "leave-out",
+        &[("chapitre1.txt", "A"), ("notes chapitre 1.txt", "Rien.")],
+        "chapter-1=A",
+        "chapter-1=A",
+    ),
+    essai(
+        "duplicate-notes",
+        "use-this",
+        DEUX_NOTES,
+        "chapter-1=A<1 Une.>",
+        "chapter-1=A<1 Deux.>",
+    ),
+    essai(
+        "duplicate-notes",
+        "use-other",
+        DEUX_NOTES,
+        "chapter-1=A<1 Une.>",
+        "chapter-1=A<1 Une.>",
+    ),
+];
+
+/// Montre un livre : `part-1=Titre[chapter-1=A{p Texte.}<1 Note.>]`. Le texte n'est montré que
+/// s'il y en a.
+fn plan_complet(parties: &[librifix_contrat::livre::Partie]) -> String {
+    let montrer_partie = |partie: &librifix_contrat::livre::Partie| {
+        let titre = montrer(&partie.titre).replace(&format!("<{}/note-1>", partie.id), "");
+        let mut texte = format!("{}={titre}", partie.id);
+        let blocs: Vec<String> = partie.blocs.iter().map(montrer_bloc).collect();
+        // Les textes d'une lettre ou d'un mot ne sont là que pour remplir.
+        if blocs.len() > 1 {
+            texte += &format!("{{{}}}", blocs.join("|"));
+        }
+        for note in &partie.notes {
+            let bloc = montrer_bloc(&note.blocs[0]);
+            texte += &format!("<{} {}>", note.marque, bloc.trim_start_matches("p "));
+        }
+        if !partie.sous_parties.is_empty() {
+            texte += &format!("[{}]", plan_complet(&partie.sous_parties));
+        }
+        texte
+    };
+    let parties: Vec<String> = parties.iter().map(montrer_partie).collect();
+    parties.join(" ")
+}
+
+#[test]
+fn sig_10_chaque_reponse_change_le_livre_comme_prevu() {
+    let options = options("librifix", "");
+    for essai in ESSAIS {
+        let nom = format!("{} {}", essai.doute, essai.reponse);
+        let avant = lire(essai.fichiers);
+        assert!(
+            plan_complet(&avant.livre.parties).starts_with(essai.avant),
+            "{nom} : {}",
+            plan_complet(&avant.livre.parties)
+        );
+        let reponse = repondre(&avant, essai.doute, essai.reponse, essai.texte);
+        let apres = lire_avec_reponses(&options, essai.fichiers, std::slice::from_ref(&reponse));
+        assert_eq!(plan_complet(&apres.livre.parties), essai.apres, "{nom}");
+        // La question n'est plus posée.
+        let encore = apres.signalements.iter().any(|s| s.est_le_meme(&reponse));
+        assert!(!encore, "{nom} : {:?}", apres.codes());
+    }
+}
+
+#[test]
+fn sig_10_chaque_reponse_annoncee_est_essayee() {
+    let table = include_str!("../src/doutes.rs");
+    let debut = table.find("fn sait_appliquer").unwrap();
+    let fin = table[debut..].find("\n}\n").unwrap();
+    let mut annoncees = 0;
+    for ligne in table[debut..debut + fin].lines() {
+        let mut mots = ligne.split('"').skip(1).step_by(2);
+        let Some(doute) = mots.next() else {
+            continue;
+        };
+        // « _ » : toutes les réponses de ce doute.
+        let toutes = ["are-divisions", "use-this", "use-other"];
+        let reponses: Vec<&str> = mots.collect();
+        let reponses = if reponses.is_empty() {
+            toutes.to_vec()
+        } else {
+            reponses
+        };
+        for reponse in reponses {
+            let essaye = |e: &Essai| e.doute == doute && e.reponse == reponse;
+            assert!(ESSAIS.iter().any(essaye), "sans essai : {doute} {reponse}");
+            annoncees += 1;
+        }
+    }
+    assert_eq!(annoncees, ESSAIS.len());
+}
+
+#[test]
+fn sig_10_une_reponse_ne_touche_que_son_doute() {
+    let options = options("librifix", "");
+    // La même image absente, deux fois et dans deux fichiers.
+    let fichiers = [
+        ("chapitre1.txt", "A\n\na.png\nx\na.png"),
+        ("chapitre2.txt", "B\n\na.png\ny"),
+    ];
+    let lu = lire(&fichiers);
+    let reponse = repondre(&lu, "missing-image", "remove-line", None);
+    let lu = lire_avec_reponses(&options, &fichiers, &[reponse]);
+    let images: Vec<String> = lu.codes();
+    assert_eq!(
+        images,
+        [
+            "missing-image chapitre1.txt:5",
+            "missing-image chapitre2.txt:3"
+        ]
+    );
+
+    // Suivre les fichiers dans une partie laisse l'autre à la table.
+    let fichiers = [
+        ("partie1/chapitre1.txt", "A"),
+        ("partie1/chapitre2.txt", "B"),
+        ("partie2/chapitre1.txt", "C"),
+        ("partie2/chapitre2.txt", "D"),
+        ("index.txt", "Partie 1\n  B\n  A\nPartie 2\n  D\n  C"),
+    ];
+    let reponse = repondre(
+        &lire(&fichiers),
+        "contents-order-differs",
+        "follow-files",
+        None,
+    );
+    let lu = lire_avec_reponses(&options, &fichiers, &[reponse]);
+    let attendu = "part-1[Partie 1: part-1/chapter-1 part-1/chapter-2] \
+                   part-2[Partie 2: part-2/chapter-2 part-2/chapter-1]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    // Et pour deux parties entières.
+    let fichiers = [
+        ("partie1/chapitre1.txt", "A"),
+        ("partie2/chapitre1.txt", "C"),
+        ("index.txt", "Partie 2\n  C\nPartie 1\n  A"),
+    ];
+    let reponse = repondre(
+        &lire(&fichiers),
+        "contents-order-differs",
+        "follow-files",
+        None,
+    );
+    let lu = lire_avec_reponses(&options, &fichiers, &[reponse]);
+    let attendu = "part-1[Partie 1: part-1/chapter-1] part-2[Partie 2: part-2/chapter-1]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+}
+
+/// Lit un livre, répond à un doute, et montre le plan obtenu.
+fn plan_apres(fichiers: &[(&str, &str)], doute: &str, reponse: &str) -> String {
+    let reponse = repondre(&lire(fichiers), doute, reponse, None);
+    let lu = lire_avec_reponses(&options("librifix", ""), fichiers, &[reponse]);
+    plan(&lu.livre.parties)
+}
+
+#[test]
+fn sig_10_garder_le_texte_ne_retire_ni_ne_coupe_rien() {
+    let options = options("librifix", "");
+    let fichiers = [("partie1.txt", "Chapitre 1\n\na.png\n\nÉpilogue\n\nb")];
+    let lu = lire(&fichiers);
+    let reponses = ["missing-image", "part-name-in-text"];
+    let reponses = reponses.map(|code| repondre(&lu, code, "keep-as-text", None));
+    let lu = lire_avec_reponses(&options, &fichiers, &reponses);
+    assert_eq!(lu.livre.parties[0].sous_parties.len(), 1);
+    assert_eq!(lu.livre.parties[0].sous_parties[0].blocs.len(), 3);
+}
+
+#[test]
+fn sig_10_dans_un_fichier_coupe_la_ligne_compte() {
+    // La table met A et B dans la partie 2. L'utilisateur ne répond que pour A.
+    let fichiers = [
+        ("partie1.txt", "# A\n\na\n\n# B\n\nb\n\n# C\n\nc"),
+        ("partie2/chapitre1.txt", "D"),
+        ("index.txt", "Partie 1\n  C\nPartie 2\n  A\n  B\n  D"),
+    ];
+    let attendu = "part-1[Partie 1: part-1/chapter part-1/chapter#2] \
+                   part-2[Partie 2: part-2/chapter part-2/chapter-1]";
+    let lu = plan_apres(&fichiers, "contents-other-folder", "follow-contents");
+    assert_eq!(lu, attendu);
+}
+
+#[test]
+fn sig_10_une_reponse_reste_dans_sa_division() {
+    // Utiliser ce fichier-ci n'écarte pas le chapitre 1 de l'autre partie.
+    let fichiers = [
+        ("partie1/chapitre1.txt", "A"),
+        ("partie2/Chapter 1.txt", "B"),
+        ("partie2/chapitre1.txt", "C"),
+    ];
+    let attendu = "part-1[Partie 1: part-1/chapter-1] part-2[Partie 2: part-2/chapter-1]";
+    assert_eq!(plan_apres(&fichiers, "duplicate-part", "use-this"), attendu);
+
+    // Le chapitre va dans la partie la plus proche, pas dans le livre qui la contient.
+    let fichiers = [
+        ("livre1/partie1/chapitre1.txt", "A"),
+        ("livre1/partie2/chapitre2.txt", "B"),
+        ("livre1/partie2/chapitre3.txt", "C"),
+        (
+            "index.txt",
+            "Livre 1\n  Partie 1\n    A\n    B\n  Partie 2\n    C",
+        ),
+    ];
+    let attendu = "part-1[Livre 1: \
+                   part-1/part-1[Partie 1: part-1/part-1/chapter-1 part-1/part-1/chapter-2] \
+                   part-1/part-2[Partie 2: part-1/part-2/chapter-3]]";
+    let lu = plan_apres(&fichiers, "contents-other-folder", "follow-contents");
+    assert_eq!(lu, attendu);
+}
+
+#[test]
+fn sig_10_l_ordre_des_fichiers_vaut_a_l_endroit_de_la_question() {
+    // Une section que seule la table connaît suit la partie où elle est.
+    let fichiers = [
+        ("partie1/chapitre1.txt", "A"),
+        ("partie1/chapitre2.txt", "B"),
+        ("partie1/chapitre3.txt", "C"),
+        ("index.txt", "Partie 1\n  Section A\n    B\n    A\n  C"),
+    ];
+    let lu = plan_apres(&fichiers, "contents-order-differs", "follow-files");
+    assert!(
+        lu.contains("part-1/part-1/chapter-1 part-1/part-1/chapter-2]"),
+        "{lu}"
+    );
+    // Les parties d'un livre, sans changer l'ordre des livres.
+    let fichiers = [
+        ("livre1/partie1/chapitre1.txt", "A"),
+        ("livre1/partie2/chapitre1.txt", "B"),
+        ("introduction.txt", "I"),
+        (
+            "index.txt",
+            "Livre 1\n  Partie 2\n    B\n  Partie 1\n    A\nI",
+        ),
+    ];
+    let lu = plan_apres(&fichiers, "contents-order-differs", "follow-files");
+    assert!(lu.starts_with("part-1[Livre 1: part-1/part-1["), "{lu}");
+    assert!(lu.ends_with("introduction"), "{lu}");
+}
+
+#[test]
+fn sig_10_ce_qui_bloque_n_a_pas_de_lecture_a_confirmer() {
+    let fichiers = [
+        ("partie1.txt", &*deux_chapitres("[1]", "[1]")),
+        ("notes.txt", "[1] a\n[1] b\n[1] c"),
+    ];
+    let lu = lire(&fichiers);
+    let doute = lu
+        .signalements
+        .iter()
+        .find(|s| s.code == "notes-not-shared");
+    assert!(
+        doute
+            .unwrap()
+            .reponses
+            .iter()
+            .all(|reponse| reponse.a_venir)
+    );
+}
+
+#[test]
+fn sig_10_suivre_la_table_ne_perd_rien() {
+    let options = options("librifix", "");
+    assert_eq!(plan(&lire(MAL_PLACE).livre.parties), MAL_RANGE);
+    // Le seul chapitre d'une partie s'en va : la partie vide disparaît, pas son texte.
+    let index = ("index.txt", "Partie 1\n  A\n  B");
+    let sans = [
+        ("partie1/chapitre1.txt", "A"),
+        ("partie2/chapitre1.txt", "B"),
+        index,
+    ];
+    let reponse = repondre(
+        &lire(&sans),
+        "contents-other-folder",
+        "follow-contents",
+        None,
+    );
+    let lu = lire_avec_reponses(&options, &sans, std::slice::from_ref(&reponse));
+    let attendu = "part-1[Partie 1: part-1/chapter-1 part-1/chapter-1#2]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    let avec = [
+        sans[0],
+        sans[1],
+        index,
+        ("partie2/partie2.txt", "La fin\n\nMots."),
+    ];
+    let lu = lire_avec_reponses(&options, &avec, &[reponse]);
+    assert_eq!(lu.livre.parties.len(), 2);
+    assert_eq!(montrer(&lu.livre.parties[1].titre), "La fin");
 }
 
 // Notes à répartir
