@@ -66,6 +66,7 @@ Validées par Tom le 27 décembre 2026, sauf date indiquée. Une décision peut 
 | Doutes | Rangés par sujet : ce qui manque, la structure, les notes, le texte, le reste. Le module trouve le doute et applique la réponse, le core range et compare, la commande dialogue | Décidé le 30 décembre |
 | Conséquences d'une réponse | Montrées avant de choisir, une question à l'avance, sans calculer toutes les possibilités | Décidé le 30 décembre |
 | Ce qui manque | Montré en premier. L'utilisateur corrige, ou ignore quand une échappatoire existe | Décidé le 30 décembre |
+| Retrouver une question | Par un identifiant calculé à partir de son contenu, jamais par son numéro ni par sa ligne. Au moindre doute, la question est reposée | Décidé le 30 décembre |
 | `review` en deux temps | Les réponses et leurs conséquences à l'étape 1, le dialogue et la sauvegarde à l'étape 3 | Décidé le 30 décembre |
 | Table des matières de l'auteur | Si elle existe, elle donne les titres, leur niveau, l'ordre du livre et ses divisions | Décidé le 29 décembre |
 | Format produit | L'epub, et lui seul. Une seule chaîne par livre. Un autre format pourra s'ajouter sans casser les projets existants | Décidé le 28 décembre |

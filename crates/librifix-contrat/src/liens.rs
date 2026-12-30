@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use crate::livre::Livre;
-use crate::signalement::Signalement;
+use crate::signalement::{Signalement, Sujet};
 
 /// Cherche les appels de note et les liens internes dont la cible n'existe pas.
 ///
@@ -54,8 +54,9 @@ fn chercher<'a>(
             if let Some(Value::String(cible)) = cible
                 && !ids.contains(cible.as_str())
             {
-                let mut signalement =
-                    Signalement::a_verifier("broken-link").avec("target", cible.as_str());
+                let mut signalement = Signalement::a_verifier("broken-link")
+                    .avec("target", cible.as_str())
+                    .sur_le_sujet(Sujet::Texte, &[]);
                 signalement.origine = origine
                     .and_then(|o| serde_json::from_value(o.clone()).ok())
                     .unwrap_or_default();
@@ -86,7 +87,9 @@ mod tests {
         let json = include_str!("../tests/livre_complet.json")
             .replace(r#""ref": "other-chronologie""#, r#""ref": "chapter-9""#);
         let livre = Livre::depuis_json(&json).unwrap();
-        let attendu = Signalement::a_verifier("broken-link").avec("target", "chapter-9");
+        let attendu = Signalement::a_verifier("broken-link")
+            .avec("target", "chapter-9")
+            .sur_le_sujet(Sujet::Texte, &[]);
         let mut attendu = attendu.dans("chapitre1.txt", 3);
         attendu.origine.page = Some(7);
         assert_eq!(verifier(&livre).unwrap(), [attendu]);

@@ -47,6 +47,8 @@ librifix-core/               LE CHEF D'ATELIER
 │   ├── execution.rs         dérouler le plan
 │   ├── externe.rs           parler à un programme extérieur (étape 3)
 │   └── atelier.rs           garder et retrouver le résultat de chaque étape
+├── doutes.rs                ranger les doutes en questions
+├── reperes.rs               retrouver une question à la lecture suivante
 └── compte_rendu.rs          décider du résultat (étape 3, avec les verdicts)
 
 librifix-cli/                LA COMMANDE
@@ -77,7 +79,7 @@ Ce crate décrit, il ne travaille presque pas. C'est le plus petit et le plus im
 
 **`versions.rs`** regarde le numéro de format avant toute lecture. Trop récent : refus poli. Ancien : conversion, une version à la fois. Au début, il ne contient que la version 1.
 
-**`signalement.rs`** définit un signalement : un code (`unreferenced-note`), une gravité (`info`, `warning`, `blocking`), les valeurs utiles (« note 12 ») et l'origine. Il ne contient pas la phrase affichée, qui dépend de la langue.
+**`signalement.rs`** définit un signalement : un code (`unreferenced-note`), une gravité (`info`, `warning`, `blocking`), les valeurs utiles (« note 12 ») et l'origine. Un doute donne aussi son sujet et ses réponses possibles. Il ne contient pas la phrase affichée, qui dépend de la langue.
 
 **`liens.rs`** cherche les appels de note et les liens internes dont la cible n'existe pas (LIV-20). Il les signale, sans rien corriger.
 
@@ -140,6 +142,10 @@ Il rassemble tous les problèmes avant de répondre, pour que tu les corriges en
 **`externe.rs`** fait passer un programme extérieur pour un module normal. Il le lance, lui envoie la demande, lit ses réponses ligne par ligne, dirige sa sortie d'erreur vers les logs, et l'arrête si tu fais Ctrl+C. Il se méfie : une ligne illisible, un silence, un code d'erreur ou un `end` absent, et l'étape échoue avec un message qui nomme le module.
 
 **`atelier.rs`** range chaque résultat dans un dossier numéroté, avec une **empreinte** : un résumé de tout ce qui a compté pour le produire (l'entrée, les réglages, les métadonnées que le module lit, sa version, et le contenu du dossier pour un module externe). Si l'empreinte n'a pas bougé, le résultat est encore bon. C'est le principe de `make`, mais avec le contenu des fichiers au lieu de leur date. Les signalements sont rangés avec le résultat : une étape reprise doit redire ses avertissements, sinon ils disparaîtraient au deuxième lancement.
+
+**`doutes.rs`** fait des questions de tout ce qui est à vérifier ou bloquant. Il les range par sujet et réunit celles qui se ressemblent, sans comprendre ce qu'elles disent. `inspect --issues` les montre, `review` les posera.
+
+**`reperes.rs`** donne un identifiant à chaque doute, calculé à partir de son contenu, et le retrouve à la lecture suivante. S'il n'est pas certain que ce soit le même, il ne rend rien : mieux vaut reposer une question que lui donner la réponse d'une autre.
 
 **`compte_rendu.rs`** reçoit tous les signalements, les trie, les regroupe, applique ceux que tu as acceptés, et conclut : réussi, réussi mais non vérifié, non conforme, ou échec. Conforme ou non, il ne le devine pas : il lit le verdict du module de contrôle (MOD-16).
 

@@ -12,6 +12,7 @@ use librifix_contrat::{identifiants, liens};
 use super::atelier::Atelier;
 use super::plan::Etape;
 use crate::erreur::Erreur;
+use crate::reperes;
 
 /// Ce que la chaîne a rendu.
 #[derive(Debug, Default)]
@@ -33,6 +34,8 @@ pub fn derouler(
 ) -> Result<Resultat, Erreur> {
     let mut resultat = Resultat::default();
     let mut entree = sources.to_path_buf();
+    // Le premier texte est celui des sources : les corrections suivantes n'y changent rien.
+    let mut texte = None;
     for (numero, etape) in (1..).zip(etapes) {
         let module = &etape.disponible.fiche.module;
         let echec = |cause| Erreur::Module {
@@ -57,6 +60,10 @@ pub fn derouler(
         let travail = || etape.disponible.module.travailler(&demande);
         let mut signalements = nom.in_scope(travail).map_err(echec)?;
         let mut contenu = None;
+        if module.sortie == Matiere::Texte && texte.is_none() {
+            let lu = matiere::lire_texte(&sortie);
+            texte = Some(lu.map_err(|cause| echec(cause.into()))?);
+        }
         if module.sortie == Matiere::Livre {
             let livre = ranger_livre(&sortie, &mut signalements).map_err(echec)?;
             contenu = Some(compter(&livre));
@@ -81,6 +88,7 @@ pub fn derouler(
             entree = sortie;
         }
     }
+    reperes::identifier(&mut resultat.signalements, texte.as_ref());
     Ok(resultat)
 }
 

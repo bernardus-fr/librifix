@@ -9,7 +9,7 @@ use crate::bilan::{Bilan, texte_seul};
 use crate::langue::Langue;
 
 /// Au-delà, les signalements de même code sont regroupés (SIG-5).
-const EXEMPLES: usize = 3;
+pub const EXEMPLES: usize = 3;
 /// La largeur donnée au titre d'une partie.
 const TITRE: usize = 50;
 
@@ -41,6 +41,10 @@ pub fn inspection(resultat: &Resultat, langue: &Langue, communes: Communes) -> S
             });
         }
     }
+    let doutes = |s: &Signalement| s.gravite > Gravite::Info;
+    if !communes.quiet && resultat.signalements.iter().any(doutes) {
+        sections.push(langue.dire("see-issues"));
+    }
     sections.join("\n\n")
 }
 
@@ -54,7 +58,7 @@ pub fn defauts(defauts: &[Signalement], langue: &Langue) -> String {
     montrer_groupe("to-fix", &tous, langue, communes)
 }
 
-fn montrer_tout(communes: Communes) -> bool {
+pub fn montrer_tout(communes: Communes) -> bool {
     communes.verbose || communes.debug
 }
 
@@ -132,7 +136,14 @@ fn montrer_groupe(
         let regrouper = !montrer_tout(communes) && memes.len() > EXEMPLES + 1;
         let montres = if regrouper { EXEMPLES } else { memes.len() };
         for signalement in &memes[..montres] {
-            lignes.push(format!("  {}", montrer_signalement(signalement, langue)));
+            let mut ligne = format!("  {}", montrer_signalement(signalement, langue));
+            // CMD-7 : ce qui bloque dit tout de suite quoi faire.
+            if signalement.gravite == Gravite::Bloquant
+                && let Some(correction) = langue.correction(signalement)
+            {
+                ligne = format!("{ligne}\n    → {correction}");
+            }
+            lignes.push(ligne);
         }
         if regrouper {
             let reste = memes.len() - EXEMPLES;
@@ -144,7 +155,7 @@ fn montrer_groupe(
 }
 
 /// Rend `chapitre3.txt:41  note 12 jamais appelée`.
-fn montrer_signalement(signalement: &Signalement, langue: &Langue) -> String {
+pub fn montrer_signalement(signalement: &Signalement, langue: &Langue) -> String {
     let phrase = langue.signalement(signalement);
     let origine = &signalement.origine;
     let place = match (&origine.fichier, origine.ligne) {

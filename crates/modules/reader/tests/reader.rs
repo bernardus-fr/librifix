@@ -58,6 +58,56 @@ fn la_fiche_et_les_phrases_sont_justes() {
     }
 }
 
+/// Chaque doute écrit dans le programme est décrit dans `doutes.rs`, et rien de plus.
+#[test]
+fn sig_8_chaque_doute_a_un_sujet_et_de_quoi_le_regler() {
+    let lire = |fichier: &str| {
+        let chemin = format!("{}/src/{fichier}", env!("CARGO_MANIFEST_DIR"));
+        fs::read_to_string(chemin).unwrap()
+    };
+    let table = lire("doutes.rs");
+    let decrits: Vec<&str> = table
+        .lines()
+        .filter(|ligne| ligne.contains("\" => ("))
+        .filter_map(|ligne| ligne.split('"').nth(1))
+        .collect();
+    assert!(decrits.len() > 45, "{decrits:?}");
+    let mut sources = String::new();
+    for entree in fs::read_dir(format!("{}/src", env!("CARGO_MANIFEST_DIR"))).unwrap() {
+        let nom = entree.unwrap().file_name().into_string().unwrap();
+        // Les défauts d'une convention sont des réglages à corriger, pas des doutes.
+        if nom != "doutes.rs" && nom != "convention.rs" {
+            sources += &lire(&nom);
+        }
+    }
+    for appel in ["a_verifier(\"", "bloquant(\""] {
+        for suite in sources.split(appel).skip(1) {
+            let code = suite.split('"').next().unwrap();
+            assert!(decrits.contains(&code), "doute sans sujet : {code}");
+        }
+    }
+    for code in &decrits {
+        assert!(sources.contains(&format!("\"{code}\"")), "inutile : {code}");
+        for (langue, toml) in Reader.phrases() {
+            let phrases = Phrases::depuis_toml(toml).unwrap();
+            assert!(
+                phrases.connait(&format!("fix-{code}")),
+                "{langue} : fix-{code}"
+            );
+        }
+    }
+    // Chaque réponse écrite dans la table a sa phrase, et chaque phrase sert.
+    let phrases = Phrases::depuis_toml(Reader.phrases()[0].1).unwrap();
+    for code in phrases.codes() {
+        let utile = match (code.strip_prefix("answer-"), code.strip_prefix("fix-")) {
+            (Some(reponse), _) => table.contains(&format!("\"{reponse}\"")),
+            (_, Some(doute)) => decrits.contains(&doute),
+            _ => true,
+        };
+        assert!(utile, "phrase inutile : {code}");
+    }
+}
+
 // Fichiers
 
 #[test]

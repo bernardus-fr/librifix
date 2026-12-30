@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use librifix_contrat::livre::{Contenu, Livre, Partie, Texte};
+use librifix_contrat::signalement::Signalement;
+use librifix_core::reperes::retrouver;
 use serde_json::Value;
 
 /// Ce que la commande a répondu.
@@ -381,6 +383,165 @@ fn qua_7_les_logs_restent_a_leur_place() {
     let json = librifix(&["inspect", &livre, "--json", "-d"]);
     assert!(json.erreurs.contains("DEBUG"));
     messages(&json);
+}
+
+/// Un livre avec un doute de chaque sujet, dans le désordre.
+fn livre_douteux(nom: &str) -> String {
+    let long = "Un paragraphe assez long pour ne pas être pris pour un titre, avec plusieurs mots.";
+    let notes = "Notes\n[1] Un.\n[2] Deux.\n[3] Trois.\n[4] Quatre.\n[5] Cinq.\n[6] Six.";
+    let texte = format!("Enfance[1]\n\nLondres\n{long}\n\ncarte.png: Londres\n\n{notes}");
+    let table = "Partie 1\n  Enfance\nPartie 2\n  École\n  Guerre";
+    dossier(
+        nom,
+        &[
+            ("partie1/chapitre1.txt", texte.as_bytes()),
+            ("partie1/chapitre2.txt", "École".as_bytes()),
+            ("partie2/chapitre1.txt", b"Guerre"),
+            ("brouillon.txt", b"x"),
+            ("index.txt", table.as_bytes()),
+        ],
+    )
+}
+
+#[test]
+fn cmd_19_issues_liste_les_doutes_et_leurs_reponses() {
+    let livre = livre_douteux("doutes");
+    let reponse = librifix(&["inspect", &livre, "--issues"]);
+    assert_eq!(reponse.code, 1);
+    let attendu = "\
+5 questions sur ce livre, dont 1 qui bloque
+
+Ce qui manque
+  1. partie1/chapitre1.txt:6  image « carte.png » introuvable, la ligne est restée dans le texte
+       a) laisser dans le texte
+       b) retirer cette ligne du livre
+       Ou, dans tes fichiers : ajoute l'image à côté du texte, ou corrige son nom dans cette ligne
+
+La structure du livre
+  2. [bloque] brouillon.txt  nom de fichier non reconnu
+       a) choisir la partie du livre qui convient
+       b) laisser hors du livre
+       Ou, dans tes fichiers : renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste \
+« ignore » du module import
+  3. partie1/chapitre2.txt  index.txt place ce texte sous « Partie 2 », mais il est rangé ailleurs
+       a) suivre les fichiers
+       b) suivre index.txt
+       Ou, dans tes fichiers : déplace le texte, ou corrige index.txt
+
+Les notes
+  4. 5 cas semblables
+     partie1/chapitre1.txt:10  note 2 jamais appelée
+     partie1/chapitre1.txt:11  note 3 jamais appelée
+     partie1/chapitre1.txt:12  note 4 jamais appelée
+     … et 2 de plus (--verbose pour les voir)
+       a) garder la note
+       b) retirer la note du livre
+       Ou, dans tes fichiers : ajoute son appel dans le texte, ou retire la note
+
+Le texte
+  5. partie1/chapitre1.txt:3  intertitre deviné, niveau 2 : « Londres »
+       a) c'est un titre
+       b) c'est un paragraphe ordinaire
+       Ou, dans tes fichiers : mets « ## » devant un titre. Pour un paragraphe, sépare-le du suivant \
+par une ligne vide
+";
+    // Rien n'est promis avant de marcher : une phrase le dit à la fin.
+    let (liste, fin) = reponse.sortie.split_once("\nCes réponses").unwrap();
+    assert_eq!(liste, attendu);
+    assert!(fin.contains("pas encore"));
+
+    let complet = librifix(&["inspect", &livre, "--issues", "-v"]).sortie;
+    assert_eq!(complet.matches("jamais appelée").count(), 5);
+    let bloquants = librifix(&["inspect", &livre, "--issues", "-q"]).sortie;
+    assert!(bloquants.starts_with("1 question sur ce livre, dont 1 qui bloque"));
+    assert!(!bloquants.contains("carte.png"));
+    // L'affichage ordinaire dit comment régler ce qui bloque, et où voir le reste.
+    let ordinaire = librifix(&["inspect", &livre]).sortie;
+    assert!(
+        ordinaire.contains("non reconnu\n    → renomme-le"),
+        "{ordinaire}"
+    );
+    assert!(ordinaire.contains("Ajoute --issues"));
+}
+
+#[test]
+fn cmd_19_un_livre_sans_doute_le_dit() {
+    let livre = dossier("sans-doute", &[("chapitre1.txt", b"Un\n\nTexte.")]);
+    let reponse = librifix(&["inspect", &livre, "--issues"]);
+    assert_eq!(
+        (reponse.code, reponse.sortie.trim()),
+        (0, "Aucune question sur ce livre.")
+    );
+    assert_eq!(
+        librifix(&["inspect", &livre, "--issues", "-q"])
+            .sortie
+            .trim(),
+        ""
+    );
+    assert!(!librifix(&["inspect", &livre]).sortie.contains("--issues"));
+}
+
+#[test]
+fn cmd_19_issues_en_json_donne_un_message_par_question() {
+    let livre = livre_douteux("doutes-json");
+    let messages = messages(&librifix(&["inspect", &livre, "--issues", "--json"]));
+    let types: Vec<&Value> = messages.iter().map(|m| &m["type"]).collect();
+    assert_eq!(types, ["issue", "issue", "issue", "issue", "issue", "end"]);
+    let sujets: Vec<&Value> = messages[..5].iter().map(|m| &m["topic"]).collect();
+    assert_eq!(
+        sujets,
+        ["missing", "structure", "structure", "notes", "text"]
+    );
+    assert_eq!(messages[1]["blocking"], true);
+    assert_eq!(messages[1]["number"], 2);
+    assert_eq!(messages[3]["reports"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        messages[2]["reports"][0]["answers"][1]["code"],
+        "follow-contents"
+    );
+}
+
+/// Un livre entier relu après des changements : les vrais doutes de `reader` sont retrouvés.
+#[test]
+fn sig_11_les_questions_d_un_livre_sont_retrouvees() {
+    let long = "Un paragraphe assez long pour ne pas être pris pour un titre, avec plusieurs mots.";
+    let livre = |nom: &str, ajout: &str| {
+        let texte = format!(
+            "Titre\n\n{ajout}carte.png\n\nLondres\n{long}\n\ncarte.png\n\nParis\n{long}\n\n\
+             Chapitre 4\n\nTexte."
+        );
+        let dossier = dossier(nom, &[("chapitre1.txt", texte.as_bytes())]);
+        let reponse = librifix(&["inspect", &dossier, "--json"]);
+        let mut doutes: Vec<Signalement> = Vec::new();
+        for message in messages(&reponse) {
+            if message["type"] == "report" && message["severity"] != "info" {
+                doutes.push(serde_json::from_value(message).unwrap());
+            }
+        }
+        assert_eq!(doutes.len(), 5);
+        doutes
+    };
+    let avant = livre("retrouver-avant", "");
+    let apres = livre("retrouver-apres", &format!("{long}\n\nEncore.\n\n"));
+    let lignes = |doute: &Signalement| {
+        let trouve = retrouver(&doute.id, &apres)?;
+        assert_eq!(trouve.code, doute.code);
+        Some(trouve.origine.ligne? - doute.origine.ligne?)
+    };
+    // Quatre lignes ajoutées. La première image a changé de voisine, et elle a une jumelle :
+    // elle seule sera redemandée.
+    let trouves: Vec<Option<u32>> = avant.iter().map(lignes).collect();
+    assert_eq!(
+        trouves.iter().filter(|t| **t == Some(4)).count(),
+        4,
+        "{trouves:?}"
+    );
+    let perdu = trouves.iter().position(Option::is_none).unwrap();
+    assert_eq!(avant[perdu].code, "missing-image");
+    // L'identifiant n'est montré à personne.
+    let dossier = dossier("retrouver-montrer", &[("chapitre1.txt", b"T\n\na.png")]);
+    let montre = librifix(&["inspect", &dossier, "--issues", "-v"]);
+    assert!(!montre.sortie.contains("-1-1-1"));
 }
 
 #[test]

@@ -10,6 +10,7 @@ help-inspect = "Montre ce que Librifix comprend d'un dossier, sans rien écrire"
 help-folder = "Un projet, ou un simple dossier de textes"
 help-lang = "La langue du livre, comme fr ou en"
 help-set = "Change un réglage pour cette fois, comme reader.convention=braces"
+help-issues = "Liste seulement les doutes, avec leurs réponses possibles"
 help-verbose = "Montre tout, y compris le détail des étapes"
 help-debug = "Montre aussi les décisions du programme, pour chercher un problème"
 help-quiet = "Ne montre que ce qui bloque"
@@ -27,6 +28,7 @@ help-inspect-examples = """
 Exemples :
   librifix inspect mon_livre
   librifix inspect mon_livre -v
+  librifix inspect mon_livre --issues
   librifix inspect mon_livre --set reader.convention=braces
   librifix inspect mon_livre -d 2> journal.txt     garde les logs dans un fichier"""
 help-exit-codes = """
@@ -61,6 +63,26 @@ image-one = "{count} image"
 image-many = "{count} images"
 note-one = "{count} note"
 note-many = "{count} notes"
+
+# Doutes
+issue-one = "{count} question sur ce livre"
+issue-many = "{count} questions sur ce livre"
+blocking-one = "dont {count} qui bloque"
+blocking-many = "dont {count} qui bloquent"
+issues-not-yet = "Ces réponses ne peuvent pas encore être données ici : ce sera possible dans une prochaine version."
+no-answer = "Rien à choisir ici : vérifie ce point toi-même."
+no-issue = "Aucune question sur ce livre."
+see-issues = "Ajoute --issues pour voir comment régler ces points."
+similar-one = "{count} cas"
+similar-many = "{count} cas semblables"
+blocking = "bloque"
+fix-yourself = "Ou, dans tes fichiers :"
+fix-broken-link = "corrige ce lien, ou ajoute ce qui manque"
+topic-missing = "Ce qui manque"
+topic-structure = "La structure du livre"
+topic-notes = "Les notes"
+topic-text = "Le texte"
+topic-other = "Le reste"
 
 # Erreurs
 error = "Erreur :"

@@ -10,10 +10,12 @@
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
 pub mod chaine;
+pub mod doutes;
 pub mod erreur;
 pub mod preferences;
 pub mod projet;
 pub mod reglages;
+pub mod reperes;
 
 use std::path::PathBuf;
 

@@ -14,6 +14,7 @@ mod croisement;
 mod decoupe;
 mod divisions;
 mod dossiers;
+mod doutes;
 mod fichiers;
 mod fin_de_texte;
 mod images;
@@ -115,7 +116,7 @@ impl Module for Reader {
             }
         }
         matiere::ecrire_livre(demande.sortie, &livre)?;
-        Ok(signalements)
+        Ok(doutes::completer(signalements))
     }
 }
 

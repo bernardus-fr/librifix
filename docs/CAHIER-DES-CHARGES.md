@@ -41,7 +41,7 @@ Hors de la 2.0 : interfaces graphiques, OCR, IA, GPU, autres formats que l'epub,
 | PRJ-14 | Un projet garde une copie de la convention qu'il utilise, et de celles qu'elle reprend, dans son dossier `conventions/`. Elle est faite par `new`, ou par le premier `build` qui en a besoin. C'est elle qui sert ensuite : changer ta convention, ou installer un nouveau Librifix, ne change pas un livre terminé | coûteux |
 | PRJ-15 | Si la convention d'origine a changé depuis la copie, c'est signalé en info. `librifix update mon_livre` refait la copie de la convention, jamais celle des textes, et seulement sur demande | facile |
 | PRJ-16 | `new` copie les textes et les images dans le dossier `sources/` du projet. C'est cette copie qui sert ensuite, et que l'utilisateur corrige. Librifix n'y touche plus : il ne recopie jamais l'original par-dessus. Sans `--source`, `sources/` est créé vide, à remplir | coûteux |
-| PRJ-17 | Les réponses de l'utilisateur sont enregistrées dans le projet, à part des sources. Relire le livre les applique de nouveau, sans reposer les questions | coûteux |
+| PRJ-17 | Les réponses de l'utilisateur sont enregistrées dans le projet, à part des sources. Relire le livre les applique de nouveau, sans reposer les questions, tant que chaque question est retrouvée (SIG-11) et que la réponse est encore possible. Chacune est gardée avec sa question en clair, pour pouvoir dire laquelle ne sert plus | coûteux |
 
 Les modèles sont rangés dans `~/.config/librifix/templates/`, un dossier par modèle, facile à partager.
 
@@ -429,9 +429,10 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | SIG-5 | Le même code répété est regroupé à l'écran. `--verbose` montre tout | facile |
 | SIG-6 | Un module fournit les phrases de ses signalements avec lui, au moins en anglais. S'il en manque une, le code est affiché avec ses valeurs | facile |
 | SIG-7 | Trois gravités dans les échanges : `info`, `warning` (à vérifier) et `blocking` (bloquant) | coûteux |
-| SIG-8 | Un doute peut porter les réponses possibles, et le sujet qu'il concerne : ce qui manque, la structure, les notes, le texte, ou le reste. Les sujets sont traités dans cet ordre, car une réponse peut faire disparaître des doutes des suivants. Ce sont des champs facultatifs : un module qui ne les donne pas marche toujours | coûteux |
+| SIG-8 | Un doute peut porter les réponses possibles, et le sujet qu'il concerne : ce qui manque, la structure, les notes, le texte, ou le reste. Les sujets sont traités dans cet ordre, car une réponse peut faire disparaître des doutes des suivants. Ce sont des champs facultatifs (`topic` et `answers`) : un module qui ne les donne pas marche toujours, et ses doutes vont dans « le reste ». La première réponse est celle de la lecture provisoire, quand il y en a une. Le module fournit une phrase par réponse (`answer-…`), et une qui dit comment corriger soi-même (`fix-…`) | coûteux |
 | SIG-9 | Ce qui manque est montré en premier, avant tout travail sur le livre : une image absente, un fichier illisible, un chapitre cité sans fichier. L'utilisateur corrige le problème, ou choisit de l'ignorer si une échappatoire existe, comme retirer du livre la ligne de l'image. Ce retrait est son choix : il est signalé en info, et ses fichiers ne changent pas | facile |
 | SIG-10 | Une réponse est appliquée par le module qui a trouvé le doute, par-dessus les sources, qui restent intactes. Le module ne pose jamais la question lui-même : le core lui donne la réponse avec ses réglages et relance la chaîne à partir de lui | coûteux |
+| SIG-11 | Une question se retrouve par un identifiant (`id`) que le core calcule, le même pour tous les modules, et que l'utilisateur ne voit pas. Son numéro ne sert qu'à l'affichage. L'identifiant vient du code du doute, de son fichier et de ses valeurs écrites en texte. Les nombres, comme un comptage, et le numéro de ligne n'y entrent pas : ils changent avec le reste du livre. Des questions jumelles se distinguent à leur ligne et à ses voisines. Si une question n'est pas retrouvée avec certitude, elle est reposée : elle ne reçoit jamais la réponse d'une autre | coûteux |
 
 ## 8. La commande
 
@@ -455,7 +456,7 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | CMD-16 | `review mon_livre` montre la structure comprise, comme un sommaire, puis pose les questions une par une, dans l'ordre des sujets (SIG-8). Des doutes semblables font une seule question, qu'on peut ouvrir pour répondre au cas par cas. Avant le choix, l'utilisateur voit la conséquence de chaque réponse, une question à l'avance (CMD-20). Après chaque réponse, le livre est relu et seules les questions encore utiles sont posées. L'utilisateur relit et corrige aussi le reste : titre, ordre, nature d'une partie, division qui la contient. Un projet n'est pas nécessaire pour répondre, mais il l'est pour retenir les réponses (PRJ-17) : `review` propose de l'enregistrer. C'est la seule commande qui pose des questions (CMD-1). La gui fera la même chose avec les mêmes choix | facile |
 | CMD-17 | `librifix help` et `librifix help commande` répondent comme `--help`. Chaque commande a une description et un exemple, chaque option une explication, et l'aide donne les codes de sortie. Un test échoue s'il en manque une, dans l'une des langues | facile |
 | CMD-18 | Un guide court, en français et en anglais, dans `docs/guide/` : premier livre, noms de fichiers, notes, parties, images, conventions, et comment le programme travaille. `librifix help notes` affiche la page du guide, intégrée au programme : un seul texte pour les deux. Les tests donnent les exemples du guide à Librifix, et vérifient qu'il en comprend ce que le guide annonce | facile |
-| CMD-19 | `inspect --issues` liste les doutes, numérotés et rangés par sujet, chacun avec ses réponses possibles et de quoi le corriger. Il ne pose aucune question : c'est la même matière que `review`, pour un script ou une lecture d'un coup | facile |
+| CMD-19 | `inspect --issues` liste les doutes, numérotés et rangés par sujet, chacun avec ses réponses possibles et de quoi le corriger. Il ne pose aucune question : c'est la même matière que `review`, pour un script ou une lecture d'un coup. Des doutes semblables ont un seul numéro, sauf sur la structure, où chacun a ses propres conséquences. Ces numéros changent dès qu'un doute disparaît (SIG-11). Un doute sans réponse possible est simplement énoncé | facile |
 | CMD-20 | Le core peut essayer une réponse sans la retenir, et comparer les deux livres : parties déplacées, notes qui suivent, doutes qui disparaissent ou apparaissent. Seules les réponses de la question affichée sont essayées, et rien n'est gardé des essais. `inspect` permet aussi de donner une réponse dans la commande | facile |
 
 | Code | Sens |
@@ -540,7 +541,7 @@ Les lots sont dans `ETAPES.md`.
 - Un livre ou un texte brut qui contient un champ inconnu le garde après lecture et réécriture.
 - Un paragraphe ajouté au début d'un chapitre ne change l'identifiant d'aucun bloc au texte unique (LIV-7).
 
-Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 18, TXT-1 à 13, NOT-1 à 8, NOT-10 à 13, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 10, CMD-1 à 7, CMD-10, CMD-17 à 20, QUA-2, QUA-4 à 7.
+Exigences : PRJ-2, CFG-1 à 4, CFG-6, CFG-8 à 11, CNV-1 à 3, CNV-5, MOT-1 à 7, FIC-1 à 3, FIC-5 à 18, TXT-1 à 13, NOT-1 à 8, NOT-10 à 13, IMG-1 à 3, LIV-1 à 7, LIV-9 à 11, LIV-13 à 23, BRU-1 à 3, BRU-5 à 7, MOD-15, SIG-1 à 3, SIG-5 à 11, CMD-1 à 7, CMD-10, CMD-17 à 20, QUA-2, QUA-4 à 7.
 
 Le trait `Module`, la fiche et une chaîne simple sont écrits ici : la fiche est nécessaire pour CFG-3. Les images sont seulement reconnues (CMD-10) : leur conversion reste à l'étape 4.
 
@@ -594,7 +595,7 @@ Exigence : LIV-8, les corrections à la main (section 12).
 Ces points ne bloquent pas les premières étapes, et rien de ce qui précède ne les empêche :
 
 - **`build` quand des questions sont sans réponse** : fabriquer un livre provisoire en le disant, ou refuser, au moins pour ce qui manque (SIG-9). À décider avec `review`, à l'étape 3.
-- **Combien de temps une réponse reste valable** quand le texte concerné a changé, et comment la retrouver. Un numéro de ligne ne suffit pas. À décider avec PRJ-17, comme le rapport entre une réponse et `accept` (SIG-4).
+- **Le rapport entre une réponse enregistrée et `accept`** (SIG-4). À décider avec PRJ-17.
 - **Corrections à la main** : où les garder et à quel moment de la chaîne les rejouer. LIV-2 et LIV-7 préparent le terrain, LIV-8 fixe la règle à suivre et sera écrite en même temps. À décider avant la gui.
 - **Le format détaillé de `pages`**, et la forme exacte de la position et de la fiabilité dans `text` : à décider avant l'OCR, avec de vraies pages.
 - **Plusieurs sources pour un livre**, par exemple des pages numérisées et une préface tapée.

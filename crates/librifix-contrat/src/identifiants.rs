@@ -221,6 +221,20 @@ fn empreinte(
     Ok(format!("b-{debut}"))
 }
 
+/// Résume un texte en seize caractères, toujours les mêmes pour le même texte.
+///
+/// ```
+/// use librifix_contrat::identifiants::resumer;
+///
+/// assert_eq!(resumer("Enfance"), resumer("Enfance"));
+/// assert_ne!(resumer("Enfance"), resumer("École"));
+/// ```
+pub fn resumer(texte: &str) -> String {
+    let octets = Sha256::digest(texte);
+    let octets = octets.iter().take(8);
+    octets.map(|octet| format!("{octet:02x}")).collect()
+}
+
 /// Écrit dans `sortie` ce qui compte pour reconnaître un contenu, toujours dans le même ordre.
 fn decrire(valeur: &Value, marques: &HashMap<String, String>, sortie: &mut String) {
     match valeur {

@@ -24,6 +24,8 @@ pub struct Inspecter {
     pub langue: Option<String>,
     pub choix: Vec<String>,
     pub threads: Option<usize>,
+    /// Vrai pour ne montrer que les doutes, avec leurs réponses (CMD-19).
+    pub doutes: bool,
 }
 
 /// Les options communes à toutes les commandes (CMD-6).
@@ -105,6 +107,7 @@ fn inspecter(choix: &ArgMatches) -> Inspecter {
             .get_many("set")
             .map_or_else(Vec::new, |choix| choix.cloned().collect()),
         threads: choix.get_one::<u16>("threads").map(|n| usize::from(*n)),
+        doutes: choix.get_flag("issues"),
     }
 }
 
@@ -147,6 +150,7 @@ fn commande(langue: &Langue) -> Command {
                 .help(dire("help-folder"))
                 .help_heading(dire("help-arguments")),
         )
+        .arg(drapeau("issues").global(false))
         .arg(valeur("lang", "CODE").value_parser(NonEmptyStringValueParser::new()))
         .arg(valeur("set", "MODULE.SETTING=VALUE").action(ArgAction::Append));
     let help = Command::new("help")

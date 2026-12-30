@@ -27,6 +27,57 @@ pub enum Gravite {
     Bloquant,
 }
 
+/// Ce qu'un doute concerne (SIG-8).
+///
+/// Les questions suivent cet ordre : une réponse sur la structure peut faire disparaître des
+/// doutes sur les notes, jamais l'inverse.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Sujet {
+    /// Ce qui manque, comme une image absente.
+    #[serde(rename = "missing")]
+    Manque,
+    /// Les parties du livre et leur ordre.
+    #[serde(rename = "structure")]
+    Structure,
+    /// Les notes, et à qui elles sont.
+    #[serde(rename = "notes")]
+    Notes,
+    /// Le texte lui-même : ses titres, ses lettres.
+    #[serde(rename = "text")]
+    Texte,
+    /// Le reste.
+    #[serde(rename = "other")]
+    Autre,
+    /// Un sujet que cette version ne connaît pas.
+    #[serde(untagged)]
+    Inconnu(String),
+}
+
+impl Sujet {
+    /// Rend sa place dans l'ordre des questions.
+    pub fn rang(&self) -> u8 {
+        match self {
+            Self::Manque => 0,
+            Self::Structure => 1,
+            Self::Notes => 2,
+            Self::Texte => 3,
+            Self::Autre => 4,
+            Self::Inconnu(_) => 5,
+        }
+    }
+}
+
+/// Une réponse possible à un doute.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Reponse {
+    /// Son code, qui ne change jamais, comme `remove-line`. Sa phrase est rangée sous
+    /// `answer-remove-line`.
+    pub code: String,
+    /// De quoi compléter la phrase, en plus des valeurs du signalement.
+    #[serde(rename = "values", default, skip_serializing_if = "Map::is_empty")]
+    pub valeurs: Objet,
+}
+
 /// Ce qui a été corrigé, ce qui est douteux, ou ce qui bloque.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Signalement {
@@ -35,12 +86,26 @@ pub struct Signalement {
     pub gravite: Gravite,
     /// Son code, qui ne change jamais, comme `unreferenced-note` (SIG-1).
     pub code: String,
+    /// De quoi retrouver ce doute à la prochaine lecture (SIG-11). Le core le remplit, un
+    /// module le laisse vide. Il n'est pas montré à l'utilisateur.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
     /// Le réglage en cause, comme `notes.reference`, si c'en est un (MOD-11).
     #[serde(rename = "option", default, skip_serializing_if = "Option::is_none")]
     pub reglage: Option<String>,
     /// De quoi compléter la phrase, comme `{"note": "12"}`.
+    ///
+    /// Une valeur écrite en texte désigne la chose, un nombre la compte : seules les premières
+    /// servent à retrouver un doute.
     #[serde(rename = "values", default, skip_serializing_if = "Map::is_empty")]
     pub valeurs: Objet,
+    /// Ce qu'il concerne, si c'est un doute.
+    #[serde(rename = "topic", default, skip_serializing_if = "Option::is_none")]
+    pub sujet: Option<Sujet>,
+    /// Les réponses possibles. La première est celle de la lecture provisoire, s'il y en a
+    /// une.
+    #[serde(rename = "answers", default, skip_serializing_if = "Vec::is_empty")]
+    pub reponses: Vec<Reponse>,
     /// L'endroit des sources, si on le connaît : `file`, `line` et `page`.
     #[serde(flatten)]
     pub origine: Origine,
@@ -61,8 +126,11 @@ impl Signalement {
         Self {
             gravite,
             code: code.to_string(),
+            id: String::new(),
             reglage: None,
             valeurs: Map::new(),
+            sujet: None,
+            reponses: Vec::new(),
             origine: Origine::default(),
         }
     }
@@ -85,6 +153,17 @@ impl Signalement {
     /// Ajoute une valeur pour compléter la phrase.
     pub fn avec(mut self, nom: &str, valeur: impl Into<Value>) -> Self {
         self.valeurs.insert(nom.to_string(), valeur.into());
+        self
+    }
+
+    /// Dit ce que ce doute concerne, et les codes de ses réponses possibles.
+    pub fn sur_le_sujet(mut self, sujet: Sujet, reponses: &[&str]) -> Self {
+        self.sujet = Some(sujet);
+        let reponse = |code: &&str| Reponse {
+            code: code.to_string(),
+            valeurs: Map::new(),
+        };
+        self.reponses = reponses.iter().map(reponse).collect();
         self
     }
 
@@ -128,6 +207,11 @@ impl Phrases {
         for (code, modele) in autres.modeles {
             self.modeles.entry(code).or_insert(modele);
         }
+    }
+
+    /// Dit s'il y a une phrase pour ce code.
+    pub fn connait(&self, code: &str) -> bool {
+        self.modeles.contains_key(code)
     }
 
     /// Rend les codes connus.
@@ -196,6 +280,23 @@ mod tests {
         assert_eq!(serde_json::to_value(&signalement).unwrap(), json);
         let relu: Signalement = serde_json::from_value(json).unwrap();
         assert_eq!(relu, signalement);
+    }
+
+    #[test]
+    fn sig_8_un_doute_garde_son_sujet_et_ses_reponses() {
+        let doute = Signalement::a_verifier("missing-image")
+            .sur_le_sujet(Sujet::Manque, &["keep-as-text", "remove-line"]);
+        let json = json!({
+            "severity": "warning", "code": "missing-image", "topic": "missing",
+            "answers": [{"code": "keep-as-text"}, {"code": "remove-line"}]
+        });
+        assert_eq!(serde_json::to_value(&doute).unwrap(), json);
+        assert_eq!(serde_json::from_value::<Signalement>(json).unwrap(), doute);
+        // Un sujet plus récent que cette version est gardé tel quel.
+        let json = json!({"severity": "warning", "code": "a", "topic": "music"});
+        let lu: Signalement = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(lu.sujet, Some(Sujet::Inconnu("music".to_string())));
+        assert_eq!(serde_json::to_value(&lu).unwrap(), json);
     }
 
     #[test]

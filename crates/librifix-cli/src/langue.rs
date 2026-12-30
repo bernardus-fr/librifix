@@ -1,6 +1,6 @@
 //! La langue des messages : la choisir, et composer les phrases (CMD-5).
 
-use librifix_contrat::signalement::{Phrases, Signalement};
+use librifix_contrat::signalement::{Phrases, Reponse, Signalement};
 use librifix_core::chaine::catalogue::Catalogue;
 use serde_json::{Map, Value};
 
@@ -60,6 +60,21 @@ impl Langue {
     pub fn signalement(&self, signalement: &Signalement) -> String {
         self.phrases
             .composer(&signalement.code, &signalement.valeurs)
+    }
+
+    /// Rend la phrase d'une réponse possible, avec les valeurs du doute.
+    pub fn reponse(&self, signalement: &Signalement, reponse: &Reponse) -> String {
+        let mut valeurs = signalement.valeurs.clone();
+        valeurs.extend(reponse.valeurs.clone());
+        let code = format!("answer-{}", reponse.code);
+        self.phrases.composer(&code, &valeurs)
+    }
+
+    /// Dit comment corriger un problème soi-même, si un module l'explique.
+    pub fn correction(&self, signalement: &Signalement) -> Option<String> {
+        let code = format!("fix-{}", signalement.code);
+        let phrase = || self.phrases.composer(&code, &signalement.valeurs);
+        self.phrases.connait(&code).then(phrase)
     }
 
     /// Compte des choses : `compter("note", 3)` donne « 3 notes ».

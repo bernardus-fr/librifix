@@ -51,6 +51,27 @@ fn la_fiche_et_les_phrases_sont_justes() {
 }
 
 #[test]
+fn sig_8_chaque_doute_a_un_sujet_et_de_quoi_le_regler() {
+    let source = include_str!("../src/lib.rs");
+    let phrases = Phrases::depuis_toml(Import.phrases()[0].1).unwrap();
+    let mut doutes = 0;
+    for appel in ["a_verifier(\"", "bloquant(\""] {
+        for suite in source.split(appel).skip(1) {
+            let (code, suite) = suite.split_once('"').unwrap();
+            assert!(phrases.connait(&format!("fix-{code}")), "fix-{code}");
+            // Le sujet est donné à la création, avant la fin de l'instruction.
+            let instruction = suite.split(';').next().unwrap();
+            let (_, sujet) = instruction.split_once("sur_le_sujet(").expect(code);
+            for reponse in sujet.split('"').skip(1).step_by(2).take(1) {
+                assert!(phrases.connait(&format!("answer-{reponse}")), "{reponse}");
+            }
+            doutes += 1;
+        }
+    }
+    assert_eq!(doutes, 4);
+}
+
+#[test]
 fn bru_1_2_5_et_fic_8_les_textes_sont_lus_et_les_images_transmises() {
     let dossier = dossier("bru");
     let source = dossier.join("source");

@@ -4,6 +4,7 @@
 
 use librifix_contrat::signalement::Signalement;
 use librifix_core::chaine::execution::Resultat;
+use librifix_core::doutes::{Question, questions};
 use serde_json::{Value, json};
 
 /// Compose le résultat de `inspect`.
@@ -12,6 +13,23 @@ pub fn inspection(resultat: &Resultat, sortie: u8) -> String {
     if let Some(livre) = &resultat.livre {
         lignes.push(json!({"type": "book", "book": livre}));
     }
+    lignes.push(fin(sortie));
+    assembler(&lignes)
+}
+
+/// Compose la liste des questions de `inspect --issues` : un message par question.
+pub fn doutes(resultat: &Resultat, sortie: u8) -> String {
+    let en_message = |question: Question| {
+        json!({
+            "type": "issue",
+            "number": question.numero,
+            "topic": question.sujet,
+            "blocking": question.bloque(),
+            "reports": question.signalements,
+        })
+    };
+    let questions = questions(&resultat.signalements).into_iter();
+    let mut lignes: Vec<Value> = questions.map(en_message).collect();
     lignes.push(fin(sortie));
     assembler(&lignes)
 }

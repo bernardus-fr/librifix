@@ -10,6 +10,7 @@ help-inspect = "Shows what Librifix understands of a folder, without writing any
 help-folder = "A project, or a simple folder of texts"
 help-lang = "The language of the book, such as fr or en"
 help-set = "Changes a setting for this time only, such as reader.convention=braces"
+help-issues = "Lists only the doubts, with their possible answers"
 help-verbose = "Shows everything, including the details of each step"
 help-debug = "Also shows the decisions of the program, to look for a problem"
 help-quiet = "Shows only what blocks"
@@ -27,6 +28,7 @@ help-inspect-examples = """
 Examples:
   librifix inspect my_book
   librifix inspect my_book -v
+  librifix inspect my_book --issues
   librifix inspect my_book --set reader.convention=braces
   librifix inspect my_book -d 2> log.txt     keeps the logs in a file"""
 help-exit-codes = """
@@ -61,6 +63,26 @@ image-one = "{count} image"
 image-many = "{count} images"
 note-one = "{count} footnote"
 note-many = "{count} footnotes"
+
+# Doubts
+issue-one = "{count} question about this book"
+issue-many = "{count} questions about this book"
+blocking-one = "{count} of them blocking"
+blocking-many = "{count} of them blocking"
+issues-not-yet = "These answers cannot be given here yet: this will be possible in a later version."
+no-answer = "Nothing to choose here: check this point yourself."
+no-issue = "No question about this book."
+see-issues = "Add --issues to see how to settle these points."
+similar-one = "{count} case"
+similar-many = "{count} similar cases"
+blocking = "blocking"
+fix-yourself = "Or, in your files:"
+fix-broken-link = "correct this link, or add what is missing"
+topic-missing = "What is missing"
+topic-structure = "The structure of the book"
+topic-notes = "The footnotes"
+topic-text = "The text"
+topic-other = "The rest"
 
 # Errors
 error = "Error:"

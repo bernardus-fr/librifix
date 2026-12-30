@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use librifix_contrat::livre::{Bloc, Contenu, Livre, Metadonnees, Objet, Texte};
 use librifix_contrat::matiere;
 use librifix_contrat::module::{Demande, Module};
-use librifix_contrat::signalement::Signalement;
+use librifix_contrat::signalement::{Gravite, Phrases, Signalement};
 use librifix_contrat::texte_brut::{Fichier, Ligne, TexteBrut};
 use librifix_reader::Reader;
 use serde_json::{Value, json};
@@ -74,11 +74,37 @@ pub fn lire_avec(options: &Objet, fichiers: &[(&str, &str)]) -> Lu {
         threads: 1,
     };
     let signalements = Reader.travailler(&demande).unwrap();
+    verifier_doutes(&signalements);
     let livre = matiere::lire_livre(&sortie).unwrap();
     Lu {
         livre,
         signalements,
         sortie,
+    }
+}
+
+/// Vérifie que chaque doute a un sujet, et des phrases complètes dans toutes les langues
+/// (SIG-8). Tous les livres des tests passent par là.
+fn verifier_doutes(signalements: &[Signalement]) {
+    let doutes = signalements.iter().filter(|s| s.gravite > Gravite::Info);
+    for doute in doutes {
+        assert!(doute.sujet.is_some(), "sans sujet : {}", doute.code);
+        for (langue, toml) in Reader.phrases() {
+            let phrases = Phrases::depuis_toml(toml).unwrap();
+            let reponses = doute.reponses.iter().map(|r| format!("answer-{}", r.code));
+            let codes = [doute.code.clone(), format!("fix-{}", doute.code)];
+            for code in reponses.chain(codes) {
+                assert!(phrases.connait(&code), "{langue} : phrase absente, {code}");
+                // Une valeur oubliée laisserait sa case vide dans la phrase.
+                let phrase = phrases.composer(&code, &Objet::new());
+                let mut cases = phrase
+                    .split('{')
+                    .skip(1)
+                    .filter_map(|c| c.split('}').next());
+                let absente = cases.find(|case| !doute.valeurs.contains_key(*case));
+                assert_eq!(absente, None, "{langue} {code} : {phrase}");
+            }
+        }
     }
 }
 

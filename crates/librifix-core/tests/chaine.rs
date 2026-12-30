@@ -132,9 +132,16 @@ fn cmd_10_la_chaine_s_arrete_au_premier_livre_et_n_ecrit_rien_dans_le_dossier() 
 fn sig_3_un_bloquant_arrete_la_chaine_a_la_fin_de_l_etape() {
     static DOSSIERS: Mutex<Vec<PathBuf>> = Mutex::new(vec![]);
     let bloquant = Signalement::bloquant("unreadable-file");
-    let catalogue = catalogue(Some(bloquant.clone()), &DOSSIERS);
+    let catalogue = catalogue(Some(bloquant), &DOSSIERS);
     let resultat = inspecter(inspection(dossier("sig_3", None)), &catalogue).unwrap();
-    assert_eq!(resultat.signalements, [bloquant]);
+    let codes: Vec<&str> = resultat
+        .signalements
+        .iter()
+        .map(|s| s.code.as_str())
+        .collect();
+    assert_eq!(codes, ["unreadable-file"]);
+    // Même arrêtée, la chaîne rend des questions qu'on pourra retrouver (SIG-11).
+    assert!(!resultat.signalements[0].id.is_empty());
     assert!(resultat.livre.is_none());
     assert_eq!(DOSSIERS.lock().unwrap().len(), 1);
 }

@@ -16,7 +16,7 @@ use std::fs;
 use librifix_contrat::livre::Objet;
 use librifix_contrat::matiere::{self, ACCOMPAGNEMENT, ErreurMatiere};
 use librifix_contrat::module::{Demande, ErreurModule, Module};
-use librifix_contrat::signalement::Signalement;
+use librifix_contrat::signalement::{Signalement, Sujet};
 use librifix_contrat::texte_brut::{Fichier, Ligne, TexteBrut};
 use serde::Deserialize;
 use serde_json::Value;
@@ -72,6 +72,7 @@ impl Module for Import {
                             tracing::debug!(fichier = chemin, encodage, "fichier lu");
                             if let Some(nom) = lu.devine {
                                 let signalement = Signalement::a_verifier("guessed-encoding")
+                                    .sur_le_sujet(Sujet::Texte, &["reading-is-right"])
                                     .avec("encoding", nom);
                                 signalements.push(signalement.dans_fichier(chemin));
                             }
@@ -79,6 +80,7 @@ impl Module for Import {
                         }
                         None => {
                             let signalement = Signalement::bloquant("unreadable-file")
+                                .sur_le_sujet(Sujet::Manque, &["leave-out"])
                                 .avec("encoding", ancien.name());
                             signalements.push(signalement.dans_fichier(chemin));
                         }
@@ -93,9 +95,11 @@ impl Module for Import {
                     fs::copy(&trouve.reel, &copie)
                         .map_err(|cause| ErreurMatiere::fichier(&trouve.reel, cause))?;
                 }
-                Sorte::DossierLie => {
-                    signalements.push(Signalement::a_verifier("linked-folder").dans_fichier(chemin))
-                }
+                Sorte::DossierLie => signalements.push(
+                    Signalement::a_verifier("linked-folder")
+                        .sur_le_sujet(Sujet::Manque, &["continue-without"])
+                        .dans_fichier(chemin),
+                ),
                 Sorte::Autre => {
                     signalements.push(Signalement::info("unknown-file").dans_fichier(chemin))
                 }
@@ -103,7 +107,8 @@ impl Module for Import {
         }
         for (nom, servi) in a_ignorer {
             if !servi {
-                let signalement = Signalement::a_verifier("ignored-file-missing");
+                let signalement = Signalement::a_verifier("ignored-file-missing")
+                    .sur_le_sujet(Sujet::Manque, &["continue-without"]);
                 signalements.push(signalement.avec("name", nom).sur_reglage("ignore"));
             }
         }

@@ -5,6 +5,7 @@
 mod affichage;
 mod arguments;
 mod bilan;
+mod doutes;
 mod journal;
 mod langue;
 mod modules;
@@ -106,10 +107,11 @@ fn inspection(
             let mut signalements = resultat.signalements.iter();
             let bloque = signalements.any(|s| s.gravite == Gravite::Bloquant);
             let code = if bloque { ECHEC } else { REUSSI };
-            repondre(&if communes.json {
-                sortie_json::inspection(&resultat, code)
-            } else {
-                affichage::inspection(&resultat, langue, communes)
+            repondre(&match (choix.doutes, communes.json) {
+                (true, true) => sortie_json::doutes(&resultat, code),
+                (true, false) => doutes::montrer(&resultat, langue, communes),
+                (false, true) => sortie_json::inspection(&resultat, code),
+                (false, false) => affichage::inspection(&resultat, langue, communes),
             })?;
             Ok(code)
         }
