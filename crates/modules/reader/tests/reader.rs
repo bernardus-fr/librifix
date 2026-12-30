@@ -2604,10 +2604,13 @@ fn sig_10_chaque_reponse_change_le_livre_comme_prevu() {
 #[test]
 fn sig_10_chaque_reponse_annoncee_est_essayee() {
     let table = include_str!("../src/doutes.rs");
-    let debut = table.find("fn sait_appliquer").unwrap();
-    let fin = table[debut..].find("\n}\n").unwrap();
+    // Ligne par ligne : sous Windows, git écrit les fins de ligne autrement.
+    let fonction = table
+        .lines()
+        .skip_while(|ligne| !ligne.starts_with("fn sait_appliquer"))
+        .take_while(|ligne| *ligne != "}");
     let mut annoncees = 0;
-    for ligne in table[debut..debut + fin].lines() {
+    for ligne in fonction {
         let mut mots = ligne.split('"').skip(1).step_by(2);
         let Some(doute) = mots.next() else {
             continue;
