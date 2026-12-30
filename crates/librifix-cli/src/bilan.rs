@@ -1,6 +1,6 @@
 //! Compter ce que contient une partie, pour les deux façons d'afficher.
 
-use librifix_contrat::livre::{Contenu, Partie, Texte};
+use librifix_contrat::livre::{Contenu, Partie};
 
 /// Ce que contient une partie, sans ses sous-parties.
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
@@ -36,21 +36,4 @@ impl Bilan {
         self.images += autre.images;
         self.notes += autre.notes;
     }
-}
-
-/// Rend le texte seul : sans style, ni appel de note.
-pub fn texte_seul(textes: &[Texte]) -> String {
-    textes
-        .iter()
-        .map(|texte| match texte {
-            Texte::Brut(t) => t.texte.clone(),
-            Texte::Italique(g) | Texte::Gras(g) | Texte::Exposant(g) | Texte::Indice(g) => {
-                texte_seul(&g.textes)
-            }
-            Texte::Lien(lien) => texte_seul(&lien.textes),
-            Texte::Etranger(etranger) => texte_seul(&etranger.textes),
-            Texte::RetourLigne(_) => " ".to_string(),
-            Texte::AppelNote(_) | Texte::Inconnu(_) => String::new(),
-        })
-        .collect()
 }

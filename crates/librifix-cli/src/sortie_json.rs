@@ -2,10 +2,14 @@
 //!
 //! Elle contient des codes et des valeurs, pas de phrases : la gui a les siennes.
 
+use librifix_contrat::livre::Partie;
 use librifix_contrat::signalement::Signalement;
 use librifix_core::chaine::execution::Resultat;
+use librifix_core::comparaison::{Changement, comparer};
 use librifix_core::doutes::{Question, questions};
 use serde_json::{Value, json};
+
+use crate::reponses::Apercu;
 
 /// Compose le résultat de `inspect`.
 pub fn inspection(resultat: &Resultat, sortie: u8) -> String {
@@ -35,6 +39,57 @@ pub fn doutes(resultat: &Resultat, sortie: u8) -> String {
     lignes.extend(questions.map(en_message));
     lignes.push(fin(sortie));
     assembler(&lignes)
+}
+
+/// Compose l'aperçu d'une question : un message par réponse essayée.
+pub fn apercu(apercu: &Apercu, avant: &Resultat, sortie: u8) -> String {
+    let premier = apercu.question.signalements[0];
+    let mut lignes = Vec::new();
+    for (reponse, essai) in premier.reponses.iter().zip(&apercu.essais) {
+        let Some(essai) = essai else {
+            continue;
+        };
+        let consequences = comparer(avant, &essai.resultat, &essai.repondus);
+        let changements: Vec<Value> = consequences.parties.iter().map(changement).collect();
+        lignes.push(json!({
+            "type": "preview",
+            "number": apercu.question.numero,
+            "answer": reponse.code,
+            "changes": changements,
+            "gone": consequences.disparus,
+            "new": consequences.apparus,
+            "left": consequences.restent,
+            "unblocked": consequences.debloque,
+        }));
+    }
+    lignes.push(fin(sortie));
+    assembler(&lignes)
+}
+
+/// Décrit un changement par les identifiants des parties.
+fn changement(changement: &Changement) -> Value {
+    let ids = |parties: &[&Partie]| -> Vec<String> {
+        parties.iter().map(|partie| partie.id.clone()).collect()
+    };
+    let id = |partie: &Option<&Partie>| partie.map(|partie| partie.id.clone());
+    match changement {
+        Changement::Ajoutees(parties) => json!({"change": "added", "parts": ids(parties)}),
+        Changement::Retirees(parties) => json!({"change": "removed", "parts": ids(parties)}),
+        Changement::Deplacees {
+            parties,
+            depuis,
+            vers,
+        } => json!({
+            "change": "moved", "parts": ids(parties), "from": id(depuis), "to": id(vers)
+        }),
+        Changement::Modifiees(parties) => json!({"change": "changed", "parts": ids(parties)}),
+        Changement::Renommee { avant, apres } => json!({
+            "change": "renamed", "parts": [apres.id], "before": avant.id
+        }),
+        Changement::Ordre { dans, parties } => {
+            json!({"change": "order", "parts": ids(parties), "in": id(dans)})
+        }
+    }
 }
 
 /// Compose des défauts de configuration.

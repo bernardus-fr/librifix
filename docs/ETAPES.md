@@ -87,7 +87,7 @@ Dix-sept lots s'y ajoutent, pour que les titres et les conventions se reconnaiss
 | **1.24** | Croiser les dossiers et la table des matières. Les dossiers donnent le contenu, la table les titres et l'ordre. Une contradiction est à vérifier : l'utilisateur choisit (FIC-18). `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
 | **1.25** | `inspect --issues` : tous les doutes, numérotés et rangés par sujet, chacun avec ses réponses possibles. Ce qui manque, comme une image absente, vient en premier (SIG-8, SIG-9, CMD-19) |
 | **1.26** | `inspect --answer` : donner une réponse dans la commande et relire le livre avec elle. D'abord pour la structure et ce qui manque (SIG-10, SIG-11, CMD-21) |
-| **1.27** | Montrer les conséquences de chaque réponse avant de la choisir (CMD-20) |
+| **1.27** | `inspect --preview` : montrer les conséquences de chaque réponse avant de la choisir (CMD-20) |
 | **1.28** | `librifix convention` : lister, montrer, créer et vérifier une convention |
 | **1.29** | Les sujets d'aide et les premières pages du guide (CMD-18) |
 

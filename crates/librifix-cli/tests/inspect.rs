@@ -513,6 +513,148 @@ fn cmd_21_des_reponses_changent_la_lecture_sans_toucher_aux_sources() {
 }
 
 #[test]
+fn cmd_20_les_consequences_sont_montrees_avant_de_choisir() {
+    let livre = livre_douteux("apercu");
+    let reponse = librifix(&["inspect", &livre, "--preview", "3"]);
+    assert_eq!(reponse.code, 1);
+    let attendu = "\
+La structure du livre
+  3. partie1/chapitre2.txt  index.txt place ce texte sous « Partie 2 », mais il est rangé ailleurs
+       a) suivre les fichiers
+            · le livre ne change pas
+            · reste 4 questions
+       b) suivre index.txt
+            · « École » : de « Partie 1 » à « Partie 2 »
+            · reste 4 questions
+       Ou, dans tes fichiers : déplace le texte, ou corrige index.txt
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 3=b.
+";
+    assert_eq!(reponse.sortie, attendu);
+    // Ce qui est annoncé est bien ce qui arrive.
+    let choisi = librifix(&["inspect", &livre, "--answer", "3=b"]).sortie;
+    assert!(choisi.contains("part-2/chapter-2  École"), "{choisi}");
+    let reste = librifix(&["inspect", &livre, "--answer", "3=b", "--issues"]).sortie;
+    assert!(reste.contains("4 questions"), "{reste}");
+
+    // Un bloquant réglé, avec le texte qu'une réponse demande.
+    let reponse = librifix(&["inspect", &livre, "--preview", "2=a:épilogue"]).sortie;
+    for attendu in ["· entre dans le livre : « x »", "· plus rien ne bloque"] {
+        assert_eq!(
+            reponse.matches(attendu).count(),
+            1,
+            "{attendu} :\n{reponse}"
+        );
+    }
+    // Un seul cas d'un groupe, après une autre réponse.
+    let reponse = librifix(&["inspect", &livre, "--answer", "1=b", "--preview", "3.2"]).sortie;
+    assert!(reponse.starts_with("Tes réponses (1)"), "{reponse}");
+    assert!(reponse.contains("note 3 jamais") && !reponse.contains("note 2 jamais"));
+    assert!(reponse.ends_with("comme --answer 3.2=b.\n"), "{reponse}");
+    let ligne = librifix(&["inspect", &livre, "--preview", "1"]).sortie;
+    assert!(
+        ligne.contains(
+            "· le texte ou les notes changent : « Enfance »\n            · -1 paragraphe"
+        ),
+        "{ligne}"
+    );
+}
+
+#[test]
+fn cmd_20_l_apercu_tient_compte_des_reponses_deja_donnees() {
+    let livre = livre_douteux("apercu-suite");
+    let voir = |arguments: &[&str]| {
+        let mut commande = vec!["inspect", livre.as_str(), "--json"];
+        commande.extend(arguments);
+        messages(&librifix(&commande)).remove(0)
+    };
+    assert_eq!(voir(&["--preview", "3=b"])["left"], 4);
+    let suite = voir(&["--answer", "1=b", "--preview", "2=b"]);
+    assert_eq!(
+        (&suite["left"], &suite["new"]),
+        (&3.into(), &Value::Array(vec![]))
+    );
+}
+
+#[test]
+fn cmd_20_une_liste_courte_est_montree_en_entier() {
+    // Quatre chapitres, dont un a une note.
+    let livre = dossier(
+        "apercu-liste",
+        &[
+            ("chapitre1.txt", b"A[1]\n\nNotes\n[1] Une."),
+            ("chapitre2.txt", b"B"),
+            ("chapitre3.txt", b"C"),
+            ("chapitre4.txt", b"D"),
+            ("index.txt", "Les débuts\nA\nB\nC\nD".as_bytes()),
+        ],
+    );
+    let reponse = librifix(&["inspect", &livre, "--preview", "1"]).sortie;
+    let attendu = "· « A », « B », « C », « D » : dans « Les débuts », avec 1 note\n";
+    assert!(reponse.contains(attendu), "{reponse}");
+}
+
+#[test]
+fn cmd_20_un_doute_qui_apparait_est_annonce() {
+    let fichiers: Vec<(String, String)> = ["La fin", "Les débuts"]
+        .iter()
+        .flat_map(|dossier| (1..=6).map(move |n| (dossier, n)))
+        .map(|(dossier, n)| {
+            (
+                format!("{dossier}/chapitre{n}.txt"),
+                format!("{dossier} {n}"),
+            )
+        })
+        .collect();
+    let fichiers: Vec<(&str, &[u8])> = fichiers
+        .iter()
+        .map(|(nom, texte)| (nom.as_str(), texte.as_bytes()))
+        .collect();
+    let livre = dossier("apercu-dossiers", &fichiers);
+    let reponse = librifix(&["inspect", &livre, "--preview", "1=a"]).sortie;
+    for attendu in [
+        "· entre dans le livre : « La fin », « Les débuts », « Les débuts 1 » et 5 de plus",
+        "· « La fin 1 », « La fin 2 », « La fin 3 » et 3 de plus : dans « La fin »",
+        "· 5 autres doutes disparaissent",
+        "· 2 doutes apparaissent :\n                La fin  rien ne dit où placer ce dossier",
+    ] {
+        assert!(reponse.contains(attendu), "{attendu} :\n{reponse}");
+    }
+    let tout = librifix(&["inspect", &livre, "--preview", "1=a", "-v"]).sortie;
+    assert!(tout.contains("« La fin 6 » : dans"), "{tout}");
+}
+
+#[test]
+fn cmd_20_l_apercu_en_json_et_ses_erreurs() {
+    let livre = livre_douteux("apercu-json");
+    let messages = messages(&librifix(&["inspect", &livre, "--preview", "3", "--json"]));
+    assert_eq!(messages.len(), 3);
+    assert_eq!(messages[1]["answer"], "follow-contents");
+    let changement = &messages[1]["changes"][0];
+    assert_eq!(changement["change"], "moved");
+    assert_eq!(changement["parts"][0], "part-2/chapter-2");
+    assert_eq!(
+        (&changement["from"], &changement["to"]),
+        (&"part-1".into(), &"part-2".into())
+    );
+    assert_eq!(messages[1]["left"], 4);
+    for (voulue, attendu) in [
+        ("9", "n'existe pas"),
+        ("3=", "mal écrit"),
+        ("3=z", "n'a pas cette réponse"),
+        ("4=b", "ne sait pas encore"),
+    ] {
+        let reponse = librifix(&["inspect", &livre, "--preview", voulue]);
+        assert_eq!(reponse.code, 2);
+        assert!(reponse.erreurs.contains(attendu), "{}", reponse.erreurs);
+    }
+    assert_eq!(
+        librifix(&["inspect", &livre, "--preview", "3", "--issues"]).code,
+        2
+    );
+}
+
+#[test]
 fn cmd_21_un_fichier_illisible_peut_etre_laisse_de_cote() {
     let fichiers: [(&str, &[u8]); 2] = [("chapitre1.txt", b"Un"), ("vieux.txt", b"\x81\x00\x9d")];
     let livre = dossier("repondre-illisible", &fichiers);

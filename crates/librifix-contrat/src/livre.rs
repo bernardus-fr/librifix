@@ -341,6 +341,23 @@ pub struct Origine {
     pub inconnus: Objet,
 }
 
+/// Rend le texte seul : sans style, ni appel de note.
+pub fn texte_seul(textes: &[Texte]) -> String {
+    textes
+        .iter()
+        .map(|texte| match texte {
+            Texte::Brut(t) => t.texte.clone(),
+            Texte::Italique(g) | Texte::Gras(g) | Texte::Exposant(g) | Texte::Indice(g) => {
+                texte_seul(&g.textes)
+            }
+            Texte::Lien(lien) => texte_seul(&lien.textes),
+            Texte::Etranger(etranger) => texte_seul(&etranger.textes),
+            Texte::RetourLigne(_) => " ".to_string(),
+            Texte::AppelNote(_) | Texte::Inconnu(_) => String::new(),
+        })
+        .collect()
+}
+
 /// Les sortes de blocs.
 ///
 /// Une nouvelle sorte s'ajoute à deux endroits : ici, et dans la lecture plus bas.

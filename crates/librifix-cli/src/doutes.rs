@@ -36,7 +36,7 @@ pub fn montrer(resultat: &Resultat, langue: &Langue, communes: Communes) -> Stri
     for memes in questions.chunk_by(|a, b| a.sujet == b.sujet) {
         let mut lignes = vec![nommer(&memes[0].sujet, langue)];
         for question in memes {
-            lignes.push(montrer_question(question, langue, communes));
+            lignes.push(montrer_question(question, langue, communes, |_| Vec::new()));
         }
         sections.push(lignes.join("\n"));
     }
@@ -50,7 +50,8 @@ pub fn montrer(resultat: &Resultat, langue: &Langue, communes: Communes) -> Stri
     sections.join("\n\n")
 }
 
-fn nommer(sujet: &Sujet, langue: &Langue) -> String {
+/// Rend le titre d'un sujet.
+pub fn nommer(sujet: &Sujet, langue: &Langue) -> String {
     langue.dire(match sujet {
         Sujet::Manque => "topic-missing",
         Sujet::Structure => "topic-structure",
@@ -60,7 +61,14 @@ fn nommer(sujet: &Sujet, langue: &Langue) -> String {
     })
 }
 
-fn montrer_question(question: &Question, langue: &Langue, communes: Communes) -> String {
+/// Montre une question et ses réponses. `suite` rend les lignes à écrire sous une réponse, par
+/// son rang.
+pub fn montrer_question(
+    question: &Question,
+    langue: &Langue,
+    communes: Communes,
+    suite: impl Fn(usize) -> Vec<String>,
+) -> String {
     let doutes = &question.signalements;
     let premier = doutes[0];
     let mut tete = format!("  {}. ", question.numero);
@@ -87,9 +95,11 @@ fn montrer_question(question: &Question, langue: &Langue, communes: Communes) ->
             lignes.push(format!("{marge}{autres}"));
         }
     }
-    for (lettre, reponse) in ('a'..).zip(&premier.reponses) {
+    for (rang, (lettre, reponse)) in ('a'..).zip(&premier.reponses).enumerate() {
         let reponse = langue.reponse(premier, reponse);
         lignes.push(format!("{marge}  {lettre}) {reponse}"));
+        let suite = suite(rang).into_iter();
+        lignes.extend(suite.map(|ligne| format!("{marge}       {ligne}")));
     }
     if premier.reponses.is_empty() {
         lignes.push(format!("{marge}  {}", langue.dire("no-answer")));

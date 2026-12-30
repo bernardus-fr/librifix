@@ -28,6 +28,8 @@ pub struct Inspecter {
     pub doutes: bool,
     /// Les réponses, comme `4=b` ou `2=a:chapitre 3`.
     pub reponses: Vec<String>,
+    /// La question dont on veut voir les conséquences, comme `4` ou `4=b`.
+    pub apercu: Option<String>,
 }
 
 /// Les options communes à toutes les commandes (CMD-6).
@@ -113,6 +115,7 @@ fn inspecter(choix: &ArgMatches) -> Inspecter {
         reponses: choix
             .get_many("answer")
             .map_or_else(Vec::new, |reponses| reponses.cloned().collect()),
+        apercu: choix.get_one("preview").cloned(),
     }
 }
 
@@ -157,6 +160,7 @@ fn commande(langue: &Langue) -> Command {
         )
         .arg(drapeau("issues").global(false))
         .arg(valeur("answer", "QUESTION=ANSWER").action(ArgAction::Append))
+        .arg(valeur("preview", "QUESTION").conflicts_with("issues"))
         .arg(valeur("lang", "CODE").value_parser(NonEmptyStringValueParser::new()))
         .arg(valeur("set", "MODULE.SETTING=VALUE").action(ArgAction::Append));
     let help = Command::new("help")

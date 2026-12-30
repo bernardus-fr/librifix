@@ -12,6 +12,7 @@ help-lang = "The language of the book, such as fr or en"
 help-set = "Changes a setting for this time only, such as reader.convention=braces"
 help-issues = "Lists only the doubts, with their possible answers"
 help-answer = "Answers a question of --issues, such as 4=b. Repeat it to give several"
+help-preview = "Shows what each answer to a question would change, such as 4, 4.2 or 2=a:chapter 3"
 help-verbose = "Shows everything, including the details of each step"
 help-debug = "Also shows the decisions of the program, to look for a problem"
 help-quiet = "Shows only what blocks"
@@ -30,6 +31,7 @@ Examples:
   librifix inspect my_book
   librifix inspect my_book -v
   librifix inspect my_book --issues
+  librifix inspect my_book --preview 4
   librifix inspect my_book --issues --answer 4=b
   librifix inspect my_book --set reader.convention=braces
   librifix inspect my_book -d 2> log.txt     keeps the logs in a file"""
@@ -98,6 +100,32 @@ topic-structure = "The structure of the book"
 topic-notes = "The footnotes"
 topic-text = "The text"
 topic-other = "The rest"
+
+# Consequences of an answer
+quoted = "\"{text}\""
+preview-same = "the book does not change"
+preview-added = "enters the book: {parts}"
+preview-removed = "leaves the book: {parts}"
+preview-moved = "{parts}: from {from} to {to}"
+preview-moved-in = "{parts}: into {to}"
+preview-moved-out = "{parts}: out of {from}"
+preview-outside = "the book"
+preview-changed = "the text or the footnotes change: {parts}"
+preview-unblocked = "nothing blocks any more"
+preview-renamed = "{before} becomes {after}"
+preview-order = "new order: {parts}"
+preview-order-in = "new order in {in}: {parts}"
+preview-more = "and {count} more"
+preview-notes-one = "with {count} footnote"
+preview-notes-many = "with {count} footnotes"
+preview-gone-one = "{count} other doubt goes away"
+preview-gone-many = "{count} other doubts go away"
+preview-new-one = "{count} doubt appears:"
+preview-new-many = "{count} doubts appear:"
+preview-left-one = "{count} question left"
+preview-left-many = "{count} questions left"
+preview-none-left = "no question left"
+preview-how = "Nothing is chosen yet. To answer, replace --preview with --answer, such as --answer {question}=b."
 
 # Errors
 error = "Error:"

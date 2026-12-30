@@ -1,11 +1,11 @@
 //! La réponse pour les humains.
 
-use librifix_contrat::livre::{Livre, Partie};
+use librifix_contrat::livre::{Livre, Partie, texte_seul};
 use librifix_contrat::signalement::{Gravite, Signalement};
 use librifix_core::chaine::execution::Resultat;
 
 use crate::arguments::Communes;
-use crate::bilan::{Bilan, texte_seul};
+use crate::bilan::Bilan;
 use crate::langue::Langue;
 
 /// Au-delà, les signalements de même code sont regroupés (SIG-5).
@@ -133,7 +133,7 @@ fn montrer_bilan(bilan: Bilan, langue: &Langue) -> String {
     comptes.collect::<Vec<String>>().join(", ")
 }
 
-fn raccourcir(titre: &str) -> String {
+pub fn raccourcir(titre: &str) -> String {
     if titre.chars().count() <= TITRE {
         return titre.to_string();
     }

@@ -20,5 +20,6 @@ Version 2 is a complete rewrite in Rust. It cannot make a book yet.
 - Footnotes of a whole part or of the whole book can be kept together, in `notes part 1.txt`, in `notes.txt` or at the end of `part 1.txt`: each one goes to the chapter that references it
 - `librifix inspect my_book --issues` lists every doubt, grouped by topic, with the possible answers and how to correct your files
 - `--answer 4=b` answers one of these doubts and reads the book again. Your files never change, and nothing is saved yet
+- `--preview 4` shows what each answer to a doubt would change in the book, before you choose
 - Old text encodings are recognized: UTF-16, Windows-1252 and Windows-1250
 - Messages in French and English

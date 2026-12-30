@@ -3,6 +3,7 @@
 //! Aucune règle sur les livres ici : leur place est dans le core ou dans un module.
 
 mod affichage;
+mod apercu;
 mod arguments;
 mod bilan;
 mod doutes;
@@ -110,15 +111,29 @@ fn inspection(
     };
     match reponses::lire(&lecture, &choix.reponses) {
         Ok(Err(refus)) => refuser(&refus, langue, communes),
-        Ok(Ok(resultat)) => {
+        Ok(Ok(lu)) => {
+            let resultat = &lu.resultat;
             let mut signalements = resultat.signalements.iter();
             let bloque = signalements.any(|s| s.gravite == Gravite::Bloquant);
             let code = if bloque { ECHEC } else { REUSSI };
+            if let Some(voulue) = &choix.apercu {
+                let apercu = match reponses::essayer(&lecture, &lu, voulue) {
+                    Ok(Ok(apercu)) => apercu,
+                    Ok(Err(refus)) => return refuser(&refus, langue, communes),
+                    Err(cause) => return echouer(&cause, langue, communes),
+                };
+                repondre(&if communes.json {
+                    sortie_json::apercu(&apercu, resultat, code)
+                } else {
+                    apercu::montrer(&apercu, resultat, langue, communes)
+                })?;
+                return Ok(code);
+            }
             repondre(&match (choix.doutes, communes.json) {
-                (true, true) => sortie_json::doutes(&resultat, code),
-                (true, false) => doutes::montrer(&resultat, langue, communes),
-                (false, true) => sortie_json::inspection(&resultat, code),
-                (false, false) => affichage::inspection(&resultat, langue, communes),
+                (true, true) => sortie_json::doutes(resultat, code),
+                (true, false) => doutes::montrer(resultat, langue, communes),
+                (false, true) => sortie_json::inspection(resultat, code),
+                (false, false) => affichage::inspection(resultat, langue, communes),
             })?;
             Ok(code)
         }

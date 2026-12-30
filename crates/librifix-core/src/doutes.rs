@@ -83,8 +83,7 @@ pub fn choisir(
     reponse: &str,
     texte: Option<&str>,
 ) -> Result<Vec<Signalement>, Refus> {
-    let questions = questions(signalements);
-    let doutes = chercher(&questions, question).ok_or(Refus::QuestionInconnue(questions.len()))?;
+    let doutes = trouver(signalements, question)?.signalements;
     let possibles = &doutes[0].reponses;
     let trouvee = lettre(reponse).and_then(|rang| possibles.get(rang));
     let trouvee = trouvee.or_else(|| possibles.iter().find(|r| r.code == reponse));
@@ -109,21 +108,38 @@ pub fn choisir(
     Ok(doutes.iter().map(avec_choix).collect())
 }
 
-fn chercher<'a>(questions: &[Question<'a>], voulue: &str) -> Option<Vec<&'a Signalement>> {
-    let mut tous = questions.iter().flat_map(|q| &q.signalements);
-    if let Some(doute) = tous.find(|doute| !voulue.is_empty() && doute.id == voulue) {
-        return Some(vec![doute]);
+/// Retrouve une question par son numéro, comme `4`, ou un seul de ses doutes, comme `4.2`, ou
+/// par un identifiant.
+///
+/// Échoue si aucune ne correspond.
+pub fn trouver<'a>(signalements: &'a [Signalement], voulue: &str) -> Result<Question<'a>, Refus> {
+    let questions = questions(signalements);
+    let inconnue = Refus::QuestionInconnue(questions.len());
+    chercher(questions, voulue).ok_or(inconnue)
+}
+
+fn chercher<'a>(questions: Vec<Question<'a>>, voulue: &str) -> Option<Question<'a>> {
+    let par_id = questions.iter().find_map(|question| {
+        let mut doutes = question.signalements.iter();
+        let doute = doutes.find(|doute| !doute.id.is_empty() && doute.id == voulue)?;
+        Some(Question {
+            signalements: vec![doute],
+            ..question.clone()
+        })
+    });
+    if par_id.is_some() {
+        return par_id;
     }
     let (numero, rang) = match voulue.split_once('.') {
         Some((numero, rang)) => (numero, Some(rang.parse::<usize>().ok()?)),
         None => (voulue, None),
     };
     let numero: usize = numero.parse().ok()?;
-    let doutes = &questions.get(numero.checked_sub(1)?)?.signalements;
-    match rang {
-        Some(rang) => Some(vec![*doutes.get(rang.checked_sub(1)?)?]),
-        None => Some(doutes.clone()),
+    let mut question = questions.into_iter().nth(numero.checked_sub(1)?)?;
+    if let Some(rang) = rang {
+        question.signalements = vec![*question.signalements.get(rang.checked_sub(1)?)?];
     }
+    Some(question)
 }
 
 /// Rend 0 pour `a`, 1 pour `b`...

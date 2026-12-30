@@ -49,6 +49,7 @@ librifix-core/               LE CHEF D'ATELIER
 │   └── atelier.rs           garder et retrouver le résultat de chaque étape
 ├── doutes.rs                ranger les doutes en questions
 ├── reperes.rs               retrouver une question à la lecture suivante
+├── comparaison.rs           dire ce qui change entre deux lectures
 └── compte_rendu.rs          décider du résultat (étape 3, avec les verdicts)
 
 librifix-cli/                LA COMMANDE
@@ -144,6 +145,8 @@ Il rassemble tous les problèmes avant de répondre, pour que tu les corriges en
 **`atelier.rs`** range chaque résultat dans un dossier numéroté, avec une **empreinte** : un résumé de tout ce qui a compté pour le produire (l'entrée, les réglages, les métadonnées que le module lit, sa version, et le contenu du dossier pour un module externe). Si l'empreinte n'a pas bougé, le résultat est encore bon. C'est le principe de `make`, mais avec le contenu des fichiers au lieu de leur date. Les signalements sont rangés avec le résultat : une étape reprise doit redire ses avertissements, sinon ils disparaîtraient au deuxième lancement.
 
 **`doutes.rs`** fait des questions de tout ce qui est à vérifier ou bloquant. Il les range par sujet et réunit celles qui se ressemblent, sans comprendre ce qu'elles disent. Il reçoit aussi les réponses, vérifie qu'elles sont possibles, et dit après la lecture ce qu'elles sont devenues. `inspect --issues` les montre, `review` les posera.
+
+**`comparaison.rs`** compare deux lectures du même livre, avant et après une réponse. Il ne sait pas ce que la réponse voulait dire : il regarde quelles parties ont bougé, quels textes ont changé, et quels doutes sont partis ou venus.
 
 **`reperes.rs`** donne un identifiant à chaque doute, calculé à partir de son contenu, et le retrouve à la lecture suivante. S'il n'est pas certain que ce soit le même, il ne rend rien : mieux vaut reposer une question que lui donner la réponse d'une autre.
 

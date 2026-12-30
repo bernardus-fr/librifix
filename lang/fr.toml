@@ -12,6 +12,7 @@ help-lang = "La langue du livre, comme fr ou en"
 help-set = "Change un réglage pour cette fois, comme reader.convention=braces"
 help-issues = "Liste seulement les doutes, avec leurs réponses possibles"
 help-answer = "Répond à une question de --issues, comme 4=b. À répéter pour en donner plusieurs"
+help-preview = "Montre ce que changerait chaque réponse à une question, comme 4, 4.2 ou 2=a:chapitre 3"
 help-verbose = "Montre tout, y compris le détail des étapes"
 help-debug = "Montre aussi les décisions du programme, pour chercher un problème"
 help-quiet = "Ne montre que ce qui bloque"
@@ -30,6 +31,7 @@ Exemples :
   librifix inspect mon_livre
   librifix inspect mon_livre -v
   librifix inspect mon_livre --issues
+  librifix inspect mon_livre --preview 4
   librifix inspect mon_livre --issues --answer 4=b
   librifix inspect mon_livre --set reader.convention=braces
   librifix inspect mon_livre -d 2> journal.txt     garde les logs dans un fichier"""
@@ -98,6 +100,32 @@ topic-structure = "La structure du livre"
 topic-notes = "Les notes"
 topic-text = "Le texte"
 topic-other = "Le reste"
+
+# Conséquences d'une réponse
+quoted = "« {text} »"
+preview-same = "le livre ne change pas"
+preview-added = "entre dans le livre : {parts}"
+preview-removed = "sort du livre : {parts}"
+preview-moved = "{parts} : de {from} à {to}"
+preview-moved-in = "{parts} : dans {to}"
+preview-moved-out = "{parts} : hors de {from}"
+preview-outside = "le livre"
+preview-changed = "le texte ou les notes changent : {parts}"
+preview-unblocked = "plus rien ne bloque"
+preview-renamed = "{before} devient {after}"
+preview-order = "nouvel ordre : {parts}"
+preview-order-in = "nouvel ordre dans {in} : {parts}"
+preview-more = "et {count} de plus"
+preview-notes-one = "avec {count} note"
+preview-notes-many = "avec {count} notes"
+preview-gone-one = "{count} autre doute disparaît"
+preview-gone-many = "{count} autres doutes disparaissent"
+preview-new-one = "{count} doute apparaît :"
+preview-new-many = "{count} doutes apparaissent :"
+preview-left-one = "reste {count} question"
+preview-left-many = "reste {count} questions"
+preview-none-left = "plus aucune question"
+preview-how = "Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer {question}=b."
 
 # Erreurs
 error = "Erreur :"
