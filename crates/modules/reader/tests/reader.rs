@@ -1091,6 +1091,8 @@ fn fic_12_l_ordre_des_reglages_l_emporte_sur_la_table() {
         "part-1[Partie I: part-1/chapter-2 part-1/chapter-1]"
     );
     assert_eq!(compter(&lu, "order-from-contents"), 0);
+    // L'utilisateur a déjà répondu : il n'y a plus de question.
+    assert!(contradictions(&lu).is_empty());
 }
 
 // Dossiers
@@ -1356,26 +1358,6 @@ fn fic_14_la_table_ne_prend_pas_une_division_pour_un_chapitre() {
 }
 
 #[test]
-fn fic_14_les_dossiers_l_emportent_sur_la_table() {
-    let lu = lire(&[
-        ("partie1/chapitre1.txt", &format!("Enfance\n\nUn\n{LONG}")),
-        ("partie2/chapitre1.txt", "Guerre"),
-        ("Partie1/index.txt", "Rien"),
-        ("index.txt", "Tome I\n  Guerre\n  Enfance\n    Un"),
-    ]);
-    let attendu = "part-1[Partie 1: part-1/chapter-1] part-2[Partie 2: part-2/chapter-1]";
-    assert_eq!(plan(&lu.livre.parties), attendu);
-    // Les titres à l'intérieur des chapitres servent, eux.
-    let un = &lu.livre.parties[0].sous_parties[0].blocs[0];
-    assert_eq!(montrer_bloc(un), "h2 Un");
-    assert_eq!(compter(&lu, "contents-divisions-unused"), 1);
-    assert_eq!(compter(&lu, "order-from-contents"), 0);
-    // La table du livre est à la racine, avant celle d'un dossier.
-    let codes = lu.codes();
-    assert!(codes.contains(&"duplicate-contents Partie1/index.txt".to_string()));
-}
-
-#[test]
 fn img_3_l_image_la_plus_proche_l_emporte() {
     let lu = lire(&[
         (
@@ -1458,9 +1440,9 @@ fn fic_16_un_fichier_coupe_donne_le_meme_livre_que_des_dossiers() {
     assert_eq!(plan(&coupes.livre.parties), attendu);
     // Les signalements donnent la vraie ligne du fichier.
     let codes = [
-        "division-title-from-folder partie2.txt",
         "end-notes-found partie1.txt:10",
         "end-notes-guessed partie1.txt:16",
+        "division-title-from-folder partie2.txt",
     ];
     assert_eq!(coupes.codes(), codes);
     let ligne = |partie: &librifix_contrat::livre::Partie| {
@@ -1565,11 +1547,13 @@ fn fic_16_un_chapitre_vide_reste_un_chapitre() {
 }
 
 #[test]
-fn fic_16_seul_un_fichier_coupe_a_un_titre_sur_deux_lignes() {
-    // Dans `chapitre1.txt`, le titre est la première ligne (TXT-4).
+fn txt_4_un_titre_peut_suivre_le_nom_du_chapitre() {
     let lu = lire(&[("chapitre1.txt", "Chapitre 1\nEnfance\n\nTexte.")]);
-    assert_eq!(montrer(&lu.livre.parties[0].titre), "Chapitre 1");
-    assert_eq!(lu.blocs()[0], "p Enfance");
+    assert_eq!(montrer(&lu.livre.parties[0].titre), "Chapitre 1⏎Enfance");
+    assert_eq!(lu.blocs(), ["p Texte."]);
+    // Sans le nom du chapitre, le titre est la première ligne, et elle seule.
+    let lu = lire(&[("chapitre1.txt", "Enfance\nLondres\n\nTexte.")]);
+    assert_eq!(montrer(&lu.livre.parties[0].titre), "Enfance");
     // Une note n'est pas un titre, même si elle commence par un chiffre.
     let texte = "# A\n\nTexte (1).\n\nChapitre 2\n1) Une note seule";
     let lu = lire_avec(&options("parentheses", ""), &[("partie1.txt", texte)]);
@@ -1692,6 +1676,568 @@ fn txt_13_la_table_trouve_les_deux_lignes_d_un_titre() {
     let enfance = &lu.livre.parties[0].sous_parties[0];
     assert_eq!(montrer_bloc(&enfance.blocs[0]), "h2 Un");
     assert_eq!(compter(&lu, "contents-line-unknown"), 0);
+}
+
+// Croiser les dossiers et la table
+
+/// Deux parties dans des dossiers, avec une introduction pour le livre et pour la première.
+fn livre_croise(table: &str) -> commun::Lu {
+    lire(&[
+        ("introduction.txt", "Avant tout"),
+        ("partie1/introduction.txt", "Ouverture"),
+        ("partie1/chapitre1.txt", "Enfance"),
+        ("partie1/chapitre2.txt", "École"),
+        ("partie2/chapitre1.txt", "Guerre"),
+        ("partie2/chapitre2.txt", "Paix"),
+        ("épilogue.txt", "Fin"),
+        ("index.txt", table),
+    ])
+}
+
+/// Rend les anomalies, sauf le bilan de la table et la note sur l'ordre.
+fn desaccords(lu: &commun::Lu) -> Vec<String> {
+    let mut codes = lu.codes();
+    codes.retain(|code| !code.starts_with("contents-read") && !code.starts_with("order-from"));
+    codes
+}
+
+const PARTIE_1: &str = "part-1/introduction part-1/chapter-1 part-1/chapter-2";
+const PARTIE_2: &str = "part-2/chapter-1 part-2/chapter-2";
+
+#[test]
+fn fic_17_la_table_donne_leur_titre_aux_dossiers() {
+    for (table, titres) in [
+        // Le nom du dossier, écrit autrement.
+        (
+            "Avant tout\nPartie I : Les débuts\n  Introduction\n  Chapitre 1\n  Chapitre 2\n\
+             PARTIE 2 - La fin\n  Chapitre 1\n  Chapitre 2\nÉpilogue",
+            ["Partie I : Les débuts", "PARTIE 2 - La fin"],
+        ),
+        // Sans retrait.
+        (
+            "Introduction\nPartie 1\nIntroduction\nChapitre 1\nChapitre 2\n\
+             Partie 2\nChapitre 1\nChapitre 2\nÉpilogue",
+            ["Partie 1", "Partie 2"],
+        ),
+        // Un nom sans numéro, avec et sans retrait : ses chapitres le font reconnaître.
+        (
+            "Avant tout\nPremière partie\n  Ouverture\n  Enfance\n  École\n\
+             Deuxième partie\n  Guerre\n  Paix\nFin",
+            ["Première partie", "Deuxième partie"],
+        ),
+        (
+            "Avant tout\nPremière partie\nOuverture\nEnfance\nÉcole\n\
+             Deuxième partie\nGuerre\nPaix\nFin",
+            ["Première partie", "Deuxième partie"],
+        ),
+        (
+            "Avant tout\nLes débuts\n  Ouverture\n  Enfance\n  École\nLa fin\n  Guerre\n  Paix\nFin",
+            ["Les débuts", "La fin"],
+        ),
+    ] {
+        let lu = livre_croise(table);
+        let attendu = format!(
+            "introduction part-1[{}: {PARTIE_1}] part-2[{}: {PARTIE_2}] epilogue",
+            titres[0], titres[1]
+        );
+        assert_eq!(plan(&lu.livre.parties), attendu, "{table}");
+        let aucun: [&str; 0] = [];
+        assert_eq!(desaccords(&lu), aucun, "{table}");
+    }
+}
+
+#[test]
+fn fic_17_la_table_donne_l_ordre_des_dossiers() {
+    let table = "Partie 2\n  Chapitre 2\n  Chapitre 1\nAvant tout\nPartie 1\n  Ouverture\n  École\n  Enfance";
+    let lu = livre_croise(table);
+    let attendu = "part-2[Partie 2: part-2/chapter-2 part-2/chapter-1] introduction \
+                   part-1[Partie 1: part-1/introduction part-1/chapter-2 part-1/chapter-1] epilogue";
+    // L'épilogue oublié reste après la partie 2, qui le précède d'habitude.
+    let lu_plan = plan(&lu.livre.parties);
+    assert_eq!(
+        lu_plan.replace(" epilogue", ""),
+        attendu.replace(" epilogue", "")
+    );
+    assert_eq!(compter(&lu, "order-from-contents"), 1);
+
+    // Elle lève le doute sur des dossiers sans numéro.
+    let fichiers = |table| {
+        lire(&[
+            ("deuxième partie/chapitre1.txt", "B"),
+            ("première partie/chapitre1.txt", "A"),
+            ("index.txt", table),
+        ])
+    };
+    let lu = fichiers("Première partie\n  A\nDeuxième partie\n  B");
+    let attendu =
+        "part-1[Première partie: part-1/chapter-1] part-2[Deuxième partie: part-2/chapter-1]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    assert_eq!(compter(&lu, "division-order-unknown"), 0);
+    // Une table qui n'en cite qu'un laisse le doute sur l'autre.
+    let lu = fichiers("Première partie\n  A");
+    assert_eq!(compter(&lu, "division-order-unknown"), 1);
+
+    // L'ordre des réglages l'emporte toujours.
+    let options = options("librifix", "order = [\"partie1\", \"partie2\"]");
+    let fichiers = [
+        ("partie1/chapitre1.txt", "A"),
+        ("partie2/chapitre1.txt", "B"),
+        ("index.txt", "Partie 2 : Deux\n  B\nPartie 1 : Un\n  A"),
+    ];
+    let lu = lire_avec(&options, &fichiers);
+    let attendu =
+        "part-1[Partie 1 : Un: part-1/chapter-1] part-2[Partie 2 : Deux: part-2/chapter-1]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    // Elle répond aussi à la question que pose cette contradiction.
+    assert!(contradictions(&lu).is_empty());
+}
+
+#[test]
+fn fic_17_le_dossier_l_emporte_et_le_desaccord_est_dit() {
+    // La table met « École » dans la partie 2, et « Paix » hors des parties.
+    let table =
+        "Avant tout\nPartie 1\n  Ouverture\n  Enfance\nPartie 2\n  École\n  Guerre\nPaix\nFin";
+    let lu = livre_croise(table);
+    let attendu =
+        format!("introduction part-1[Partie 1: {PARTIE_1}] part-2[Partie 2: {PARTIE_2}] epilogue");
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    let attendus = [
+        "contents-other-folder partie1/chapitre2.txt",
+        "contents-outside-division partie2/chapitre2.txt",
+    ];
+    assert_eq!(desaccords(&lu), attendus);
+    assert_eq!(lu.signalements[1].valeurs["text"], "Partie 2");
+
+    // Un chapitre oublié n'est pas un désaccord : c'est un oubli.
+    let table = "Avant tout\nPartie 1\n  Ouverture\n  Enfance\nPartie 2\n  Guerre\n  Paix\nFin";
+    let lu = livre_croise(table);
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    assert_eq!(desaccords(&lu), ["not-in-contents partie1/chapitre2.txt"]);
+}
+
+#[test]
+fn fic_17_la_table_ajoute_des_divisions_autour_des_dossiers() {
+    // Un tome autour des deux parties, une section dans la première.
+    let table = "Avant tout\nTome I\n  Partie 1\n    Ouverture\n    Section A\n      Enfance\n      École\n  \
+                 Partie 2\n    Guerre\n    Paix\nFin";
+    let lu = livre_croise(table);
+    let attendu = "introduction part-1[Tome I: \
+                   part-1/part-1[Partie 1: part-1/part-1/introduction \
+                   part-1/part-1/part-1[Section A: part-1/part-1/part-1/chapter-1 part-1/part-1/part-1/chapter-2]] \
+                   part-1/part-2[Partie 2: part-1/part-2/chapter-1 part-1/part-2/chapter-2]] epilogue";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    let aucun: [&str; 0] = [];
+    assert_eq!(desaccords(&lu), aucun);
+
+    // Le même contenu que la partie : le titre est dedans, pas autour.
+    let table =
+        "Partie 1\n  Les débuts\n    Ouverture\n    Enfance\n    École\nPartie 2\n  Guerre\n  Paix";
+    let lu = livre_croise(table);
+    assert!(plan(&lu.livre.parties).contains("part-1[Partie 1: part-1/part-1[Les débuts: "));
+
+    // Une division qui mélange deux dossiers ne peut pas exister.
+    let table = "Partie 1\n  Ouverture\n  Enfance\nLe milieu\n  École\n  Guerre\nPartie 2\n  Paix";
+    let lu = livre_croise(table);
+    assert_eq!(compter(&lu, "contents-division-unused"), 1);
+    let sans_epilogue = plan(&lu.livre.parties).replace(" epilogue", "");
+    assert!(sans_epilogue.contains(PARTIE_1) && sans_epilogue.contains(PARTIE_2));
+}
+
+#[test]
+fn fic_17_chaque_livre_a_sa_partie_1() {
+    let lu = lire(&[
+        ("livre1/partie1/chapitre1.txt", "A"),
+        ("livre2/partie1/chapitre1.txt", "B"),
+        (
+            "index.txt",
+            "Livre 2 : Fin\n  Partie 1 : Deux\n    Chapitre 1\nLivre 1 : Début\n  Partie 1 : Un\n    Chapitre 1",
+        ),
+    ]);
+    let attendu = "part-2[Livre 2 : Fin: part-2/part-1[Partie 1 : Deux: part-2/part-1/chapter-1]] \
+                   part-1[Livre 1 : Début: part-1/part-1[Partie 1 : Un: part-1/part-1/chapter-1]]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    // Le livre 2 avant le livre 1 : la table contredit les numéros.
+    assert_eq!(desaccords(&lu), ["contents-order-differs livre1"]);
+}
+
+#[test]
+fn fic_17_le_titre_ecrit_dans_la_partie_est_garde() {
+    let lire_titre = |titre: &str, table: &str| {
+        let lu = lire(&[
+            ("partie1/partie1.txt", titre),
+            ("partie1/chapitre1.txt", "Enfance"),
+            ("index.txt", table),
+        ]);
+        (montrer(&lu.livre.parties[0].titre), desaccords(&lu))
+    };
+    for (titre, table) in [
+        ("Les débuts", "Partie 1 : LES DEBUTS\n  Enfance"),
+        ("Les débuts", "Partie 1\n  Enfance"),
+        ("Partie 1", "Partie 1 : Les débuts\n  Enfance"),
+        ("Les débuts", "Les débuts\nEnfance"),
+        ("Partie 1 : Les débuts", "Les débuts\n  Enfance"),
+    ] {
+        let (lu, codes) = lire_titre(titre, table);
+        assert_eq!(lu, titre);
+        assert!(codes.is_empty(), "{table} : {codes:?}");
+    }
+    let (titre, codes) = lire_titre("Les débuts", "Partie 1 : La fin\n  Enfance");
+    assert_eq!(titre, "Les débuts");
+    assert_eq!(codes, ["contents-title-differs partie1"]);
+    // La partie et son chapitre ont le même titre : la ligne est celle du chapitre.
+    let (_, codes) = lire_titre("Enfance", "Partie 1\n  Enfance");
+    assert!(codes.is_empty(), "{codes:?}");
+}
+
+#[test]
+fn fic_15_la_table_dit_ce_que_contient_une_partie_sans_dossier() {
+    let fichiers = |table| {
+        lire(&[
+            ("partie1.txt", "Les débuts\n\nQuelques mots."),
+            ("partie2.txt", "La fin"),
+            ("chapitre1.txt", "Enfance"),
+            ("chapitre2.txt", "Guerre"),
+            ("épilogue.txt", "Épilogue"),
+            ("index.txt", table),
+        ])
+    };
+    for table in [
+        "Partie 1\n  Enfance\nPartie 2\n  Guerre\nÉpilogue",
+        "Partie 1\nEnfance\nPartie 2\nGuerre\nÉpilogue",
+        "Les débuts\nEnfance\nLa fin\nGuerre\nÉpilogue",
+    ] {
+        let lu = fichiers(table);
+        let attendu =
+            "part-1[Les débuts: part-1/chapter-1] part-2[La fin: part-2/chapter-2] epilogue";
+        assert_eq!(plan(&lu.livre.parties), attendu, "{table}");
+        assert_eq!(
+            montrer_bloc(&lu.livre.parties[0].blocs[0]),
+            "p Quelques mots."
+        );
+        assert_eq!(lu.codes(), ["contents-read index.txt"], "{table}");
+    }
+    // Si la table ne la cite pas, son texte n'aurait pas de place : c'est bloquant.
+    let lu = fichiers("Partie 1\n  Enfance\nGuerre\nÉpilogue");
+    let codes = lu.codes();
+    assert!(
+        codes.contains(&"division-without-folder partie2.txt".to_string()),
+        "{codes:?}"
+    );
+    let bloquants = lu.signalements.iter();
+    assert_eq!(
+        bloquants.filter(|s| s.gravite == Gravite::Bloquant).count(),
+        1
+    );
+}
+
+#[test]
+fn fic_17_une_table_dans_un_dossier_passe_apres_celle_du_livre() {
+    let lu = lire(&[
+        ("Partie1/index.txt", "Rien"),
+        ("Partie1/chapitre1.txt", &format!("Enfance\n\nUn\n{LONG}")),
+        ("index.txt", "Partie 1\n  Enfance\n    Un"),
+    ]);
+    let un = &lu.livre.parties[0].sous_parties[0].blocs[0];
+    assert_eq!(montrer_bloc(un), "h2 Un");
+    assert_eq!(lu.codes()[0], "duplicate-contents Partie1/index.txt");
+}
+
+#[test]
+fn fic_17_la_table_leve_les_doutes_qu_elle_explique() {
+    let fichiers = |table| {
+        lire(&[
+            ("chapitre1.txt", "Seul"),
+            ("partie1.txt", "Chapitre 2\n\na\n\n# Zoé\n\nb"),
+            ("partie1/chapitre3.txt", "Trois"),
+            ("index.txt", table),
+        ])
+    };
+    let lu = fichiers("Seul\nPartie 1\n  Chapitre 2\n  Zoé\n  Trois");
+    let aucun: [&str; 0] = [];
+    assert_eq!(desaccords(&lu), aucun);
+    let attendu = "chapter-1 part-1[Partie 1: part-1/chapter-2 part-1/chapter part-1/chapter-3]";
+    assert_eq!(plan(&lu.livre.parties), attendu);
+    let lu = fichiers("Partie 1\n  Chapitre 2\n  Trois");
+    assert_eq!(compter(&lu, "chapters-outside-divisions"), 1);
+    assert_eq!(compter(&lu, "chapter-order-unknown"), 1);
+}
+
+/// Des chapitres dans leurs dossiers, avec leur titre, et une table.
+fn livre_range(fichiers: &[(&str, &str)], table: &str) -> (String, Vec<String>) {
+    let mut fichiers = fichiers.to_vec();
+    fichiers.push(("index.txt", table));
+    let lu = lire(&fichiers);
+    (plan(&lu.livre.parties), desaccords(&lu))
+}
+
+#[test]
+fn fic_17_un_titre_sans_nom_trouve_le_dossier_le_plus_proche() {
+    let aucun: [&str; 0] = [];
+    // « Les débuts » a les mêmes chapitres que la partie, et presque ceux du livre.
+    let fichiers = [
+        ("livre1/partie1/chapitre1.txt", "A"),
+        ("livre1/partie1/chapitre2.txt", "B"),
+        ("livre1/chapitre3.txt", "C"),
+    ];
+    let (lu, _) = livre_range(&fichiers, "Les débuts\n  A\n  B\nC");
+    assert!(lu.starts_with("part-1[Livre 1: "), "{lu}");
+    assert!(lu.contains("part-1/part-1[Les débuts: "), "{lu}");
+    // Un chapitre mal placé n'empêche pas de reconnaître les deux parties.
+    let table = "Les débuts\n  Ouverture\n  Enfance\nLa fin\n  École\n  Guerre\n  Paix\nFin";
+    let lu = livre_croise(table);
+    let codes = desaccords(&lu);
+    assert_eq!(codes, ["contents-other-folder partie1/chapitre2.txt"]);
+    assert_eq!(montrer(&lu.livre.parties[1].titre), "Les débuts");
+    assert_eq!(montrer(&lu.livre.parties[2].titre), "La fin");
+    // La table peut ne citer que les parties.
+    let table = "Partie 1 : Un\nPartie 2 : Deux";
+    let lu = livre_croise(table);
+    assert_eq!(montrer(&lu.livre.parties[2].titre), "Partie 2 : Deux");
+    assert_eq!(desaccords(&lu), aucun);
+}
+
+#[test]
+fn fic_17_les_divisions_de_la_table_gardent_leur_ordre_et_leur_contenu() {
+    let fichiers = [
+        ("partie1/chapitre1.txt", "A"),
+        ("partie1/chapitre2.txt", "B"),
+        ("partie1/chapitre3.txt", "C"),
+        ("partie1/chapitre4.txt", "D"),
+        ("partie2/partie2.txt", "Sans chapitre"),
+    ];
+    // Deux divisions de même contenu : la première entoure la seconde. La partie 2, qui n'est
+    // pas citée, reste dehors et à la fin.
+    let table = "Tome I\n  Époque\n    Partie 1\n      A\n      B\n      C\n      D";
+    let (lu, _) = livre_range(&fichiers, table);
+    assert!(
+        lu.starts_with("part-1[Tome I: part-1/part-1[Époque: "),
+        "{lu}"
+    );
+    assert!(lu.ends_with("]]] part-2"), "{lu}");
+    // B, oublié, reste avec A dans sa section.
+    let table = "Partie 1\n  Section A\n    A\n    C\n  Section B\n    D";
+    let (lu, codes) = livre_range(&fichiers, table);
+    let attendu = "part-1[Partie 1: \
+                   part-1/part-1[Section A: part-1/part-1/chapter-1 part-1/part-1/chapter-2 part-1/part-1/chapter-3] \
+                   part-1/part-2[Section B: part-1/part-2/chapter-4]] part-2";
+    assert_eq!(lu, attendu);
+    assert_eq!(codes, ["not-in-contents partie1/chapitre2.txt"]);
+    // Un chapitre mal placé ne déplace pas toute sa partie.
+    let table = "Partie 2\n  École\n  Guerre\n  Paix\nPartie 1\n  Ouverture\n  Enfance";
+    let lu = plan(&livre_croise(table).livre.parties);
+    assert!(lu.find("part-2[") < lu.find("part-1["), "{lu}");
+}
+
+#[test]
+fn fic_17_une_partie_est_cherchee_la_ou_la_table_en_est() {
+    let aucun: [&str; 0] = [];
+    let fichiers = [
+        ("introduction.txt", "Avant"),
+        ("partie1/introduction.txt", "Ouverture"),
+        ("partie1/chapitre1.txt", "A"),
+        ("partie1/épilogue.txt", "Sortie"),
+        ("épilogue.txt", "Fin"),
+    ];
+    let dedans = "part-1[Partie 1: part-1/introduction part-1/chapter-1 part-1/epilogue]";
+    for (table, attendu) in [
+        // Après les chapitres en retrait, on est sorti de la partie.
+        (
+            "Partie 1\n  A\nIntroduction\nÉpilogue",
+            format!("{dedans} introduction epilogue"),
+        ),
+        // Sans retrait, on y est encore.
+        (
+            "Partie 1\nIntroduction\nA",
+            format!("introduction {dedans} epilogue"),
+        ),
+    ] {
+        let (lu, codes) = livre_range(&fichiers, table);
+        assert_eq!(lu, attendu, "{table}");
+        assert_eq!(codes, aucun, "{table}");
+    }
+}
+
+#[test]
+fn fic_17_un_titre_de_partie_peut_etre_celui_d_un_chapitre() {
+    let aucun: [&str; 0] = [];
+    let fichiers = |titre| {
+        [
+            ("partie1/partie1.txt", titre),
+            ("partie1/chapitre1.txt", "Enfance"),
+            ("partie1/chapitre2.txt", "École"),
+        ]
+    };
+    let (_, codes) = livre_range(&fichiers("Enfance"), "Enfance\nÉcole");
+    assert_eq!(codes, aucun);
+    // Le titre sans son numéro, et sans retrait.
+    let (_, codes) = livre_range(
+        &fichiers("Partie 1 : Les débuts"),
+        "Les débuts\nEnfance\nÉcole",
+    );
+    assert_eq!(codes, aucun);
+}
+
+#[test]
+fn fic_17_un_doute_a_moitie_explique_reste_un_doute() {
+    let fichiers = [
+        ("chapitre1.txt", "A"),
+        ("chapitre2.txt", "B"),
+        ("partie1/chapitre3.txt", "C"),
+        ("partie2/notes.txt", "[1] Rien à noter."),
+    ];
+    let (_, codes) = livre_range(&fichiers, "A\nPartie 1\n  C\nPartie 2");
+    assert!(codes.contains(&"chapters-outside-divisions chapitre1.txt".to_string()));
+    // Un dossier sans aucun texte ne devient pas une partie vide.
+    assert!(
+        codes.contains(&"contents-division-unused index.txt".to_string()),
+        "{codes:?}"
+    );
+}
+
+#[test]
+fn fic_17_une_partie_et_son_premier_chapitre_ont_le_meme_titre() {
+    let aucun: [&str; 0] = [];
+    let texte = format!("Enfance\n\nLondres\n{LONG}");
+    let fichiers = [
+        ("partie1/partie1.txt", "Enfance"),
+        ("partie1/chapitre1.txt", texte.as_str()),
+        ("partie1/chapitre2.txt", "École"),
+    ];
+    // Avec ou sans retrait, avec le nom du chapitre, ou citée une seule fois.
+    for table in [
+        "Enfance\n  Enfance\n    Londres\n  École",
+        "Enfance\nEnfance\n  Londres\nÉcole",
+        "Enfance\n  Chapitre 1 : Enfance\n    Londres\n  École",
+        "Enfance\n  Londres\nÉcole",
+    ] {
+        let (lu, codes) = livre_range(&fichiers, table);
+        assert_eq!(
+            lu, "part-1[Enfance: part-1/chapter-1 part-1/chapter-2]",
+            "{table}"
+        );
+        assert_eq!(codes, aucun, "{table}");
+    }
+    // Sans dossier, la table crée la division.
+    let plats = [
+        ("chapitre1.txt", texte.as_str()),
+        ("chapitre2.txt", "École"),
+    ];
+    let (lu, codes) = livre_range(&plats, "Enfance\n  Enfance\n    Londres\n  École");
+    assert_eq!(lu, "part-1[Enfance: part-1/chapter-1 part-1/chapter-2]");
+    assert_eq!(codes, aucun);
+    // Deux chapitres du même nom, dans deux parties.
+    let deux = [
+        ("partie1/partie1.txt", "Enfance"),
+        ("partie1/chapitre1.txt", "Enfance"),
+        ("partie2/partie2.txt", "La suite"),
+        ("partie2/chapitre1.txt", "Enfance"),
+    ];
+    for table in [
+        "Enfance\nEnfance\nLa suite\nEnfance",
+        "Enfance\n  Enfance\nLa suite\n  Enfance",
+    ] {
+        assert_eq!(livre_range(&deux, table).1, aucun, "{table}");
+    }
+    // Sans ligne pour chacun, c'est le chapitre qui est cité, et lui seul est oublié ailleurs.
+    assert_eq!(livre_range(&deux, "Enfance\nLa suite\nEnfance").1, aucun);
+    let codes = livre_range(&deux, "Enfance\n  Enfance\nLa suite").1;
+    assert_eq!(codes, ["not-in-contents partie2/chapitre1.txt"]);
+    // La deuxième partie a le titre d'un chapitre déjà cité.
+    let deux = [
+        ("partie1/partie1.txt", "Le début"),
+        ("partie1/chapitre1.txt", "Enfance"),
+        ("partie2/partie2.txt", "Enfance"),
+        ("partie2/chapitre1.txt", "Enfance"),
+    ];
+    for table in [
+        "Le début\nEnfance\nEnfance\nEnfance",
+        "Le début\n  Enfance\nEnfance\n  Enfance",
+    ] {
+        assert_eq!(livre_range(&deux, table).1, aucun, "{table}");
+    }
+}
+
+#[test]
+fn fic_17_un_intertitre_du_meme_nom_ne_cree_pas_de_division() {
+    let texte = format!("Enfance\n\nEnfance\n{LONG}");
+    let fichiers = [
+        ("chapitre1.txt", texte.as_str()),
+        ("chapitre2.txt", "École"),
+    ];
+    let (lu, _) = livre_range(&fichiers, "Enfance\n  Enfance\nÉcole");
+    assert_eq!(lu, "chapter-1 chapter-2");
+    // « Chapitre 1 : Enfance » ne peut pas être une division.
+    let fichiers = [("chapitre1.txt", "Enfance"), ("chapitre2.txt", "École")];
+    let (lu, _) = livre_range(&fichiers, "Chapitre 1 : Enfance\n  Enfance\nÉcole");
+    assert_eq!(lu, "chapter-1 chapter-2");
+}
+
+/// Rend les contradictions entre la table et les fichiers. Aucune ne doit bloquer.
+fn contradictions(lu: &commun::Lu) -> Vec<String> {
+    let structure = [
+        "contents-other-folder",
+        "contents-outside-division",
+        "contents-division-unused",
+        "contents-order-differs",
+    ];
+    let codes = lu.signalements.iter().zip(lu.codes());
+    let codes = codes.filter(|(s, _)| structure.contains(&s.code.as_str()));
+    codes
+        .map(|(signalement, code)| {
+            assert_eq!(signalement.gravite, Gravite::AVerifier, "{code}");
+            code
+        })
+        .collect()
+}
+
+#[test]
+fn fic_18_une_contradiction_est_a_verifier() {
+    // Un chapitre dans deux parties.
+    let table = "Partie 1\n  Enfance\nPartie 2\n  École\n  Guerre\nPaix";
+    let attendus = [
+        "contents-other-folder partie1/chapitre2.txt",
+        "contents-outside-division partie2/chapitre2.txt",
+    ];
+    assert_eq!(contradictions(&livre_croise(table)), attendus);
+    // Un ordre contraire aux numéros, pour des chapitres et pour des parties.
+    let table = "Partie 2\n  Paix\n  Guerre\nPartie 1\n  Enfance\n  École";
+    let attendus = [
+        "contents-order-differs partie2/chapitre1.txt",
+        "contents-order-differs partie1",
+    ];
+    assert_eq!(contradictions(&livre_croise(table)), attendus);
+    // Sans dossiers non plus.
+    let lu = livre_en_divisions("La paix\nEnfance\n  Un\nLa guerre");
+    assert_eq!(
+        contradictions(&lu),
+        ["contents-order-differs chapitre1.txt"]
+    );
+    // Un oubli, ou une introduction déplacée, ne contredit rien.
+    for table in [
+        "Partie 1\n  Enfance",
+        "Partie 1\n  Enfance\nAvant tout\nPartie 2\n  Guerre",
+    ] {
+        assert!(contradictions(&livre_croise(table)).is_empty(), "{table}");
+    }
+}
+
+#[test]
+fn fic_17_dans_un_fichier_coupe_l_ordre_du_texte_compte() {
+    let texte = "# Zoé\n\na\n\n# Ada\n\nb";
+    let lire_table = |table| lire(&[("partie1.txt", texte), ("index.txt", table)]);
+    assert!(contradictions(&lire_table("Partie 1\n  Zoé\n  Ada")).is_empty());
+    let lu = lire_table("Partie 1\n  Ada\n  Zoé");
+    assert_eq!(
+        contradictions(&lu),
+        ["contents-order-differs partie1.txt:1"]
+    );
+    // Le texte et la table sont d'accord : les numéros ne les contredisent pas.
+    let texte = "Chapitre 2\n\na\n\nChapitre 1\n\nb";
+    let lu = lire(&[
+        ("partie1.txt", texte),
+        ("index.txt", "Partie 1\n  Chapitre 2\n  Chapitre 1"),
+    ]);
+    assert!(contradictions(&lu).is_empty());
 }
 
 // Notes à répartir

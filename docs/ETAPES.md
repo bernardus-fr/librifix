@@ -84,7 +84,7 @@ Quinze lots s'y ajoutent, pour que les titres et les conventions se reconnaissen
 | **1.21** | `librifix help`, les options `-v`, `-d` et `-q`, et les décisions de `reader` dans les logs (CMD-17, QUA-7) |
 | **1.22** | Couper `partie1.txt` en chapitres, et signaler les chapitres trouvés dans un autre fichier (FIC-16) |
 | **1.23** | Les notes d'une partie ou du livre entier, réparties par chapitre (NOT-12) |
-| **1.24** | Croiser les dossiers et la table des matières. Le dossier décide du contenu, la table donne les titres et l'ordre, et chaque désaccord est signalé. `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
+| **1.24** | Croiser les dossiers et la table des matières. Les dossiers donnent le contenu, la table les titres et l'ordre. Une contradiction est à vérifier : l'utilisateur choisit (FIC-18). `partie1.txt` sans dossier peut alors servir, si la table cite ses chapitres |
 | **1.25** | `inspect --issues` : toutes les anomalies, numérotées, chacune avec ses solutions possibles |
 | **1.26** | `librifix convention` : lister, montrer, créer et vérifier une convention |
 | **1.27** | Les sujets d'aide et les premières pages du guide (CMD-18) |

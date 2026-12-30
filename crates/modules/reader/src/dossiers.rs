@@ -19,6 +19,9 @@ pub struct Dossier {
     pub numero: Option<u32>,
     /// La division qui le contient.
     pub parent: Option<usize>,
+    /// Vrai pour `partie1.txt` sans dossier ni chapitres : seule la table des matières peut
+    /// dire ce que cette division contient.
+    pub sans_contenu: bool,
 }
 
 /// Toutes les divisions trouvées dans les dossiers d'un livre.
@@ -70,6 +73,7 @@ impl Dossiers {
                     nom: nom.simple().to_string(),
                     numero,
                     parent,
+                    sans_contenu: false,
                 });
                 Some(self.divisions.len() - 1)
             }),
@@ -83,13 +87,15 @@ impl Dossiers {
         divisions.position(|d| d.parent == parent && d.nom == nom.simple())
     }
 
-    /// Ajoute une division qui n'a pas de dossier : un fichier contient tous ses chapitres.
-    pub fn ajouter(&mut self, nom: &Nom, chemin: &str, numero: Option<u32>) {
+    /// Ajoute une division qui n'a pas de dossier : un fichier contient tous ses chapitres, ou
+    /// seulement son titre et son introduction si `sans_contenu` est vrai.
+    pub fn ajouter(&mut self, nom: &Nom, chemin: &str, numero: Option<u32>, sans_contenu: bool) {
         self.divisions.push(Dossier {
             chemin: chemin.to_string(),
             nom: nom.simple().to_string(),
             numero,
             parent: self.de(chemin),
+            sans_contenu,
         });
     }
 

@@ -138,7 +138,7 @@ La guerre                       son titre peut être juste dessous
 
 Un nom de chapitre est seul sur sa ligne. `#` sert pour un titre sans numéro. Si une ligne « Chapitre 2 » n'est qu'une phrase de ton texte, mets un `\` devant.
 
-Pour l'instant, avec des dossiers ou des parties en un seul fichier, la table des matières ne sert qu'à trouver les titres à l'intérieur des chapitres.
+Si tu as aussi une table des matières, les deux se complètent : **le dossier dit ce que contient la partie, la table donne son titre et l'ordre**. « Partie I : Les débuts » dans la table devient le titre du dossier `partie1`. S'ils se contredisent, sur la place d'un chapitre ou sur l'ordre, Librifix te montre une lecture provisoire et te demande de vérifier. Corrige alors la table, déplace le fichier, ou donne la liste `order`.
 
 ### Les notes
 

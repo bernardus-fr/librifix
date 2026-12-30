@@ -12,7 +12,7 @@ Version 2 is a complete rewrite in Rust. It cannot make a book yet.
 - Conventions: files that describe how you write footnotes, titles or file names. Three are provided: `librifix` (`[1]`), `braces` (`{1}`) and `parentheses` (`(1)`, for books made for version 1.2.7 and earlier)
 - File names are recognized in 26 languages, and you can add your own
 - Subheadings are recognized by their indentation, whatever the number of spaces, or written with `##` to `######`
-- Your own table of contents (`index.txt`, `table of contents.txt`...) is used to find the headings in the text, the order of the parts, and divisions such as "Part One"
+- Your own table of contents (`index.txt`, `table of contents.txt`...) is used to find the headings in the text, the order of the parts, and divisions such as "Part One". It also works with folders: if they contradict each other, you are asked which one is right
 - A folder per part, such as `part 1/chapter 1.txt`, gives the divisions of the book. Chapter numbers may start again in each one
 - Footnotes are found in their own file or at the end of the text, under a title such as "Notes", a line, or nothing at all
 - `librifix help`, and the short options `-v`, `-d` and `-q`. `--debug` shows every decision about your book and its reason

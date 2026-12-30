@@ -10,6 +10,7 @@
 
 mod analyse;
 mod convention;
+mod croisement;
 mod decoupe;
 mod divisions;
 mod dossiers;

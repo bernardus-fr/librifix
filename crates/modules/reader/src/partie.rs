@@ -6,7 +6,7 @@ use std::ops::Range;
 use librifix_contrat::identifiants;
 use librifix_contrat::livre::{
     self, AppelNote, Bloc, Groupe, Image, Intertitre, Livre, Objet, Origine, Paragraphe, Partie,
-    RetourLigne, Separateur, Texte,
+    RetourLigne, Separateur, SortePartie, Texte,
 };
 use librifix_contrat::module::ErreurModule;
 use librifix_contrat::signalement::Signalement;
@@ -14,17 +14,19 @@ use librifix_contrat::texte_brut;
 
 use crate::analyse::Habitudes;
 use crate::convention::{Convention, SorteStyle};
+use crate::croisement::{self, Desaccord};
 use crate::decoupe;
-use crate::divisions::{self, Noeud};
+use crate::divisions::{self, Division, Noeud};
 use crate::fichiers::{Classement, PartieTrouvee};
 use crate::fin_de_texte;
 use crate::images::Images;
 use crate::lignes::{self, Ligne};
 use crate::notes::{self, Decision, Notes};
+use crate::ordre::Sujet;
 use crate::partage::{self, Membre, Source, titre_simple};
 use crate::sommaire::{self, Table};
 use crate::structure::{self, Contenu, Lecture};
-use crate::texte::{Appel, Morceau, analyser, relever, restes_html};
+use crate::texte::{Appel, Morceau, analyser, extrait, relever, restes_html};
 
 /// Combien d'exemples donner dans un signalement regroupé.
 const EXEMPLES: usize = 5;
@@ -79,22 +81,7 @@ pub fn assembler(
         let corps: Vec<&[Ligne]> = separees.iter().map(|s| s.corps.as_slice()).collect();
         Habitudes::observer(&corps, convention)
     });
-    let Table { annonces, mut plan } = lire_table(classement, &separees, convention, signalements);
-    let par_dossiers = classement
-        .plan
-        .iter()
-        .any(|n| matches!(n, Noeud::Division(..)));
-    if par_dossiers {
-        // Le dossier décide de ce que contient une division (FIC-14).
-        if let Some(table) = classement.table {
-            let signalement = Signalement::info("contents-divisions-unused");
-            signalements.push(signalement.dans_fichier(&table.chemin));
-        }
-        plan = classement.plan.clone();
-    } else if !convention.ordre.is_empty() {
-        // L'ordre choisi dans les réglages l'emporte sur celui de la table.
-        divisions::trier(&mut plan);
-    }
+    let Table { annonces, plan } = lire_table(classement, &separees, convention, signalements);
     if let Some(habitudes) = &mut habitudes {
         // Ce que l'auteur annonce lève les doutes sur ce qu'on avait deviné.
         let titres = separees
@@ -109,9 +96,11 @@ pub fn assembler(
         signalements.extend(habitudes.signalements());
     }
 
+    let par_dossiers = !classement.dossiers.divisions.is_empty();
     let source = match classement.table {
-        _ if par_dossiers => "dossiers",
+        Some(_) if par_dossiers => "dossiers et table des matières",
         Some(_) => "table des matières",
+        None if par_dossiers => "dossiers",
         None => "noms de fichiers",
     };
     let ordre_choisi = !convention.ordre.is_empty();
@@ -144,6 +133,9 @@ pub fn assembler(
     {
         let signalement = Signalement::info("order-from-contents");
         signalements.push(signalement.dans_fichier(&table.chemin));
+    }
+    if convention.ordre.is_empty() {
+        signalements.extend(chercher_ordres_contraires(&plan, classement));
     }
     let textes = divisions::textes(&plan);
     let mut parties: Vec<Option<Partie>> = parties.into_iter().map(Some).collect();
@@ -180,6 +172,8 @@ fn lire_table(
     signalements: &mut Vec<Signalement>,
 ) -> Table {
     let Some(table) = classement.table else {
+        let doutes = classement.doutes.iter();
+        signalements.extend(doutes.map(|doute| doute.signalement.clone()));
         return Table {
             annonces: vec![BTreeMap::new(); separees.len()],
             plan: classement.plan.clone(),
@@ -194,12 +188,178 @@ fn lire_table(
             genre: &trouvee.genre,
             titre: &separee.titre,
             corps: &separee.corps,
+            division: trouvee.division,
         })
         .collect();
     let lignes = lire_lignes(&table.lignes, &table.chemin, signalements);
-    let (lue, trouves) = sommaire::lire(&table.chemin, &lignes, &parties, convention);
+    let dossiers = &classement.dossiers;
+    let (mut lue, trouves) = sommaire::lire(&table.chemin, &lignes, &parties, dossiers, convention);
     signalements.extend(trouves);
+    lue.plan = croiser(&lue.plan, classement, separees, convention, signalements);
     lue
+}
+
+/// Croise la table et les dossiers, et dit ce qui ne s'accorde pas (FIC-17).
+fn croiser(
+    table: &[Noeud],
+    classement: &Classement,
+    separees: &[Separee],
+    convention: &Convention,
+    signalements: &mut Vec<Signalement>,
+) -> Vec<Noeud> {
+    let dossiers = &classement.dossiers;
+    let trouvees = &classement.parties;
+    let est_un_texte = |p: usize| trouvees[p].genre.sorte == SortePartie::Division;
+    let texte_de = |d: usize| {
+        (0..trouvees.len()).find(|p| est_un_texte(*p) && trouvees[*p].division == Some(d))
+    };
+    let regles = croisement::Dossiers {
+        contient: &|p, d| dossiers.remonter(trouvees[p].division).any(|m| m == d),
+        sans_contenu: &|d| {
+            Some(Division {
+                titre: String::new(),
+                numero: dossiers.divisions[d].numero,
+                texte: texte_de(d),
+                dossier: Some(d),
+            })
+        },
+        est_un_texte: &est_un_texte,
+    };
+    let sortes: Vec<&SortePartie> = trouvees.iter().map(|p| &p.genre.sorte).collect();
+    let mut complete = croisement::completer(table, &sortes, &regles);
+    // L'ordre choisi dans les réglages l'emporte sur celui de la table.
+    let ordonner = convention.ordre.is_empty();
+    if dossiers.divisions.is_empty() {
+        if !ordonner {
+            divisions::trier(&mut complete);
+        }
+        return complete;
+    }
+    let plan = classement.plan.clone();
+    let mut croise = croisement::croiser(plan, table, &complete, ordonner, &regles);
+
+    let nom_table = classement.table.map_or("", |table| table.chemin.as_str());
+    for desaccord in &croise.desaccords {
+        let (code, partie, titre) = match desaccord {
+            Desaccord::AutreDossier(p, titre) => ("contents-other-folder", Some(*p), titre),
+            Desaccord::HorsDuTitre(p, titre) => ("contents-outside-division", Some(*p), titre),
+            Desaccord::Division(titre) => ("contents-division-unused", None, titre),
+        };
+        // Deux réponses contraires : c'est à l'utilisateur de choisir. La lecture provisoire ne
+        // perd rien, donc rien ne bloque (FIC-18).
+        let signalement = Signalement::a_verifier(code)
+            .avec("text", titre.as_str())
+            .avec("contents", nom_table);
+        signalements.push(match partie {
+            Some(p) => situer(&trouvees[p], signalement),
+            None => signalement.dans_fichier(nom_table),
+        });
+    }
+    for (d, titre) in &croise.titres {
+        let dossier = dossiers.divisions[*d].chemin.as_str();
+        tracing::debug!(
+            dossier,
+            titre = extrait(titre),
+            "division trouvée dans la table"
+        );
+        let ecrit = texte_de(*d).and_then(|texte| separees[texte].titre.first());
+        let ecrit = ecrit.map(|ligne| sommaire::texte_du_titre(ligne, convention));
+        if let Some(ecrit) = ecrit
+            && sommaire::titres_differents(titre, &ecrit, convention)
+        {
+            let signalement = Signalement::a_verifier("contents-title-differs")
+                .avec("text", titre.as_str())
+                .avec("title", ecrit)
+                .avec("contents", nom_table);
+            signalements.push(signalement.dans_fichier(&dossiers.divisions[*d].chemin));
+        }
+    }
+    croisement::nommer(&mut croise.plan, &croise.titres);
+
+    // La table lève une partie des doutes.
+    let citees: BTreeSet<usize> = divisions::feuilles(table).into_iter().collect();
+    let citee = |sujet: &Sujet| match sujet {
+        Sujet::Ordre(d) => citees.iter().any(|p| (regles.contient)(*p, *d)),
+        Sujet::Titre(d) => croise.titres.contains_key(d),
+        Sujet::HorsDivision(division) => {
+            let mut dehors = (0..trouvees.len()).filter(|p| {
+                sortes[*p] == &SortePartie::Chapitre && trouvees[*p].division == *division
+            });
+            dehors.all(|p| citees.contains(&p))
+        }
+        Sujet::Chapitre(division, ligne) => citees.iter().any(|p| {
+            let debut = trouvees[*p].etendue.as_ref().map(|etendue| etendue.start);
+            trouvees[*p].division == *division && debut == Some(*ligne)
+        }),
+        Sujet::Trou => false,
+    };
+    let restants = classement
+        .doutes
+        .iter()
+        .filter(|doute| !citee(&doute.sujet));
+    signalements.extend(restants.map(|doute| doute.signalement.clone()));
+    for (d, division) in dossiers.divisions.iter().enumerate() {
+        if division.sans_contenu && !croisement::dossiers_de(&croise.plan).contains(&d) {
+            // FIC-15 : ni la table ni un dossier ne dit ce qu'elle contient.
+            let signalement = Signalement::bloquant("division-without-folder");
+            signalements.push(signalement.dans_fichier(&division.chemin));
+        }
+    }
+    croise.plan
+}
+
+/// Cherche les parties que la table met dans un autre ordre que leurs numéros, ou que le
+/// fichier où elles se suivent (FIC-17).
+fn chercher_ordres_contraires(plan: &[Noeud], classement: &Classement) -> Vec<Signalement> {
+    let Some(table) = classement.table else {
+        return Vec::new();
+    };
+    let trouvees = &classement.parties;
+    let contraire = |ici: Signalement, avant: &str| {
+        ici.avec("other", avant)
+            .avec("contents", table.chemin.as_str())
+    };
+    let mut signalements = Vec::new();
+    let mut dernieres: BTreeMap<(Option<usize>, usize), usize> = BTreeMap::new();
+    for p in divisions::feuilles(plan) {
+        let partie = &trouvees[p];
+        let Some(avant) = dernieres.insert((partie.division, partie.rang), p) else {
+            continue;
+        };
+        let avant = &trouvees[avant];
+        let recule = match (&avant.etendue, &partie.etendue) {
+            (Some(a), Some(b)) if avant.texte.chemin == partie.texte.chemin => a.start > b.start,
+            _ => partie.genre.numero.is_some() && avant.genre.numero > partie.genre.numero,
+        };
+        if recule {
+            let titre = avant.etendue.as_ref().and(avant.lignes().first());
+            let avant = titre.map_or(avant.texte.chemin.as_str(), |ligne| ligne.texte.as_str());
+            let signalement = Signalement::a_verifier("contents-order-differs");
+            signalements.push(situer(partie, contraire(signalement, avant)));
+        }
+    }
+    let dossiers = &classement.dossiers.divisions;
+    let mut dernieres: BTreeMap<Option<usize>, usize> = BTreeMap::new();
+    for d in croisement::dossiers_de(plan) {
+        let Some(avant) = dernieres.insert(dossiers[d].parent, d) else {
+            continue;
+        };
+        if dossiers[d].numero.is_some() && dossiers[avant].numero > dossiers[d].numero {
+            let signalement = Signalement::a_verifier("contents-order-differs");
+            let signalement = contraire(signalement, &dossiers[avant].chemin);
+            signalements.push(signalement.dans_fichier(&dossiers[d].chemin));
+        }
+    }
+    signalements
+}
+
+/// Situe un signalement au début d'une partie : son fichier, et sa ligne s'il est coupé.
+fn situer(partie: &PartieTrouvee, signalement: Signalement) -> Signalement {
+    let chemin = partie.texte.chemin.as_str();
+    match partie.etendue.as_ref().and(partie.lignes().first()) {
+        Some(ligne) => signalement.dans(chemin, ligne.numero),
+        None => signalement.dans_fichier(chemin),
+    }
 }
 
 /// Des notes écrites à la fin d'un fichier coupé, pour tous ses chapitres.
@@ -364,9 +524,8 @@ fn separer<'a>(
     // TXT-4 : les lignes vides avant le titre ne comptent pas.
     let debut = lignes.iter().position(|ligne| !ligne.est_vide());
     let titre: Vec<Ligne> = debut.map_or_else(Vec::new, |debut| {
-        // Dans un fichier coupé, le titre peut être sous « Chapitre 2 ».
-        let deux =
-            trouvee.etendue.is_some() && decoupe::a_un_titre_dessous(&lignes, debut, convention);
+        // Le titre peut être sous « Chapitre 2 ».
+        let deux = decoupe::a_un_titre_dessous(&lignes, debut, convention);
         let titre = lignes.drain(..=debut + usize::from(deux));
         titre.skip(debut).collect()
     });

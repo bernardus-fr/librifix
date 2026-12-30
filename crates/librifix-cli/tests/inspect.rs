@@ -224,7 +224,7 @@ fn qua_7_debug_montre_chaque_decision_et_sa_raison() {
     let reponse = librifix(&["inspect", &livre, "-d"]);
     assert_eq!(reponse.code, 0, "{}", reponse.erreurs);
     // Chaque ligne attendue : son niveau, sa phrase, puis des valeurs.
-    let attendus: [(&str, &str, &[&str]); 18] = [
+    let attendus: [(&str, &str, &[&str]); 19] = [
         (
             "DEBUG",
             "librifix lancé",
@@ -286,7 +286,16 @@ fn qua_7_debug_montre_chaque_decision_et_sa_raison() {
             &["texte=\"Rien\"", "effet=\"introuvable\""],
         ),
         ("DEBUG", "habitudes du livre", &["niveaux="]),
-        ("DEBUG", "structure choisie", &["source=\"dossiers\""]),
+        (
+            "DEBUG",
+            "structure choisie",
+            &["source=\"dossiers et table des matières\""],
+        ),
+        (
+            "DEBUG",
+            "division trouvée dans la table",
+            &["dossier=\"textes/partie1\"", "titre=\"Partie 1\""],
+        ),
         (
             "DEBUG",
             "titres trouvés",

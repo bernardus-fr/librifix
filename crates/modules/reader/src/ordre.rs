@@ -20,7 +20,7 @@ pub fn ranger<'a>(
     parties: &mut Vec<PartieTrouvee<'a>>,
     dossiers: &Dossiers,
     convention: &Convention,
-) -> (Vec<Noeud>, Vec<Signalement>) {
+) -> (Vec<Noeud>, Vec<Signalement>, Vec<Doute>) {
     let voulus = Voulus(convention.ordre.iter().map(|n| voulu(n)).collect());
     let mut signalements = voulus.verifier(parties, dossiers, &convention.ordre);
     let mut rangement = Rangement {
@@ -37,11 +37,35 @@ pub fn ranger<'a>(
         doutes: Vec::new(),
     };
     let plan = rangement.contenu(None);
+    // Les textes sans contenu n'ont pas de place : la table leur en donnera peut-être une.
+    for i in 0..rangement.a_ranger.len() {
+        rangement.prendre(i);
+    }
     *parties = rangement.rangees;
     signalements.extend(chercher_trous(parties));
-    signalements.extend(rangement.doutes);
     signalements.extend(chercher_dossiers_libres(parties, dossiers));
-    (plan, signalements)
+    (plan, signalements, rangement.doutes)
+}
+
+/// Un doute sur la structure, que la table des matières peut lever.
+pub struct Doute {
+    pub sujet: Sujet,
+    pub signalement: Signalement,
+}
+
+/// Ce qui est douteux.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Sujet {
+    /// L'ordre d'une division parmi ses voisines.
+    Ordre(usize),
+    /// Le titre d'une division, pris dans son nom.
+    Titre(usize),
+    /// Les chapitres à côté des divisions, dans celle-ci ou à la racine.
+    HorsDivision(Option<usize>),
+    /// Un chapitre sans numéro d'une division, par sa première ligne dans son fichier.
+    Chapitre(Option<usize>, usize),
+    /// Un numéro qui manque : la table n'y change rien.
+    Trou,
 }
 
 /// Ce qu'on sait d'une division avant de la ranger.
@@ -86,7 +110,7 @@ struct Rangement<'a, 'd> {
     dossiers: &'d Dossiers,
     rang_des_chapitres: usize,
     voulus: Voulus,
-    doutes: Vec<Signalement>,
+    doutes: Vec<Doute>,
 }
 
 /// Ce qu'une division contient directement.
@@ -114,7 +138,10 @@ impl Rangement<'_, '_> {
             let numero = partie.genre.numero;
             if ligne > 0 && numero.is_none() && !en_ordre {
                 let signalement = Signalement::a_verifier("chapter-order-unknown");
-                self.doutes.push(signalement.dans(chemin, ligne as u32 + 1));
+                self.doutes.push(Doute {
+                    sujet: Sujet::Chapitre(division, ligne),
+                    signalement: signalement.dans(chemin, ligne as u32 + 1),
+                });
             }
             // `false` : à numéro égal, un chapitre passe avant une division.
             let cle = if en_ordre {
@@ -127,14 +154,18 @@ impl Rangement<'_, '_> {
         }
         let divisions = &self.dossiers.divisions;
         let dedans: Vec<usize> = (0..divisions.len())
-            .filter(|d| divisions[*d].parent == division && self.apercus[*d].pleine)
+            .filter(|d| divisions[*d].parent == division)
+            .filter(|d| self.apercus[*d].pleine && !divisions[*d].sans_contenu)
             .collect();
         if let [premier, ..] = chapitres[..]
             && dedans.iter().any(|d| self.apercus[*d].a_des_chapitres)
         {
             let signalement = Signalement::a_verifier("chapters-outside-divisions")
                 .avec("count", chapitres.len());
-            self.doutes.push(signalement.dans_fichier(premier));
+            self.doutes.push(Doute {
+                sujet: Sujet::HorsDivision(division),
+                signalement: signalement.dans_fichier(premier),
+            });
         }
         let numerotees = dedans.iter().map(|d| &divisions[*d]);
         let mut numerotees: Vec<Numero> = numerotees
@@ -143,13 +174,21 @@ impl Rangement<'_, '_> {
         // Deux divisions de même numéro sont un doute sur l'ordre, pas un trou.
         numerotees.sort_unstable();
         numerotees.dedup_by_key(|(numero, _, _)| *numero);
-        self.doutes.extend(trous_dans(numerotees, 0, &mut None));
+        let trous = trous_dans(numerotees, 0, &mut None);
+        self.doutes
+            .extend(trous.into_iter().map(|signalement| Doute {
+                sujet: Sujet::Trou,
+                signalement,
+            }));
         let (numeros, sur) = self.ordre_des_divisions(&dedans);
         for (d, numero) in dedans.into_iter().zip(numeros) {
             let chemin = divisions[d].chemin.as_str();
             if !sur {
                 let signalement = Signalement::a_verifier("division-order-unknown");
-                self.doutes.push(signalement.dans_fichier(chemin));
+                self.doutes.push(Doute {
+                    sujet: Sujet::Ordre(d),
+                    signalement: signalement.dans_fichier(chemin),
+                });
             }
             let place = self.apercus[d].place.unwrap_or(usize::MAX);
             let numero = Some(numero);
@@ -191,12 +230,16 @@ impl Rangement<'_, '_> {
         if texte.is_none() {
             let signalement =
                 Signalement::info("division-title-from-folder").avec("title", titre.as_str());
-            self.doutes.push(signalement.dans_fichier(&dossier.chemin));
+            self.doutes.push(Doute {
+                sujet: Sujet::Titre(d),
+                signalement: signalement.dans_fichier(&dossier.chemin),
+            });
         }
         let division = Division {
             titre,
             numero: dossier.numero,
             texte,
+            dossier: Some(d),
         };
         Noeud::Division(division, self.contenu(Some(d)))
     }

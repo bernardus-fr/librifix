@@ -14,7 +14,7 @@ use crate::decoupe::{self, Morceau};
 use crate::divisions::Noeud;
 use crate::dossiers::{Dossiers, dossier, numero_de_division};
 use crate::lignes;
-use crate::ordre;
+use crate::ordre::{self, Doute};
 
 /// Une partie du livre et les fichiers qui la contiennent.
 pub struct PartieTrouvee<'a> {
@@ -39,6 +39,8 @@ pub struct Classement<'a> {
     pub table: Option<&'a Fichier>,
     /// Les notes à répartir entre les parties d'une division, ou de tout le livre.
     pub notes_partagees: Vec<(Option<usize>, &'a Fichier)>,
+    /// Ce qui est douteux, mais que la table des matières peut encore expliquer.
+    pub doutes: Vec<Doute>,
     pub dossiers: Dossiers,
 }
 
@@ -139,13 +141,14 @@ pub fn classer<'a>(
             }
         },
     );
-    let (plan, doutes) = ordre::ranger(&mut parties, &dossiers, convention);
-    signalements.extend(doutes);
+    let (plan, trouves, doutes) = ordre::ranger(&mut parties, &dossiers, convention);
+    signalements.extend(trouves);
     let classement = Classement {
         parties,
         plan,
         table,
         notes_partagees,
+        doutes,
         dossiers,
     };
     (classement, signalements)
@@ -181,6 +184,8 @@ fn couper_les_divisions<'a>(
     signalements: &mut Vec<Signalement>,
 ) -> HashMap<&'a str, Vec<Morceau>> {
     let mut coupes = HashMap::new();
+    let table = &convention.table_des_matieres;
+    let avec_table = fichiers.iter().any(|f| porte_un_nom(&f.chemin, table));
     for fichier in fichiers {
         let chemin = fichier.chemin.as_str();
         let nom = Nom::new(sans_extension(chemin));
@@ -193,10 +198,11 @@ fn couper_les_divisions<'a>(
         let lignes = lignes::lire(&fichier.lignes).0;
         let (morceaux, doutes) = decoupe::couper(chemin, &lignes, convention);
         signalements.extend(doutes);
+        let nouvelle = dossiers.nommee(&nom, chemin).is_none();
+        if nouvelle && (morceaux.is_some() || avec_table) {
+            dossiers.ajouter(&nom, chemin, numero, morceaux.is_none());
+        }
         if let Some(morceaux) = morceaux {
-            if dossiers.nommee(&nom, chemin).is_none() {
-                dossiers.ajouter(&nom, chemin, numero);
-            }
             coupes.insert(chemin, morceaux);
         }
     }

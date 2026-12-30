@@ -14,6 +14,7 @@ use librifix_motifs::noms::Nom;
 use crate::convention::Convention;
 use crate::decoupe;
 use crate::divisions::{self, Noeud};
+use crate::dossiers::{Dossiers, dernier, sans_txt};
 use crate::fichiers::reconnaitre;
 use crate::lignes::Ligne;
 use crate::texte::{analyser, extrait, visible};
@@ -33,6 +34,8 @@ pub struct Partie<'a> {
     pub genre: &'a Genre,
     pub titre: &'a [Ligne],
     pub corps: &'a [Ligne],
+    /// Le dossier où elle se trouve, s'il est une division.
+    pub division: Option<usize>,
 }
 
 /// Ce que la table annonce : pour chaque partie, le niveau des lignes qui sont des titres,
@@ -42,8 +45,27 @@ pub type Annonces = Vec<BTreeMap<u32, u8>>;
 /// Ce que la table des matières apprend.
 pub struct Table {
     pub annonces: Annonces,
-    /// Les divisions et l'ordre des parties.
+    /// Les divisions et les parties citées, dans l'ordre de la table.
     pub plan: Vec<Noeud>,
+}
+
+/// Une division des dossiers, telle que la table peut la citer.
+struct Connue {
+    parent: Option<usize>,
+    /// Son nom : « partie 1 » pour `partie1/`.
+    nom: Option<String>,
+    /// Les façons d'écrire son titre, s'il est dans `partie1.txt`.
+    titres: BTreeSet<String>,
+    citee: bool,
+}
+
+/// Où l'on se trouve dans la table.
+struct Portee {
+    retrait: usize,
+    /// Vrai si les parties de cette division ne sont pas en retrait sous elle.
+    plate: bool,
+    /// Le dossier qui lui correspond, si on le connaît déjà.
+    division: Option<usize>,
 }
 
 /// Une ligne de la table.
@@ -72,6 +94,7 @@ pub fn lire(
     fichier: &str,
     lignes: &[Ligne],
     parties: &[Partie],
+    dossiers: &Dossiers,
     convention: &Convention,
 ) -> (Table, Vec<Signalement>) {
     let mut recherche = Recherche {
@@ -86,6 +109,9 @@ pub fn lire(
         suivante: 0,
         trouves: Vec::new(),
         retrait: 0,
+        dossiers,
+        connues: relever_divisions(parties, dossiers, convention),
+        portees: Vec::new(),
     };
     let entrees = lire_entrees(lignes, convention);
     let mut comprises: Vec<(usize, divisions::Ligne)> = Vec::new();
@@ -96,11 +122,21 @@ pub fn lire(
         // Sous un chapitre, « Section 1 » est un de ses titres. Ailleurs, c'est une division,
         // même si le chapitre d'avant contient les mêmes mots.
         let dans_une_partie = recherche.courante.is_some() && retrait > recherche.retrait;
-        if !dans_une_partie && est_une_division(&entree.texte, convention) {
-            recherche.entrer(retrait);
-            inconnues.push((i, Signalement::a_verifier("empty-division")));
-            comprises.push((retrait, divisions::Ligne::Autre));
-            continue;
+        let dessous = entrees
+            .get(i + 1)
+            .map_or(0, |suivante| suivante.ligne.retrait);
+        if !dans_une_partie {
+            recherche.sortir(retrait);
+            let homonyme = recherche.a_un_homonyme(&entrees, i);
+            let connue = recherche.placer_division(entree, homonyme);
+            let nommee = est_une_division(&entree.texte, convention);
+            if connue.is_some() || nommee || homonyme && dessous > retrait {
+                recherche.entrer(retrait, dessous <= retrait, connue);
+                let signalement = Signalement::a_verifier("empty-division");
+                inconnues.push((i, signalement, connue));
+                comprises.push((retrait, divisions::Ligne::Autre));
+                continue;
+            }
         }
         if let Some(ligne) = recherche.placer(entree) {
             comprises.push((retrait, ligne));
@@ -115,26 +151,24 @@ pub fn lire(
             _ if cite_une_partie(entree) => Signalement::a_verifier("contents-part-missing"),
             _ => Signalement::a_verifier("contents-line-unknown"),
         };
-        inconnues.push((i, signalement));
+        inconnues.push((i, signalement, None));
         // Ce qui est en retrait sous une ligne inconnue lui appartient : le chercher dans la
         // partie d'avant serait une erreur.
-        let dessous = entrees
-            .get(i + 1)
-            .map_or(0, |suivante| suivante.ligne.retrait);
         if dessous > retrait && retrait <= recherche.retrait {
-            recherche.entrer(retrait);
+            recherche.entrer(retrait, false, None);
         }
     }
 
-    let sortes: Vec<&SortePartie> = parties.iter().map(|p| &p.genre.sorte).collect();
     let mut signalements = Vec::new();
     let mut introuvables = BTreeSet::new();
-    for (i, signalement) in inconnues {
+    for (i, signalement, connue) in inconnues {
         let entree = &entrees[i];
         let nommee = est_une_division(&entree.texte, convention);
-        let (dessous, chapitre_apres) = regarder_dessous(&comprises, i, &sortes);
-        if dessous || nommee && chapitre_apres {
-            comprises[i].1 = divisions::Ligne::Division(entree.texte.clone());
+        let (dessous, chapitre_apres) = regarder_dessous(&comprises, i, parties);
+        // Un dossier dit déjà ce que contient sa division, même si la table l'oublie.
+        let avec_contenu = connue.is_some_and(|d| !dossiers.divisions[d].sans_contenu);
+        if avec_contenu || dessous || (nommee || connue.is_some()) && chapitre_apres {
+            comprises[i].1 = divisions::Ligne::Division(entree.texte.clone(), connue);
             continue;
         }
         introuvables.insert(i);
@@ -150,7 +184,10 @@ pub fn lire(
     for (i, (entree, (_, comprise))) in entrees.iter().zip(&comprises).enumerate() {
         let (effet, partie) = match comprise {
             divisions::Ligne::Partie(partie) => ("partie", Some(parties[*partie].fichier)),
-            divisions::Ligne::Division(_) => ("division", None),
+            divisions::Ligne::Division(_, dossier) => {
+                let dossier = dossier.map(|d| dossiers.divisions[d].chemin.as_str());
+                ("division", dossier)
+            }
             divisions::Ligne::Autre if introuvables.contains(&i) => ("introuvable", None),
             divisions::Ligne::Autre => ("titre", None),
         };
@@ -165,7 +202,20 @@ pub fn lire(
         );
     }
     let retrouvees = entrees.len() - signalements.len();
-    let plan = divisions::ranger(&comprises, &sortes);
+    let appartient = |partie: usize, dossier: Option<usize>, premiere: Option<usize>| {
+        // Sans dossier, seuls les chapitres suivent une division : un épilogue ou une annexe
+        // vient après elle.
+        let chapitre = parties[partie].genre.sorte == SortePartie::Chapitre;
+        let division = parties[partie].division;
+        match dossier.filter(|d| !dossiers.divisions[*d].sans_contenu) {
+            Some(d) => dossiers.remonter(division).any(|m| m == d),
+            None => {
+                let meme = premiere.is_none_or(|p| parties[p].division == division);
+                chapitre || division.is_some() && meme
+            }
+        }
+    };
+    let plan = divisions::ranger(&comprises, appartient);
 
     let bilan = Signalement::info("contents-read")
         .avec("found", retrouvees)
@@ -188,13 +238,103 @@ struct Recherche<'a> {
     /// La partie qu'on attend ensuite.
     suivante: usize,
     trouves: Vec<Trouve>,
+    dossiers: &'a Dossiers,
+    connues: Vec<Connue>,
+    /// Les divisions ouvertes, de la plus grande à la plus petite.
+    portees: Vec<Portee>,
 }
 
 impl Recherche<'_> {
     /// Entre dans une division ou une partie inconnue : aucune partie n'est en cours.
-    fn entrer(&mut self, retrait: usize) {
+    fn entrer(&mut self, retrait: usize, plate: bool, division: Option<usize>) {
         self.courante = None;
         self.retrait = retrait;
+        self.portees.push(Portee {
+            retrait,
+            plate,
+            division,
+        });
+    }
+
+    /// Sort des divisions qui sont finies à ce retrait.
+    fn sortir(&mut self, retrait: usize) {
+        let finie = |p: &mut Portee| retrait < p.retrait || retrait == p.retrait && !p.plate;
+        while self.portees.pop_if(finie).is_some() {}
+    }
+
+    /// Dit si le titre de cette ligne revient plus bas pour un chapitre : elle est alors celle
+    /// de la division qui le contient, et qui porte le même titre.
+    fn a_un_homonyme(&self, entrees: &[Entree], i: usize) -> bool {
+        let entree = &entrees[i];
+        let meme = |cles: &BTreeSet<String>| !cles.is_disjoint(&entree.cles);
+        // « Chapitre 1 : Enfance » dit déjà ce qu'elle est.
+        if cite_une_partie(entree) {
+            return false;
+        }
+        let homonymes: Vec<usize> = (0..self.parties.len())
+            .filter(|p| !self.citees[*p] && meme(&self.cles_des_parties[*p]))
+            .collect();
+        // Le chapitre peut avoir un intertitre du même nom : ce serait lui, plus bas.
+        let intertitre = homonymes.iter().any(|p| {
+            let mut corps = self.parties[*p].corps.iter();
+            corps.any(|ligne| meme(&cles(&texte_du_titre(ligne, self.convention))))
+        });
+        if homonymes.is_empty() || intertitre {
+            return false;
+        }
+        let retrait = entree.ligne.retrait;
+        let suite = &entrees[i + 1..];
+        let dessous = suite.iter().take_while(|e| e.ligne.retrait > retrait);
+        if dessous.clone().next().is_some() {
+            return dessous.into_iter().any(|e| meme(&e.cles));
+        }
+        // La division où la table en est attend encore ce chapitre : c'est lui.
+        let ici = self.portees.last().and_then(|portee| portee.division);
+        let mut divisions = homonymes.iter().map(|p| self.parties[*p].division);
+        if ici.is_some() && divisions.any(|division| division == ici) {
+            return false;
+        }
+        // Sans retrait, chaque chapitre de ce nom doit garder une ligne pour lui.
+        suite.iter().filter(|e| meme(&e.cles)).count() >= homonymes.len()
+    }
+
+    /// Cherche le dossier que nomme une ligne : par son nom, « Partie I » pour `partie1/`, ou
+    /// par le titre écrit dans `partie1.txt`.
+    fn placer_division(&mut self, entree: &Entree, homonyme: bool) -> Option<usize> {
+        let nom = nom_de_division(&entree.texte, self.convention);
+        // « La guerre » peut être une partie et son premier chapitre. Citée une seule fois,
+        // c'est le chapitre.
+        let citee_ailleurs = || {
+            let cles = self.cles_des_parties.iter().zip(&self.citees);
+            cles.filter(|(_, citee)| !**citee)
+                .any(|(cles, _)| !cles.is_disjoint(&entree.cles))
+        };
+        let par_titre = nom.is_some() || homonyme || !citee_ailleurs();
+        let convient = |connue: &Connue| {
+            let meme_nom = nom.is_some() && connue.nom == nom;
+            !connue.citee && (meme_nom || par_titre && !connue.titres.is_disjoint(&entree.cles))
+        };
+        let ici = self.portees.last().and_then(|portee| portee.division);
+        let mut trouvees = (0..self.connues.len()).filter(|d| convient(&self.connues[*d]));
+        // `partie1` de ce livre avant celle d'un autre.
+        let trouvee = trouvees
+            .clone()
+            .find(|d| self.connues[*d].parent == ici)
+            .or_else(|| trouvees.next())?;
+        self.connues[trouvee].citee = true;
+        Some(trouvee)
+    }
+
+    /// Dit si une partie n'est pas là où la table en est : « Introduction », sous « Partie 1 »,
+    /// est celle de cette partie, pas celle du livre.
+    fn est_hors_portee(&self, partie: usize) -> bool {
+        let division = self.parties[partie].division;
+        match self.portees.last() {
+            None => division.is_some(),
+            Some(portee) => portee
+                .division
+                .is_some_and(|d| !self.dossiers.remonter(division).any(|m| m == d)),
+        }
     }
 
     /// Cherche à quoi correspond une ligne de la table. Rend `None` si elle est introuvable.
@@ -216,9 +356,13 @@ impl Recherche<'_> {
         let depuis = self.suivante.min(self.parties.len());
         // Deux parties peuvent avoir le même titre : celle qui suit passe d'abord.
         let ordre = (depuis..self.parties.len()).chain(0..depuis);
-        let partie = ordre
+        let mut possibles = ordre
             .filter(|partie| !self.citees[*partie])
-            .find(|partie| !self.cles_des_parties[*partie].is_disjoint(&entree.cles))?;
+            .filter(|partie| !self.cles_des_parties[*partie].is_disjoint(&entree.cles));
+        let partie = possibles
+            .clone()
+            .find(|partie| !self.est_hors_portee(*partie))
+            .or_else(|| possibles.next())?;
         self.citees[partie] = true;
         self.courante = Some(partie);
         self.suivante = partie + 1;
@@ -300,6 +444,71 @@ impl Recherche<'_> {
     }
 }
 
+/// Prépare les divisions des dossiers, pour les retrouver dans la table.
+fn relever_divisions(
+    parties: &[Partie],
+    dossiers: &Dossiers,
+    convention: &Convention,
+) -> Vec<Connue> {
+    let mut connues: Vec<Connue> = dossiers
+        .divisions
+        .iter()
+        .map(|division| Connue {
+            parent: division.parent,
+            nom: nom_de_division(sans_txt(dernier(&division.chemin)), convention),
+            titres: BTreeSet::new(),
+            citee: false,
+        })
+        .collect();
+    let textes = parties
+        .iter()
+        .filter(|p| p.genre.sorte == SortePartie::Division);
+    for (texte, d) in textes.filter_map(|texte| Some((texte, texte.division?))) {
+        for ligne in texte.titre {
+            let titre = texte_du_titre(ligne, convention);
+            connues[d].titres.extend(cles_de_titre(&titre, convention));
+        }
+    }
+    connues
+}
+
+/// Rend le nom d'une division sous une forme unique : « Partie I : La guerre » et `partie_01`
+/// donnent `partie 1`. Rend `None` si ce n'en est pas une.
+fn nom_de_division(texte: &str, convention: &Convention) -> Option<String> {
+    let nommer = |texte: &str| {
+        let nom = Nom::new(texte.trim());
+        let mut motifs = convention.divisions.iter();
+        let trouve = motifs.find_map(|motif| motif.nom(&nom))?;
+        let Some(numero) = trouve.nombre(nom.simple()) else {
+            return Some(nom.simple().to_string());
+        };
+        let mut mot = nom.simple().to_string();
+        for (_, place) in trouve.cases.iter().rev() {
+            mot.replace_range(place.clone(), "");
+        }
+        Some(format!("{mot} {numero}"))
+    };
+    let mut separateurs = SEPARATEURS.into_iter();
+    nommer(texte).or_else(|| separateurs.find_map(|s| nommer(texte.split_once(s)?.0)))
+}
+
+/// Dit si la table et le texte d'une division donnent deux titres différents. « Partie 1 » n'en
+/// est pas un : ce n'est qu'un nom.
+pub fn titres_differents(table: &str, texte: &str, convention: &Convention) -> bool {
+    let titre = |texte: &str| {
+        if est_une_division(texte, convention) {
+            let mut separateurs = SEPARATEURS.into_iter();
+            separateurs.find_map(|s| Some(texte.split_once(s)?.1.to_string()))
+        } else {
+            Some(texte.to_string())
+        }
+    };
+    match (titre(table), titre(texte)) {
+        (Some(table), Some(texte)) => cles(&table).is_disjoint(&cles(&texte)),
+        _ => false,
+    }
+}
+
 /// Dit si une ligne porte un nom de division, comme « Partie II : La guerre ».
 fn est_une_division(texte: &str, convention: &Convention) -> bool {
     let tete = SEPARATEURS
@@ -323,16 +532,19 @@ fn cite_une_partie(entree: &Entree) -> bool {
 fn regarder_dessous(
     lignes: &[(usize, divisions::Ligne)],
     i: usize,
-    sortes: &[&SortePartie],
+    parties: &[Partie],
 ) -> (bool, bool) {
     let retrait = lignes[i].0;
     for (suivant, ligne) in &lignes[i + 1..] {
         let partie = match ligne {
             divisions::Ligne::Partie(partie) => Some(*partie),
-            divisions::Ligne::Division(_) | divisions::Ligne::Autre => None,
+            divisions::Ligne::Division(..) | divisions::Ligne::Autre => None,
         };
         if *suivant <= retrait {
-            let chapitre = partie.is_some_and(|p| *sortes[p] == SortePartie::Chapitre);
+            // L'introduction d'une partie, dans son dossier, compte comme un chapitre.
+            let chapitre = partie.is_some_and(|p| {
+                parties[p].genre.sorte == SortePartie::Chapitre || parties[p].division.is_some()
+            });
             return (false, *suivant == retrait && chapitre);
         }
         if partie.is_some() {
@@ -416,7 +628,7 @@ fn cles_de_titre(texte: &str, convention: &Convention) -> BTreeSet<String> {
         if let Some((_, genre)) = genre(nom) {
             formes.insert(cle_du_genre(&genre));
             formes.extend(cles(titre));
-        } else if finit_par_une_lettre(nom) {
+        } else if finit_par_une_lettre(nom) || est_une_division(nom, convention) {
             // « Annexe B » : la lettre distingue cette partie des autres.
             formes.extend(cles(nom));
             formes.extend(cles(titre));

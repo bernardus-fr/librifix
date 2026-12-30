@@ -1,7 +1,7 @@
 //! Le plan du livre : ses divisions, comme « Première partie », et l'ordre des parties.
 //!
-//! Il vient des dossiers, ou de la table des matières de l'auteur. Ce fichier range les parties, il ne regarde
-//! pas ce qu'elles contiennent. Aucune ne peut disparaître : celles que la table ne cite pas
+//! Il vient des dossiers, de la table des matières de l'auteur, ou des deux. Ce fichier range
+//! les parties, il ne regarde pas ce qu'elles contiennent. Aucune ne peut disparaître : celles que la table ne cite pas
 //! gardent leur place à côté de leurs voisines.
 
 use librifix_contrat::livre::{self, SortePartie, Texte};
@@ -11,8 +11,8 @@ use librifix_contrat::livre::{self, SortePartie, Texte};
 pub enum Ligne {
     /// Une partie du livre, par sa place dans l'ordre ordinaire.
     Partie(usize),
-    /// Une division, avec son titre.
-    Division(String),
+    /// Une division, avec son titre et le dossier qui porte ce nom.
+    Division(String, Option<usize>),
     /// Un titre à l'intérieur d'une partie, ou une ligne inconnue.
     Autre,
 }
@@ -33,6 +33,8 @@ pub struct Division {
     pub numero: Option<u32>,
     /// Le texte qui lui donne son titre et son introduction, comme `partie1.txt`.
     pub texte: Option<usize>,
+    /// Le dossier d'où elle vient, par sa place parmi les divisions trouvées.
+    pub dossier: Option<usize>,
 }
 
 /// Une division dont on lit encore le contenu.
@@ -41,18 +43,23 @@ struct Ouverte {
     /// Vrai si ses chapitres ne sont pas en retrait sous elle.
     plate: bool,
     titre: String,
+    dossier: Option<usize>,
     contenu: Vec<Noeud>,
 }
 
-/// Construit le plan. `lignes` donne le retrait de chaque ligne de la table, et `sortes` ce
-/// qu'est chaque partie du livre, dans l'ordre ordinaire.
-pub fn ranger(lignes: &[(usize, Ligne)], sortes: &[&SortePartie]) -> Vec<Noeud> {
+/// Construit le plan, avec les parties citées. `lignes` donne le retrait de chaque ligne de la
+/// table. Quand les retraits ne disent rien, `appartient` dit si une partie suit une division,
+/// d'après le dossier de celle-ci et la première partie qu'elle contient.
+pub fn ranger(
+    lignes: &[(usize, Ligne)],
+    appartient: impl Fn(usize, Option<usize>, Option<usize>) -> bool,
+) -> Vec<Noeud> {
     let mut plan = Vec::new();
     let mut ouvertes: Vec<Ouverte> = Vec::new();
     for (i, (retrait, ligne)) in lignes.iter().enumerate() {
         match ligne {
             Ligne::Autre => {}
-            Ligne::Division(titre) => {
+            Ligne::Division(titre, dossier) => {
                 fermer(&mut plan, &mut ouvertes, |ouverte| {
                     *retrait > ouverte.retrait
                 });
@@ -62,15 +69,16 @@ pub fn ranger(lignes: &[(usize, Ligne)], sortes: &[&SortePartie]) -> Vec<Noeud> 
                     retrait: *retrait,
                     plate: premiere.is_some_and(|(dessous, _)| dessous <= retrait),
                     titre: titre.clone(),
+                    dossier: *dossier,
                     contenu: Vec::new(),
                 });
             }
             Ligne::Partie(partie) => {
-                // Sans retrait, seuls les chapitres sont dans la division : un épilogue ou une
-                // annexe vient après elle.
-                let chapitre = *sortes[*partie] == SortePartie::Chapitre;
                 fermer(&mut plan, &mut ouvertes, |ouverte| {
-                    let meme = ouverte.plate && chapitre && *retrait == ouverte.retrait;
+                    let premiere = feuilles(&ouverte.contenu).first().copied();
+                    let meme = ouverte.plate
+                        && *retrait == ouverte.retrait
+                        && appartient(*partie, ouverte.dossier, premiere);
                     *retrait > ouverte.retrait || meme
                 });
                 let contenu = ouvertes.last_mut().map_or(&mut plan, |o| &mut o.contenu);
@@ -79,7 +87,6 @@ pub fn ranger(lignes: &[(usize, Ligne)], sortes: &[&SortePartie]) -> Vec<Noeud> 
         }
     }
     fermer(&mut plan, &mut ouvertes, |_| false);
-    ajouter_oubliees(&mut plan, sortes);
     plan
 }
 
@@ -89,6 +96,7 @@ fn fermer(plan: &mut Vec<Noeud>, ouvertes: &mut Vec<Ouverte>, garder: impl Fn(&O
         let contenu = ouvertes.last_mut().map_or(&mut *plan, |o| &mut o.contenu);
         let division = Division {
             titre: ouverte.titre,
+            dossier: ouverte.dossier,
             ..Division::default()
         };
         contenu.push(Noeud::Division(division, ouverte.contenu));
@@ -96,13 +104,14 @@ fn fermer(plan: &mut Vec<Noeud>, ouvertes: &mut Vec<Ouverte>, garder: impl Fn(&O
 }
 
 /// Ajoute les parties que la table ne cite pas, chacune après celle qui la précède dans
-/// l'ordre ordinaire.
-fn ajouter_oubliees(plan: &mut Vec<Noeud>, sortes: &[&SortePartie]) {
-    for partie in 0..sortes.len() {
+/// l'ordre ordinaire, que donne `parties`.
+pub fn ajouter_oubliees(plan: &mut Vec<Noeud>, parties: &[usize], sortes: &[&SortePartie]) {
+    for (i, partie) in parties.iter().copied().enumerate() {
         if feuilles(plan).contains(&partie) {
             continue;
         }
-        let Some(precedente) = partie.checked_sub(1) else {
+        let precedente = i.checked_sub(1).map(|i| parties[i]);
+        let Some(precedente) = precedente else {
             plan.insert(0, Noeud::Partie(partie));
             continue;
         };
@@ -202,14 +211,18 @@ mod tests {
                 let ligne = match texte.parse() {
                     Ok(partie) => Ligne::Partie(partie),
                     Err(_) if *texte == "-" => Ligne::Autre,
-                    Err(_) => Ligne::Division(texte.to_string()),
+                    Err(_) => Ligne::Division(texte.to_string(), None),
                 };
                 (*retrait, ligne)
             })
             .collect();
         let mut sortes = vec![&SortePartie::Chapitre; nombre];
         sortes[nombre - 1] = &SortePartie::Epilogue;
-        montrer(&ranger(&lignes, &sortes))
+        let chapitre = |p: usize, _, _| *sortes[p] == SortePartie::Chapitre;
+        let mut plan = ranger(&lignes, chapitre);
+        let parties: Vec<usize> = (0..nombre).collect();
+        ajouter_oubliees(&mut plan, &parties, &sortes);
+        montrer(&plan)
     }
 
     fn montrer(noeuds: &[Noeud]) -> String {
