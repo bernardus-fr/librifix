@@ -2,7 +2,7 @@
 
 ## Ce que Librifix veut être
 
-Librifix prend de la matière brute et en fait un livre numérique propre, avec le moins de travail manuel possible. La matière peut être un texte déjà découpé, un vieux txt, ou des pages numérisées. Le résultat est un epub.
+Librifix prend de la matière brute et en fait un livre numérique propre, avec le moins de travail manuel possible. La matière peut être un texte déjà découpé, un vieux txt, des fichiers markdown ou HTML, ou des pages numérisées. Le résultat est un epub.
 
 La v1 est née de scripts utiles mis bout à bout. Le projet repart de zéro : on garde le but, pas la structure ni les habitudes.
 
@@ -23,6 +23,8 @@ Les objectifs, du plus proche au plus lointain :
 **Tout le travail est dans des modules.** Fabriquer un epub en est un parmi d'autres. Le core est la langue qu'ils ont en commun, et celui qui les fait travailler ensemble.
 
 **Le terminal d'abord.** Tout ce que fait Librifix peut se faire en ligne de commande. Une interface graphique ne sait rien faire de plus, elle le rend plus facile.
+
+**Le livre fabriqué peut être repris à la main.** Son XHTML est minimal, lisible et facile à modifier. L'apparence est toujours dans une feuille de style, jamais dans le HTML.
 
 **Automatique ne veut pas dire opaque.**
 
@@ -78,6 +80,9 @@ Validées par Tom le 27 décembre 2026, sauf date indiquée. Une décision peut 
 | Place des notes | Trouvées seules : fichier à part, fin du chapitre, fin de la partie ou du livre. Une vraie note est appelée dans le texte : sans cette preuve, rien n'est retiré | Décidé le 29 décembre |
 | Notes dans l'epub | Dans un fichier séparé de leur chapitre, numérotées par chapitre. Un réglage garde les numéros de l'auteur | Décidé le 29 décembre |
 | Place des pages de notes | À la fin du livre, comme en v1.3, pour ne pas couper la lecture entre deux chapitres | Décidé le 31 décembre |
+| Formats lus | `.txt` d'abord. `.md`, `.html` et `.xhtml` à l'étape 4, `.docx`, `.odt` et `.epub` après la 2.0, `.pdf` en dernier. C'est `reader` qui les lit, pas un import par format : un livre peut ainsi les mélanger | Décidé le 1er janvier 2027 |
+| Pages `.xhtml` fournies | Adaptées au livre par défaut, ou conservées telles quelles par un réglage | Décidé le 1er janvier 2027 |
+| XHTML fabriqué | Minimal, lisible, facile à modifier à la main. Jamais de CSS dans le HTML | Décidé le 1er janvier 2027 |
 | Epub 2 et 3 | Un seul fichier : un epub 3 que les anciennes liseuses savent lire. Pas de version epub 2 à part | Décidé le 31 décembre |
 | Images dans l'epub | Placées comme en v1.3 pour l'instant, à droite puis à gauche, afin de comparer les résultats. À revoir ensuite | Provisoire, 31 décembre |
 | Taille des images | Celle d'une liseuse de 8 pouces, 1440 × 1920, en réglage. Pas de liste d'appareils dans le code : elle vieillirait | Décidé le 31 décembre |

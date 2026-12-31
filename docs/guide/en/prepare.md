@@ -8,7 +8,7 @@ Librifix reads `.txt` files. In a word processor, choose **Save as**, then **Tex
 
 A `.txt` file keeps neither italics, nor bold, nor images. They are written another way, as you will see below.
 
-The `.odt`, `.docx` and `.pdf` formats are not read. Librifix leaves them out and tells you.
+The `.odt`, `.docx` and `.pdf` formats are not read. Librifix tells you, and stops if one of them is named like a chapter.
 
 ## 2. Making a folder
 

@@ -270,6 +270,35 @@ fn fic_21_une_page_xhtml_bloque_jusqu_a_ce_que_l_utilisateur_s_en_passe() {
 }
 
 #[test]
+fn fic_22_un_document_au_nom_d_une_partie_bloque() {
+    let codes = |fichiers: &[(&str, &str)]| lire(fichiers).codes();
+    let texte = ("chapitre1.txt", "Un\n\nDu texte.");
+    for manquant in [
+        "chapitre 2.md",
+        "Kapitel 2.HTML",
+        "préface.docx",
+        "notes chapitre 1.odt",
+        "notes.rtf",
+        "partie 2.doc",
+        // Le même nom, mais dans une autre partie du livre.
+        "partie 2/chapitre 1.pdf",
+    ] {
+        let attendu = format!("document-not-read {manquant}");
+        assert_eq!(codes(&[texte, (manquant, "")]), [attendu]);
+    }
+    for sans_danger in [
+        // L'original d'un texte déjà là.
+        "Chapitre 01.docx",
+        "originaux/chapitre 1.odt",
+        "idées.md",
+        "index.html",
+    ] {
+        let attendu = format!("unknown-file {sans_danger}");
+        assert_eq!(codes(&[texte, (sans_danger, "")]), [attendu]);
+    }
+}
+
+#[test]
 fn un_dossier_sans_texte_bloque() {
     assert_eq!(lire(&[]).codes(), ["no-text -"]);
 }
@@ -2696,6 +2725,13 @@ const ESSAIS: &[Essai] = &[
         "xhtml-not-read",
         "leave-out",
         &[("chapitre1.txt", "A"), ("chapitre2.xhtml", "<p>B</p>")],
+        "chapter-1=A",
+        "chapter-1=A",
+    ),
+    essai(
+        "document-not-read",
+        "leave-out",
+        &[("chapitre1.txt", "A"), ("chapitre2.docx", "")],
         "chapter-1=A",
         "chapter-1=A",
     ),

@@ -327,12 +327,7 @@ fn reperes<'a>(plan: &'a Plan<'a>) -> Vec<(&'static str, &'static str, &'a Page<
 
 /// Écrit la table des matières, à l'intérieur de sa page.
 pub fn table(e: &mut Ecrivain, page: &Page, plan: &Plan) {
-    let attributs = [
-        ("class", "toc"),
-        ("epub:type", "toc"),
-        ("role", "doc-toc"),
-        ("id", "toc"),
-    ];
+    let attributs = [("class", "toc"), ("epub:type", "toc"), ("role", "doc-toc")];
     e.ouvrir("nav", &attributs);
     e.simple("h1", &[], &page.titre);
     if plan.table.is_empty() {

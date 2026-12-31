@@ -4,7 +4,7 @@
 //! est aussi vérifié par epubcheck. GitHub Actions le fait à chaque envoi. Sans elle, le test
 //! écrit qu'il n'a rien vérifié.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -138,22 +138,78 @@ fn textes(partie: &Partie, textes_lus: &mut Vec<String>) {
     }
 }
 
+/// Rend toutes les classes nommées par une feuille de style.
+fn classes_du_css(css: &str) -> BTreeSet<String> {
+    // Les sélecteurs sont devant les accolades, les commentaires n'en sont pas.
+    let sans_commentaires: String = css
+        .split("/*")
+        .map(|m| m.split_once("*/").map_or(m, |(_, suite)| suite))
+        .collect();
+    let regles = sans_commentaires.split('}');
+    let selecteurs = regles.filter_map(|regle| regle.split_once('{').map(|(avant, _)| avant));
+    let mut classes = BTreeSet::new();
+    for selecteur in selecteurs {
+        for suite in selecteur.split('.').skip(1) {
+            let fin = suite.find(|c: char| !c.is_alphanumeric() && c != '-');
+            classes.insert(suite[..fin.unwrap_or(suite.len())].to_string());
+        }
+    }
+    classes
+}
+
+/// EPB-30 : une page n'a que des balises et des attributs prévus ici. En ajouter un oblige à
+/// se demander s'il est utile. `style` n'y sera jamais, ni en balise ni en attribut.
+fn est_minimal(page: &str, ou: &str) {
+    const BALISES: &str = "html head title link body section nav aside figure figcaption img \
+                           h1 h2 h3 h4 h5 h6 p br hr ol li a em strong sup sub span";
+    const ATTRIBUTS: &str = "xmlns xmlns:epub lang xml:lang rel type href src alt class id \
+                             epub:type role aria-label hidden";
+    let connu = |liste: &str, nom: &str| liste.split_whitespace().any(|n| n == nom);
+    // Après `<?xml ... ?>` et `<!DOCTYPE html>`.
+    let (_, page) = page.split_once("<html").unwrap();
+    for balise in format!("<html{page}").split('<').skip(1) {
+        let (balise, _) = balise.split_once('>').unwrap();
+        if balise.starts_with('/') {
+            continue;
+        }
+        let (nom, attributs) = balise.split_once(' ').unwrap_or((balise, ""));
+        let nom = nom.trim_end_matches('/');
+        assert!(connu(BALISES, nom), "{ou} : <{nom}>");
+        // Hors des guillemets, il ne reste que des noms suivis de `=`.
+        let noms = attributs.split('"').step_by(2);
+        for attribut in noms.map(|n| n.trim_matches([' ', '=', '/'])) {
+            assert!(
+                attribut.is_empty() || connu(ATTRIBUTS, attribut),
+                "{ou} : {attribut}"
+            );
+        }
+        // Un `span` ne dit rien par lui-même : sans classe, il ne sert à rien.
+        assert!(
+            nom != "span" || attributs.contains("class="),
+            "{ou} : {balise}"
+        );
+        assert!(!attributs.contains("class=\"\""), "{ou} : {balise}");
+    }
+}
+
 /// Vérifie ce qui doit être vrai de tout epub, sans se servir du code du module.
 fn verifier(nom: &str, fichiers: &BTreeMap<String, Vec<u8>>, livre: &Livre) {
     let css = page(fichiers, "Styles/book.css");
+    let classes_du_css = classes_du_css(&css);
     let mut tout = String::new();
     for (chemin, contenu) in fichiers.iter().filter(|(c, _)| c.ends_with(".xhtml")) {
         let page = String::from_utf8(contenu.clone()).unwrap();
         // EPB-9 : aucune trace du travail.
-        for trace in ["data-", "<!--", "Librifix", "style=\""] {
+        for trace in ["data-", "<!--", "Librifix"] {
             let voulu = trace == "Librifix" && nom.starts_with("sample");
             assert!(voulu || !page.contains(trace), "{nom} {chemin} : {trace}");
         }
         assert!(!page.contains("id=\"b-"), "{nom} {chemin}");
+        est_minimal(&page, &format!("{nom} {chemin}"));
         // EPB-14 : chaque classe est dans la feuille de style.
         for classes in page.split("class=\"").skip(1) {
             for classe in classes.split('"').next().unwrap().split(' ') {
-                assert!(css.contains(&format!(".{classe}")), "{nom} : .{classe}");
+                assert!(classes_du_css.contains(classe), "{nom} : .{classe}");
             }
         }
         // EPB-10 : un `id` n'existe que si un lien s'en sert.
@@ -163,7 +219,7 @@ fn verifier(nom: &str, fichiers: &BTreeMap<String, Vec<u8>>, livre: &Livre) {
             let servi = fichiers
                 .values()
                 .any(|f| String::from_utf8_lossy(f).contains(&lien));
-            assert!(servi || id == "toc", "{nom} {chemin} : {id}");
+            assert!(servi, "{nom} {chemin} : {id}");
         }
         tout += &sans_balises(&page);
     }
@@ -619,4 +675,26 @@ fn cmd_23_une_reponse_debloque_un_livre() {
     assert!(lieu.ici("T.epub").is_file());
     let faux = lieu.lancer(&["build", "livre", "--meta", "publisher"]);
     assert_eq!(faux.code, 2, "{}", faux.erreurs);
+}
+
+#[test]
+fn epb_30_la_feuille_de_style_n_a_rien_de_superflu() {
+    let module = Path::new(env!("CARGO_MANIFEST_DIR")).join("../modules/epub");
+    let lire = |nom: &str| fs::read_to_string(module.join(nom)).unwrap();
+    let css = lire("styles/book.css");
+    let code = lire("src/pages.rs") + &lire("src/paquet.rs");
+    let classes = classes_du_css(&css);
+    assert!(classes.len() > 15, "{classes:?}");
+    for classe in classes {
+        assert!(
+            code.contains(&format!("\"{classe}\"")),
+            "inutile : .{classe}"
+        );
+    }
+    // La même liste de sélecteurs deux fois serait une règle à réunir.
+    let mut vues = BTreeSet::new();
+    let regles = css.lines().filter(|ligne| ligne.ends_with('{'));
+    for regle in regles {
+        assert!(vues.insert(regle), "en double : {regle}");
+    }
 }

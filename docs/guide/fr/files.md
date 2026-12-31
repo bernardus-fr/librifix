@@ -151,7 +151,9 @@ librifix inspect royaume --set "import.ignore=['brouillon.txt', 'idées.txt']"
 
 Une page `.xhtml` bloque aussi le livre : Librifix ne sait pas encore la lire, et son texte manquerait. Enregistre-la en `.txt`, ou ajoute-la à `ignore` pour faire le livre sans elle.
 
-Les autres fichiers, comme `.odt`, `.pdf` ou `.css`, sont laissés de côté. L'option `-v` les montre.
+C'est pareil pour un `.md`, `.html`, `.doc`, `.docx`, `.odt`, `.rtf` ou `.pdf` qui porte le nom d'une partie, comme `chapitre 3.docx`. S'il y a aussi un `chapitre 3.txt`, c'est lui qui est lu, et rien ne bloque.
+
+Les autres fichiers, comme `idées.odt` ou `style.css`, sont laissés de côté. L'option `-v` les montre.
 
 ## Ajouter tes propres noms
 

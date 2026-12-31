@@ -8,7 +8,7 @@ use librifix_contrat::signalement::Signalement;
 use librifix_contrat::texte_brut::{Fichier, Ligne};
 use librifix_motifs::noms::Nom;
 use librifix_motifs::{Case, Motif};
-use librifix_outils::chemins::{dossier, sans_extension};
+use librifix_outils::chemins::{dernier, dossier, sans_extension};
 use librifix_outils::proche::faute_probable;
 
 use crate::conservation::Justifiees;
@@ -434,6 +434,37 @@ fn est_le_nom_des_notes(nom: &Nom, convention: &Convention) -> bool {
 /// Dit si un fichier porte un de ces noms.
 pub fn porte_un_nom(chemin: &str, motifs: &[Motif]) -> bool {
     correspond(&Nom::new(sans_extension(chemin)), motifs)
+}
+
+/// Dit si un document que Librifix ne sait pas lire est une partie du livre, ou ses notes,
+/// sans qu'un `.txt` du même nom le remplace (FIC-22).
+pub fn manquerait(document: &str, textes: &[Fichier], convention: &Convention) -> bool {
+    let nom = Nom::new(sans_extension(document));
+    let connu = |nom: &Nom| {
+        reconnaitre(nom, convention).is_some() || numero_de_division(nom, convention).is_some()
+    };
+    let mut motifs = convention.fichiers_notes.iter();
+    let des_notes = motifs.any(|motif| {
+        let trouve = motif.nom(&nom);
+        let partie = trouve.and_then(|trouve| nom.case(&trouve, Case::Fichier).map(Nom::new));
+        partie.is_some_and(|partie| connu(&partie))
+    });
+    if !des_notes && !est_le_nom_des_notes(&nom, convention) && !connu(&nom) {
+        return false;
+    }
+    // `originaux/chapitre 1.docx` est l'original de `chapitre1.txt`. `partie 2/chapitre 1.docx`
+    // est un autre chapitre : seuls les dossiers qui sont des divisions comptent.
+    let divisions = |chemin: &str| -> Vec<String> {
+        let dossiers = std::iter::successors(dossier(chemin), |chemin| dossier(chemin));
+        let noms = dossiers.map(|chemin| Nom::new(dernier(chemin)));
+        noms.filter(|nom| numero_de_division(nom, convention).is_some())
+            .map(|nom| nom.simple().to_string())
+            .collect()
+    };
+    !textes.iter().any(|texte| {
+        let autre = Nom::new(sans_extension(&texte.chemin));
+        autre.simple() == nom.simple() && divisions(&texte.chemin) == divisions(document)
+    })
 }
 
 /// Rend le nom d'un fichier, ou celui que l'utilisateur lui a donné.

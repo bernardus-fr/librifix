@@ -33,6 +33,7 @@ L'ancienne version (Python et bash) n'est pas un modèle : ne reprends ni sa str
 8. **Un module ne connaît que le contrat**, jamais un autre module.
 9. **Un livre ne peut pas lancer de programme.** Son fichier de projet peut nommer un module installé, jamais donner une commande à exécuter.
 10. **Ajouter au langage commun ne casse rien.** Un module recopie ce qu'il ne connaît pas. Changer le sens de l'existant demande l'accord de Tom.
+11. **Le XHTML fabriqué est minimal et fait pour être repris à la main.** Rien de superflu : chaque balise, classe ou attribut a une raison. Il se lit, se comprend et se modifie facilement. Jamais de CSS dans le HTML, ni attribut `style` ni balise `<style>` : l'apparence est toujours dans une feuille de style (EPB-12, EPB-14, EPB-30).
 
 ## Règles de code
 

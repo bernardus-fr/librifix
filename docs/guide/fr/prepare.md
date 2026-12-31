@@ -8,7 +8,7 @@ Librifix lit des fichiers `.txt`. Dans un traitement de texte, choisis **Enregis
 
 Un fichier `.txt` ne garde ni l'italique, ni le gras, ni les images. On les écrit autrement, comme on le verra plus bas.
 
-Les formats `.odt`, `.docx` et `.pdf` ne sont pas lus. Librifix les laisse de côté et te le dit.
+Les formats `.odt`, `.docx` et `.pdf` ne sont pas lus. Librifix te le dit, et s'arrête si l'un d'eux porte le nom d'un chapitre.
 
 ## 2. Faire un dossier
 

@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : finir les étapes 1 et 2.** Leurs lots, 1.1 à 1.42 et 2.1 à 2.14, sont écrits. Restent les contrôles sur les trois systèmes, un essai sur de vrais livres et sur de vraies liseuses. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : finir les étapes 1 et 2.** Leurs lots, 1.1 à 1.42 et 2.1 à 2.15, sont écrits. Restent les contrôles sur les trois systèmes, un essai sur de vrais livres et sur de vraies liseuses. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -12,7 +12,7 @@ Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, s
 | **1. Langage commun et lecture** | `librifix inspect` lit le même chapitre écrit avec `[1]`, `{1}` ou `(1)` | `String` et `&str`, possession et emprunt, `enum`, `match`, `Result` |
 | **2. Un premier epub** | `librifix build mon_dossier` fabrique un epub complet : texte, notes, images, couvertures, tables, métadonnées. Les tests le vérifient avec epubcheck | traits, bibliothèques XML et zip, gestion d'erreurs |
 | **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `librifix review` pose les questions, montre la conséquence de chaque réponse et retient les choix. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
-| **4. Un vrai livre** | Feuilles de style et polices de l'utilisateur, styles au choix, pages `.xhtml`, accessibilité | à préciser |
+| **4. Un vrai livre** | Feuilles de style et polices de l'utilisateur, styles au choix, accessibilité. Un livre peut aussi venir de fichiers `.md`, `.html` ou `.xhtml`, adaptés ou conservés | à préciser |
 | **5. Vieux txt** | `librifix detect` reconnaît la convention. Lignes recollées, mots coupés réparés, numéros de page retirés, notes de bas de page retrouvées | expressions régulières, algorithmes sur le texte |
 
 **La 2.0 sort ici** : un core au terminal, complet pour les textes. La v1.3 reste disponible pour qui veut des fenêtres en attendant.
@@ -29,6 +29,8 @@ Ensuite, chaque chantier est indépendant et sort à son rythme :
 | **Gui** en Qt 6 : choisir, voir les signalements, aperçu du livre | la 2.0 |
 | **Pages numérisées** : nettoyage à la ScanTailor, OCR avec Tesseract | la 2.0, puis la gui pour corriger les zones |
 | **Webui** | la 2.0 |
+| **Lire `.docx`, `.odt` et `.epub`** | la 2.0 |
+| **Lire les `.pdf`** | la 2.0, et les pages numérisées pour ceux qui sont scannés |
 | **Diffusion** : page web, catalogue | la 2.0 |
 | **IA locale, GPU** | les pages numérisées |
 
@@ -133,6 +135,7 @@ Le core d'abord, puis `epub`. Un vrai epub sort dès le lot 2.3. Ensuite, chaque
 | **2.12** | `images` | Choisir le format le plus léger, sans toucher aux animations (IMG-7 à IMG-9) |
 | **2.13** | tout | Tous les réglages dans le manuel, epubcheck, et le poids comparé à celui de la v1.3 |
 | **2.14** | `reader` | Bloquer un livre qui perdrait une page `.xhtml`, en attendant de savoir la lire (FIC-21), et passer la version en `2.0.0-alpha.2` |
+| **2.15** | `epub`, `reader` | Un XHTML et une feuille de style sans rien de superflu, et un test qui le vérifie (EPB-14, EPB-30). Un chapitre dans un format non lu bloque le livre (FIC-22) |
 
 Trois bibliothèques ont été ajoutées : `quick-xml` écrit et relit le XML, `zip` ferme l'archive, et `toml_edit` change un champ de `librifix.toml` sans perdre les commentaires.
 

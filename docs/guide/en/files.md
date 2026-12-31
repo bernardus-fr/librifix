@@ -151,7 +151,9 @@ librifix inspect kingdom --set "import.ignore=['draft.txt', 'ideas.txt']"
 
 An `.xhtml` page blocks the book too: Librifix cannot read it yet, and its text would be missing. Save it as `.txt`, or add it to `ignore` to make the book without it.
 
-Other files, such as `.odt`, `.pdf` or `.css`, are left out. The option `-v` shows them.
+The same goes for a `.md`, `.html`, `.doc`, `.docx`, `.odt`, `.rtf` or `.pdf` named like a part of the book, such as `chapter 3.docx`. If there is also a `chapter 3.txt`, that one is read, and nothing is blocked.
+
+Other files, such as `ideas.odt` or `style.css`, are left out. The option `-v` shows them.
 
 ## Adding your own names
 

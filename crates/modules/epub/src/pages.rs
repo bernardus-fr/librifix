@@ -114,7 +114,8 @@ impl Ecriture<'_> {
     fn partie(&mut self, partie: &Partie, titre: &str) {
         let (sens, role) = sens(&partie.genre.sorte);
         let quatrieme = partie.genre.sorte == SortePartie::QuatriemeDeCouverture;
-        let mut attributs = vec![("class", if quatrieme { "cover" } else { classe(partie) })];
+        let mut attributs = Vec::new();
+        attributs.extend(classe(partie).map(|classe| ("class", classe)));
         attributs.extend(sens.map(|sens| ("epub:type", sens)));
         attributs.extend(role.map(|role| ("role", role)));
         if partie.titre.is_empty() {
@@ -145,7 +146,7 @@ impl Ecriture<'_> {
             self.textes_en_bloc("h1", &[], &partie.titre_notes);
         }
         let de = crate::plan::titre_de(partie, self.plan.mots);
-        self.e.simple("p", &[("class", "notes-of")], &de);
+        self.e.simple("p", &[("class", "chapter-title")], &de);
         for note in self.plan.notes.get(self.page).into_iter().flatten() {
             self.note(note);
         }
@@ -253,16 +254,16 @@ impl Ecriture<'_> {
             self.images += 1;
         }
         let cote = if self.images % 2 == 1 {
-            "image image-right"
+            "image-right"
         } else {
-            "image image-left"
+            "image-left"
         };
         let classe = match self.plan.options.image_layout.as_str() {
-            _ if pleine_page || fichier.is_none() => "image",
-            "center" => "image",
-            _ => cote,
+            _ if pleine_page || fichier.is_none() => None,
+            "center" => None,
+            _ => Some(("class", cote)),
         };
-        let mut tous = vec![("class", classe)];
+        let mut tous = Vec::from_iter(classe);
         tous.extend(attributs);
         if fichier.is_none() && image.legende.is_empty() {
             return;
@@ -396,17 +397,19 @@ fn en_lettres(rang: usize) -> String {
     }
 }
 
-/// Rend la classe d'une partie, si sa mise en page est particulière.
-fn classe(partie: &Partie) -> &'static str {
-    match partie.genre.sorte {
+/// Rend la classe d'une partie, si sa mise en page est particulière. Les autres suivent la
+/// règle générale et n'en ont pas besoin (EPB-30).
+fn classe(partie: &Partie) -> Option<&'static str> {
+    Some(match partie.genre.sorte {
         SortePartie::Division => "part",
         SortePartie::Dedicace => "dedication",
         SortePartie::Epigraphe => "epigraph",
         SortePartie::MentionsLegales => "copyright",
         SortePartie::AcheveDImprimer => "colophon",
         SortePartie::PageDeGarde => "title-page",
-        _ => "text",
-    }
+        SortePartie::QuatriemeDeCouverture => "cover",
+        _ => return None,
+    })
 }
 
 /// Rend le sens d'une partie, pour les liseuses (`epub:type`) et les lecteurs d'écran (`role`).

@@ -23,7 +23,7 @@ use librifix_contrat::livre::{Bloc, Contenu, Image, Livre, Objet, Partie, SorteP
 use librifix_contrat::matiere::{self, ACCOMPAGNEMENT, ErreurMatiere};
 use librifix_contrat::module::{Demande, ErreurModule, Module};
 use librifix_contrat::signalement::{Gravite, Signalement};
-use librifix_outils::chemins::est_une_page;
+use librifix_outils::chemins::{est_un_document, est_une_page};
 use librifix_outils::disque::{self, Echec};
 
 use crate::convention::Convention;
@@ -89,10 +89,11 @@ impl Module for Reader {
         } else {
             Vec::new()
         };
-        let (pages, images): (Vec<&str>, Vec<&str>) = trouves
-            .iter()
-            .map(|trouve| trouve.chemin.as_str())
-            .partition(|chemin| est_une_page(chemin));
+        let chemins = trouves.iter().map(|trouve| trouve.chemin.as_str());
+        let (pages, autres): (Vec<&str>, Vec<&str>) =
+            chemins.partition(|chemin| est_une_page(chemin));
+        let (documents, images): (Vec<&str>, Vec<&str>) =
+            autres.iter().partition(|chemin| est_un_document(chemin));
 
         let (mut classement, mut signalements) = fichiers::classer(&texte.fichiers, &convention);
         if classement.parties.is_empty() {
@@ -103,6 +104,18 @@ impl Module for Reader {
             if !ecartes.contains(page) {
                 signalements.push(Signalement::bloquant("xhtml-not-read").dans_fichier(page));
             }
+        }
+        for document in documents {
+            if ecartes.contains(document) {
+                continue;
+            }
+            // FIC-22 : son nom dit que son texte manquerait au livre.
+            let signalement = if fichiers::manquerait(document, &texte.fichiers, &convention) {
+                Signalement::bloquant("document-not-read")
+            } else {
+                Signalement::info("unknown-file")
+            };
+            signalements.push(signalement.dans_fichier(document));
         }
         let connues = Images::new(images.iter().copied());
         let mut justifiees = std::mem::take(&mut classement.justifiees);

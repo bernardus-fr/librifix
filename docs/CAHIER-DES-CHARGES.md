@@ -108,7 +108,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | FIC-5 | Deux fichiers pour la même partie : bloquant. `partie1/chapitre1` et `partie2/chapitre1` sont deux parties différentes | facile |
 | FIC-6 | Un `.txt` non reconnu : bloquant, jusqu'à ce qu'on le renomme ou qu'on l'ajoute à `ignore = [...]` dans les options de `import`. Un fichier ignoré n'est pas lu du tout | facile |
 | FIC-7 | Un trou dans les numéros (chapitres 1, 2, 4) : à vérifier. D'une division à la suivante, les chapitres peuvent continuer leur numérotation ou repartir à 1 | facile |
-| FIC-8 | Un autre fichier inconnu (`.odt`, `.pdf`) est signalé en info et laissé de côté | facile |
+| FIC-8 | Un autre fichier inconnu (`.css`, `.odt`, `.pdf`) est signalé en info et laissé de côté, sauf s'il porte le nom d'une partie (FIC-22) | facile |
 | FIC-9 | Les noms sont reconnus dans 26 langues, quelle que soit celle du livre. Un nom qui désigne deux sortes de parties est une erreur de convention | facile |
 | FIC-10 | `index`, `sommaire` et `table des matières` désignent la table des matières, qui n'est pas une partie du livre. L'index de fin de livre s'appelle `index alphabétique` | coûteux |
 | FIC-11 | La table des matières crée les divisions du livre (LIV-13). Une ligne est une division si des parties sont en retrait dessous, quel que soit son nom, ou si elle porte un nom de division (`division`, sous `[files]`) et qu'un chapitre la suit au même retrait. Dans ce dernier cas, elle contient les chapitres qui suivent, jusqu'à la division suivante ou une partie d'une autre sorte. Une division peut en contenir une autre. En retrait sous un chapitre, « Section 1 » est un de ses titres, pas une division | facile |
@@ -121,7 +121,8 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | FIC-18 | Quand la table et les fichiers se contredisent, aucun des deux ne l'emporte d'office : c'est à vérifier, et l'utilisateur choisit. Une contradiction est un texte rangé dans une autre partie, une division qui coupe un dossier, un ordre contraire aux numéros ou au fichier où les chapitres se suivent, ou deux titres différents pour une partie. En attendant, la lecture est provisoire et ne perd rien : elle suit les dossiers pour le contenu, la table pour l'ordre, et garde le titre écrit dans la partie. `review` pose ces questions avec les deux réponses possibles (CMD-16) | jamais |
 | FIC-19 | Un dossier dont le nom commence par un point, comme `.git`, n'est pas ouvert. C'est dit en info | facile |
 | FIC-20 | Un fichier au nom inconnu, mais proche d'un nom connu avec les mêmes nombres, est bloquant avec ce nom proposé : « chapitre 3 » pour `chaptire 3.txt`. Une faute pour quatre lettres au plus, et un seul nom à cette distance. Deux lettres échangées comptent pour une faute | facile |
-| FIC-21 | Tant que les pages `.xhtml` ne sont pas lues (EPB-15), chacune est bloquante : son texte manquerait au livre. L'utilisateur peut la laisser hors du livre par une réponse, ou avec `ignore = [...]` | facile |
+| FIC-21 | Tant que les pages `.xhtml` ne sont pas lues (FMT-3), chacune est bloquante : son texte manquerait au livre. L'utilisateur peut la laisser hors du livre par une réponse, ou avec `ignore = [...]` | facile |
+| FIC-22 | Un texte dans un format non lu (`.md`, `.html`, `.doc`, `.docx`, `.odt`, `.rtf`, `.pdf`) est bloquant s'il porte le nom d'une partie, de ses notes ou d'une division, avec les mêmes issues que FIC-21. Il reste une info si un `.txt` du même nom, dans la même division, le remplace : c'est alors son original | facile |
 
 ### Texte
 
@@ -197,6 +198,19 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | IMG-9 | Une image animée n'est jamais touchée, ni une image aux couleurs d'imprimerie (CMJN). Si elle dépasse la limite, c'est signalé. Une image abîmée reste telle quelle, à vérifier | jamais |
 | IMG-10 | Une photo dont le fichier dit qu'elle est couchée est redressée : la réduire effacerait cette note. `auto-rotate = false` l'ignore | facile |
 | IMG-11 | Une image traitée garde son nom, même si son format change : le livre et les messages parlent du fichier que l'utilisateur connaît. Le type d'une image se lit donc dans son contenu, jamais dans son extension | coûteux |
+
+### Autres formats que le `.txt`
+
+Prévus à l'étape 4, sauf FMT-6. Jusque-là, seul le `.txt` est lu.
+
+| N° | Exigence | Changer |
+|---|---|---|
+| FMT-1 | `reader` lit chaque fichier selon son extension : `.txt`, `.md`, `.html` ou `.xhtml`. Un livre peut les mélanger. Les noms, l'ordre, les dossiers, la table des matières et les questions marchent de la même façon pour tous. `import` les transmet sans les interpréter (BRU-2) | coûteux |
+| FMT-2 | Un `.md` donne ses titres, styles, images, liens, listes, citations, tableaux et notes `[^1]`. Ce que Librifix n'y comprend pas reste du texte et c'est signalé | facile |
+| FMT-3 | Une page `.html` ou `.xhtml` est adaptée par défaut : son texte et le sens de ses balises entrent dans le livre, qui lui donne la même mise en forme qu'aux autres pages. Son apparence (attributs `style`, classes, polices, couleurs), ses menus et ses scripts n'y entrent pas, et c'est signalé. Un texte n'est jamais retiré en silence | coûteux |
+| FMT-4 | Un réglage conserve une page `.xhtml` telle quelle au lieu de l'adapter, pour tout le livre ou page par page, comme une page de garde soignée (EPB-15). Son nom est à fixer à l'étape 4 | facile |
+| FMT-5 | Le contrôle du texte perdu (SIG-12) vaut pour tous les formats | jamais |
+| FMT-6 | Après la 2.0 : `.docx`, `.odt` et `.epub`, puis `.pdf` en dernier. Un PDF scanné suit le chemin des pages numérisées. Un PDF qui contient du texte devient du texte brut, avec ses pages, et suit celui des vieux txt | facile |
 
 ## 5. Le langage commun : le livre et le texte brut
 
@@ -377,7 +391,7 @@ C'est la matière `text` : ce que rendent `import` et un OCR, ce que corrigent l
 | BRU-2 | `import` garde toutes les lignes, même vides, et n'interprète rien : ni titre, ni note, ni style | coûteux |
 | BRU-3 | Un module qui corrige ne renumérote pas les lignes : `line` désigne toujours la ligne de la source. S'il en fusionne deux, il garde le numéro de la première | coûteux |
 | BRU-4 | Une ligne vidée par une correction est retirée : laissée vide, elle passerait pour une séparation entre deux paragraphes | facile |
-| BRU-5 | Les images et les `.xhtml` sont copiés dans `files/` sans être modifiés, avec leur chemin relatif. C'est là que `reader` vérifie qu'une image existe (IMG-1) | coûteux |
+| BRU-5 | Les images, les `.xhtml` et les textes dans un format non lu sont copiés dans `files/` sans être modifiés, avec leur chemin relatif. C'est là que `reader` vérifie qu'une image existe (IMG-1), et qu'aucune partie ne manque (FIC-22) | coûteux |
 | BRU-6 | Le numéro de `format`, les ajouts, les champs inconnus et `extensions` suivent les mêmes règles que pour le livre (LIV-1, LIV-9 à LIV-11) | coûteux |
 | BRU-7 | Lire puis réécrire un texte brut donne exactement le même contenu | jamais |
 
@@ -527,8 +541,8 @@ Info (18)            --verbose pour les voir
 | EPB-11 | Les fichiers ont des noms clairs, `chapter-01.xhtml`, ou `part-01-chapter-01.xhtml` si la numérotation repart à chaque partie. Les images gardent le leur autant que possible : espaces et signes spéciaux deviennent `_`, et deux noms qui ne diffèrent que par les majuscules sont distingués par un numéro. Les dossiers sont ceux de la v1 et de Sigil : `OEBPS/Text`, `Images`, `Styles`, `Fonts` | facile |
 | EPB-12 | Le HTML est indenté, un élément de bloc par ligne, avec des balises qui disent le sens (`section`, `h1`, `figure`, `aside`). Pas de `div` inutile ni d'attribut `style` | facile |
 | EPB-13 | L'indentation n'ajoute et ne retire aucun espace visible : le texte d'un paragraphe et ses balises en ligne restent sur une seule ligne, jamais recoupée | jamais |
-| EPB-14 | Le CSS est rangé par rubriques, commenté, avec des noms de classes lisibles. Chaque classe du HTML y figure | facile |
-| EPB-15 | Un chapitre `.xhtml` fourni par l'utilisateur garde sa mise en forme | facile |
+| EPB-14 | Le CSS est rangé par rubriques, commenté, avec des noms de classes lisibles. Une règle générale par balise, et une classe seulement pour ce qui y échappe. Les règles communes sont réunies. Chaque classe du HTML y figure, et chaque classe du CSS sert | facile |
+| EPB-15 | Une page `.xhtml` que l'utilisateur choisit de conserver (FMT-4) garde sa mise en forme. Elle est à lui : EPB-12 et EPB-30 ne s'y appliquent pas. Les autres sont adaptées (FMT-3) | facile |
 | EPB-16 | Le nom de la série et le numéro du tome sont écrits dans les métadonnées, sous la forme prévue par EPUB 3 (`belongs-to-collection`) | facile |
 | EPB-17 | `default-alt` décide de la description des images qui n'en ont pas : `"caption"` (le sous-titre, par défaut), `"none"`, ou un texte fixe. Ce n'est pas une vraie description : l'epub ne déclare donc pas que ses images sont décrites, et un seul signalement groupé donne leur liste | facile |
 | EPB-18 | Toutes les sortes de blocs et de textes de la section 5 ont leur mise en forme | facile |
@@ -543,6 +557,7 @@ Info (18)            --verbose pour les voir
 | EPB-27 | Le module décide tout avant d'écrire : fichiers, noms, ordre, numéros des notes, cible de chaque lien. Avant de rendre l'epub, il vérifie que chaque lien mène quelque part, que chaque fichier est déclaré et que tout le texte du livre y est. Un défaut est bloquant | coûteux |
 | EPB-28 | `epub` copie les images telles qu'il les reçoit : les réduire et les convertir est le travail du module `images`, qui passe avant. Un format que l'EPUB 2 ne connaît pas (autre que JPEG, PNG et GIF) est signalé | coûteux |
 | EPB-29 | L'espace qui précède un appel de note devient insécable : un appel ne se retrouve jamais seul au début d'une ligne. Seul l'epub change, pas le texte lu | facile |
+| EPB-30 | Le XHTML fabriqué est minimal : chaque balise, classe ou attribut sert à la structure, à une liseuse, à l'accessibilité ou à la feuille de style, sinon il n'y est pas. Une personne doit pouvoir le lire, le comprendre et le modifier facilement. Aucun CSS n'est dans le HTML, ni attribut `style` ni balise `<style>` : toute l'apparence est dans une feuille de style | jamais |
 
 L'epub doit pouvoir être ouvert dans un éditeur comme Sigil et repris à la main, comme s'il avait été écrit par quelqu'un de soigneux.
 
@@ -602,7 +617,7 @@ Les lots sont dans `ETAPES.md`. Tout est interne : un projet peut être lu, mais
 - Un dossier sans projet, fabriqué une première fois avec son titre et sa langue, se refabrique sans les redonner, et rien n'a été écrit dedans.
 - Le livre d'exemple de la v1.3 est comparé à l'œil avec l'epub qu'en faisait la v1.3.
 
-Exigences : PRJ-3, PRJ-6, PRJ-7, FIC-21, LIV-12, MET-1 à 10, MOD-25, EPB-1 à 14, EPB-16, EPB-17, EPB-19, EPB-21 à 28, CMD-13, CMD-23, QUA-1, QUA-3, IMG-6 à 11.
+Exigences : PRJ-3, PRJ-6, PRJ-7, FIC-21, FIC-22, LIV-12, MET-1 à 10, MOD-25, EPB-1 à 14, EPB-16, EPB-17, EPB-19, EPB-21 à 30, CMD-13, CMD-23, QUA-1, QUA-3, IMG-6 à 11.
 
 ### Étape 3, projets et modules externes
 
@@ -622,9 +637,9 @@ Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 17, CFG-5, CFG-7, CNV-4, MOD-1
 
 ### Étape 4, un vrai livre
 
-Les feuilles de style et les polices de l'utilisateur, que `import` et `reader` doivent transmettre jusqu'au livre. Des styles au choix, les chapitres `.xhtml` fournis, l'accessibilité complète. À préciser avant de commencer.
+Les feuilles de style et les polices de l'utilisateur, que `import` et `reader` doivent transmettre jusqu'au livre. Des styles au choix, l'accessibilité complète, et la lecture des `.md`, `.html` et `.xhtml`, mélangés ou non à des `.txt`. La mise en forme de toutes les sortes de blocs (EPB-18) vient avant ces formats, qui apportent des listes, des citations et des tableaux. À préciser avant de commencer.
 
-Exigences : PRJ-9, FIC-4, IMG-4, EPB-15, EPB-18, EPB-20.
+Exigences : PRJ-9, FIC-4, FMT-1 à 5, IMG-4, EPB-15, EPB-18, EPB-20.
 
 ### Étape 5, vieux txt
 
@@ -648,7 +663,7 @@ Ces points ne bloquent pas les premières étapes, et rien de ce qui précède n
 - **Installer et mettre à jour des modules** écrits par d'autres.
 - **Comment une convention décrit les listes, les vers, les tableaux, les liens et les exposants**, avec le moins de signes possible. Le format les prévoit déjà. À décider avec de vrais textes.
 - **Se servir de la langue du livre pour les noms de fichiers ambigus**, comme « prologo » : un prologue en italien, une préface en espagnol. Les noms seraient rangés par langue, celle du livre d'abord, les autres ensuite. À décider avec l'étape « un vrai livre ».
-- **Lire du markdown, du HTML et d'autres formats**, traduits vers le langage commun. Secondaire : quand le programme sera stable.
+- **Le détail des formats d'après la 2.0** : `.docx`, `.odt`, `.epub` et `.pdf` (FMT-6).
 - **Le chemin des feuilles de style et des polices** (EPB-20) : `import` les laisse aujourd'hui de côté, et le dossier d'un livre n'a pas de place pour elles. À décider avant l'étape 4.
 - **Les images SVG.** La v1 les acceptait, mais nos images sont en JPEG, PNG ou GIF, à cause des anciennes liseuses. À décider avec le module `images`.
 - **Théâtre, formules.** Ils s'ajouteront au format du livre quand un vrai livre en aura besoin.

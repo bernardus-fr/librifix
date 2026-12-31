@@ -2,6 +2,11 @@
 
 Changes in version 2. For version 1, see the [changelog of version 1.3](https://github.com/bernardus-fr/librifix/blob/v1.3/CHANGELOG.md).
 
+## Unreleased
+
+- A chapter or footnotes in a format that Librifix cannot read yet (`.md`, `.html`, `.doc`, `.docx`, `.odt`, `.rtf`, `.pdf`) now blocks the book, unless a `.txt` with the same name replaces it
+- Simpler XHTML and style sheet in the EPUB: a class only where something differs from the general rule
+
 ## 2.0.0-alpha.2
 
 Version 2 is a complete rewrite in Rust.

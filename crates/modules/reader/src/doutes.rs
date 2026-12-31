@@ -36,6 +36,7 @@ fn sait_appliquer(doute: &str, reponse: &str) -> bool {
             | ("empty-text", "leave-out")
             | ("unknown-text", "choose-part" | "leave-out")
             | ("xhtml-not-read", "leave-out")
+            | ("document-not-read", "leave-out")
             | ("duplicate-part", "use-this" | "use-other")
             | ("duplicate-part-in-folders", _)
             | ("duplicate-chapter", "two-chapters")
@@ -69,6 +70,7 @@ fn decrire(code: &str) -> Option<(Sujet, &'static [&'static str])> {
         "contents-part-missing" => (Manque, &["continue-without"]),
         "unknown-in-order" => (Manque, &["continue-without"]),
         "xhtml-not-read" => (Manque, &["leave-out"]),
+        "document-not-read" => (Manque, &["leave-out"]),
         "empty-text" => (Manque, &["keep-empty", "leave-out"]),
         "no-text" => (Manque, &[]),
 

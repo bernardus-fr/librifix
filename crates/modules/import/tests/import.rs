@@ -80,10 +80,11 @@ fn bru_1_2_5_et_fic_8_les_textes_sont_lus_et_les_images_transmises() {
     fs::write(source.join("Annexe.TXT"), "Fin\n").unwrap();
     fs::write(source.join("images/turing.JPG"), [1, 0, 255]).unwrap();
     fs::write(source.join("notes.odt"), "x").unwrap();
+    fs::write(source.join("style.css"), "x").unwrap();
 
     let signalements = importer(&dossier, &[]);
 
-    assert_eq!(signalements, ["unknown-file notes.odt"]);
+    assert_eq!(signalements, ["unknown-file style.css"]);
     let sortie = dossier.join("sortie");
     let texte = matiere::lire_texte(&sortie).unwrap();
     let chemins: Vec<&str> = texte.fichiers.iter().map(|f| f.chemin.as_str()).collect();
@@ -96,6 +97,8 @@ fn bru_1_2_5_et_fic_8_les_textes_sont_lus_et_les_images_transmises() {
     assert_eq!(lignes, ["Enfance", "", "  « R&D »[1] "]);
     let image = fs::read(sortie.join("files/images/turing.JPG")).unwrap();
     assert_eq!(image, [1, 0, 255]);
+    // FIC-22 : `reader` dira si ce document est une partie du livre.
+    assert!(sortie.join("files/notes.odt").exists());
 }
 
 #[test]

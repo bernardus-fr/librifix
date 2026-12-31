@@ -42,6 +42,14 @@ pub fn est_une_page(chemin: &str) -> bool {
     extension(chemin) == "xhtml"
 }
 
+/// Dit si un nom est celui d'un texte dans un format que Librifix ne sait pas encore lire.
+pub fn est_un_document(chemin: &str) -> bool {
+    const FORMATS: [&str; 9] = [
+        "md", "markdown", "html", "htm", "doc", "docx", "odt", "rtf", "pdf",
+    ];
+    FORMATS.contains(&extension(chemin).as_str())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -62,5 +70,7 @@ mod tests {
         assert!(!est_une_image("carte"));
         assert!(!est_une_image("carte.txt"));
         assert!(est_une_page("Garde.XHTML"));
+        assert!(est_un_document("Chapitre 1.DOCX"));
+        assert!(!est_un_document("chapitre 1.txt") && !est_un_document("style.css"));
     }
 }

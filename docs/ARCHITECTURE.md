@@ -96,6 +96,8 @@ textes :   source ─ import ─► text ─ corrections ─► text ─ reader 
 pages :    source ─ import des pages ─► pages ─ nettoyage ─► pages ─ ocr ─► text ─ corrections ─► ...
 ```
 
+Les fichiers `.md`, `.html` et `.xhtml` suivront le premier chemin (étape 4) : `import` transmet leurs lignes, et `reader` les comprend selon leur extension. Un import par format perdrait les titres et les notes qu'ils marquent déjà, et empêcherait de les mélanger dans un livre.
+
 Un livre numérisé rejoint donc le même chemin dès qu'il devient un `text`. Tout ce qu'on écrit pour les vieux txt lui sert aussi. Si `reader` ne suffit pas pour retrouver la structure de pages numérisées, un autre module qui prend un `text` et rend un `book` pourra prendre sa place.
 
 **Pourquoi lire en deux fois.** `import` transforme des fichiers en lignes de texte, sans rien comprendre à ce qu'elles disent. `reader` applique la convention et en tire un livre. Entre les deux, on corrige ce qui dépend des lignes : mots coupés, numéros de page, titres courants. Après `reader`, ce serait trop tard : un `book` contient des paragraphes, et plus rien n'y dit où une ligne finissait. Un module peut toujours corriger un `book`, si ce qu'il cherche n'a pas besoin des lignes.
@@ -143,7 +145,7 @@ pub enum Contenu {
     Tableau(Tableau),
     Image(Image),
     Separateur(Separateur),         // une coupure entre deux scènes : * * *
-    Xhtml(Xhtml),                   // contenu fourni tout prêt, gardé tel quel
+    Xhtml(Xhtml),                   // page fournie, conservée telle quelle sur demande
     Inconnu(Json),                  // une sorte ajoutée plus tard : gardée telle quelle
 }
 
