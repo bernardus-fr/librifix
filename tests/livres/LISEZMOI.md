@@ -37,4 +37,4 @@ Crée un dossier avec ses textes, puis lance la commande ci-dessus. Avec un `lib
 | `notes-mal-ecrites`, `noms-presque-justes` | les fautes de frappe |
 | `images`, `styles`, `html`, `paragraphes-coupes` | le texte |
 | `convention-a-soi`, `en-allemand` | une autre façon d'écrire, une autre langue |
-| `vieux-encodages`, `illisible`, `fichiers-douteux` | des fichiers abîmés ou mal nommés |
+| `vieux-encodages`, `illisible`, `fichiers-douteux`, `page-xhtml` | des fichiers abîmés, mal nommés, ou que Librifix ne sait pas encore lire |

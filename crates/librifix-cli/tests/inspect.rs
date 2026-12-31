@@ -79,7 +79,7 @@ fn la_commande_affiche_sa_version_et_son_aide() {
     let version = librifix(&["--version"]);
     assert_eq!(
         (version.code, version.sortie.as_str()),
-        (0, "librifix 2.0.0-dev\n")
+        (0, concat!("librifix ", env!("CARGO_PKG_VERSION"), "\n"))
     );
     for arguments in [&[][..], &["--help"]] {
         let aide = librifix(arguments);

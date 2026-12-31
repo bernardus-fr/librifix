@@ -149,6 +149,10 @@ Un `.txt` au nom inconnu bloque le livre, pour ne pas être oublié en silence. 
 librifix inspect royaume --set "import.ignore=['brouillon.txt', 'idées.txt']"
 ```
 
+Une page `.xhtml` bloque aussi le livre : Librifix ne sait pas encore la lire, et son texte manquerait. Enregistre-la en `.txt`, ou ajoute-la à `ignore` pour faire le livre sans elle.
+
+Les autres fichiers, comme `.odt`, `.pdf` ou `.css`, sont laissés de côté. L'option `-v` les montre.
+
 ## Ajouter tes propres noms
 
 Si tu appelles tes chapitres « épisode », une convention peut l'apprendre à Librifix. La page [Les conventions](conventions.md) explique comment.

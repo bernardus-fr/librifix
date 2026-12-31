@@ -243,6 +243,33 @@ fn fic_5_et_6_un_doute_sur_un_fichier_bloque() {
 }
 
 #[test]
+fn fic_21_une_page_xhtml_bloque_jusqu_a_ce_que_l_utilisateur_s_en_passe() {
+    let fichiers = [
+        ("chapitre1.txt", "Un\n\nDu texte."),
+        ("chapitre2.xhtml", "<p>Un texte qui manquerait.</p>"),
+        ("garde/page_de_garde.xhtml", "<p>Le titre</p>"),
+    ];
+    let lu = lire(&fichiers);
+    let bloquants = lu
+        .signalements
+        .iter()
+        .filter(|s| s.gravite == Gravite::Bloquant)
+        .map(|s| (s.code.as_str(), s.origine.fichier.as_deref().unwrap()));
+    assert_eq!(
+        bloquants.collect::<Vec<_>>(),
+        [
+            ("xhtml-not-read", "chapitre2.xhtml"),
+            ("xhtml-not-read", "garde/page_de_garde.xhtml"),
+        ]
+    );
+
+    // Une réponse ne vaut que pour sa page.
+    let une = commun::repondre(&lu, "xhtml-not-read", "leave-out", None);
+    let reste = commun::lire_avec_reponses(&commun::options("librifix", ""), &fichiers, &[une]);
+    assert_eq!(reste.codes(), ["xhtml-not-read garde/page_de_garde.xhtml"]);
+}
+
+#[test]
 fn un_dossier_sans_texte_bloque() {
     assert_eq!(lire(&[]).codes(), ["no-text -"]);
 }
@@ -2662,6 +2689,13 @@ const ESSAIS: &[Essai] = &[
         "misspelled-text",
         "leave-out",
         &[("chapitre1.txt", "A"), ("chaptire 2.txt", "B")],
+        "chapter-1=A",
+        "chapter-1=A",
+    ),
+    essai(
+        "xhtml-not-read",
+        "leave-out",
+        &[("chapitre1.txt", "A"), ("chapitre2.xhtml", "<p>B</p>")],
         "chapter-1=A",
         "chapter-1=A",
     ),

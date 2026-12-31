@@ -313,7 +313,7 @@ checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "librifix-cli"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 dependencies = [
  "clap",
  "librifix-contrat",
@@ -332,7 +332,7 @@ dependencies = [
 
 [[package]]
 name = "librifix-contrat"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -342,7 +342,7 @@ dependencies = [
 
 [[package]]
 name = "librifix-core"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 dependencies = [
  "librifix-contrat",
  "librifix-outils",
@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "librifix-epub"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 dependencies = [
  "librifix-contrat",
  "librifix-outils",
@@ -370,7 +370,7 @@ dependencies = [
 
 [[package]]
 name = "librifix-images"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 dependencies = [
  "image",
  "jpeg-encoder",
@@ -384,7 +384,7 @@ dependencies = [
 
 [[package]]
 name = "librifix-import"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 dependencies = [
  "encoding_rs",
  "librifix-contrat",
@@ -396,7 +396,7 @@ dependencies = [
 
 [[package]]
 name = "librifix-motifs"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 dependencies = [
  "librifix-outils",
  "regex",
@@ -405,11 +405,11 @@ dependencies = [
 
 [[package]]
 name = "librifix-outils"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 
 [[package]]
 name = "librifix-reader"
-version = "2.0.0-dev"
+version = "2.0.0-alpha.2"
 dependencies = [
  "librifix-contrat",
  "librifix-motifs",

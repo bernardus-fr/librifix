@@ -126,7 +126,7 @@ fix-title-looks-like-text = "écris un titre au-dessus, ou mets un « # » devan
 fix-unknown-in-order = "corrige ce nom dans la liste « order »"
 fix-unknown-text = "renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste « ignore » du module import"
 fix-unreferenced-note = "ajoute son appel dans le texte, ou retire la note"
-fix-xhtml-not-read = "enregistre cette page en texte simple, avec l'extension .txt"
+fix-xhtml-not-read = "enregistre cette page en texte simple, avec l'extension .txt, ou ajoute-la à la liste « ignore » du module import"
 guessed-subheading = "intertitre deviné, niveau {level} : « {text} »"
 habit-centered = "{count} lignes centrées ressemblent à des titres : lues au niveau 2"
 habit-heading = "les lignes courtes en retrait de {width} espace(s) sont des titres de niveau {level} : {count}"
@@ -179,7 +179,7 @@ unknown-part-kind = "« {name} » n'est pas une sorte de partie"
 unknown-text = "nom de fichier non reconnu"
 unreferenced-note = "note {note} jamais appelée"
 unused-image = "image jamais citée dans le texte"
-xhtml-not-read = "page XHTML non lue : ce sera possible à une prochaine étape"
+xhtml-not-read = "page XHTML : Librifix ne sait pas encore la lire, son texte manquerait au livre"
 new-convention = """
 # Ma convention. Seul ce qui change est écrit ici : le reste vient de « {base} ».
 #   librifix convention show {name}     montre tous ses réglages

@@ -149,6 +149,10 @@ A `.txt` with an unknown name blocks the book, so that it is not forgotten silen
 librifix inspect kingdom --set "import.ignore=['draft.txt', 'ideas.txt']"
 ```
 
+An `.xhtml` page blocks the book too: Librifix cannot read it yet, and its text would be missing. Save it as `.txt`, or add it to `ignore` to make the book without it.
+
+Other files, such as `.odt`, `.pdf` or `.css`, are left out. The option `-v` shows them.
+
 ## Adding your own names
 
 If you call your chapters "episode", a convention can teach it to Librifix. The page [Conventions](conventions.md) explains how.

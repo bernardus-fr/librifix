@@ -2,7 +2,7 @@
 
 Changes in version 2. For version 1, see the [changelog of version 1.3](https://github.com/bernardus-fr/librifix/blob/v1.3/CHANGELOG.md).
 
-## Unreleased
+## 2.0.0-alpha.2
 
 Version 2 is a complete rewrite in Rust.
 
@@ -13,6 +13,7 @@ Version 2 is a complete rewrite in Rust.
 - `[book]` in your preferences gives the author, language, publisher and rights of all your books
 - An existing book is only replaced with `--force`, and is never left half written
 - The words added to the book, such as "Table of contents", are in its language, for 26 languages
+- An `.xhtml` page blocks the book, because Librifix cannot read it yet and its text would be missing. You can choose to leave it out
 - Images are made lighter when the book is made: reduced to 1440 × 1920 pixels at most, and converted when it is worth it. Animated GIFs are left alone. Settings: `resize`, `max-width`, `max-height`, `convert`, `jpeg-quality` and `auto-rotate`
 - HTML codes such as `&amp;` or `&#233;` in your texts become their character. `html-codes = false` keeps them as they are
 - Settings of the EPUB: `repeated-notes`, `note-numbering`, `image-layout`, `default-alt` and `toc-depth`

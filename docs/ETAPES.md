@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : finir les étapes 1 et 2.** Leurs lots, 1.1 à 1.42 et 2.1 à 2.13, sont écrits. Restent les contrôles sur les trois systèmes, un essai sur de vrais livres et sur de vraies liseuses. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : finir les étapes 1 et 2.** Leurs lots, 1.1 à 1.42 et 2.1 à 2.14, sont écrits. Restent les contrôles sur les trois systèmes, un essai sur de vrais livres et sur de vraies liseuses. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -132,6 +132,7 @@ Le core d'abord, puis `epub`. Un vrai epub sort dès le lot 2.3. Ensuite, chaque
 | **2.11** | `images` | Réduire les images trop grandes, et redresser celles dont le fichier dit qu'elles sont couchées (IMG-6, IMG-10) |
 | **2.12** | `images` | Choisir le format le plus léger, sans toucher aux animations (IMG-7 à IMG-9) |
 | **2.13** | tout | Tous les réglages dans le manuel, epubcheck, et le poids comparé à celui de la v1.3 |
+| **2.14** | `reader` | Bloquer un livre qui perdrait une page `.xhtml`, en attendant de savoir la lire (FIC-21), et passer la version en `2.0.0-alpha.2` |
 
 Trois bibliothèques ont été ajoutées : `quick-xml` écrit et relit le XML, `zip` ferme l'archive, et `toml_edit` change un champ de `librifix.toml` sans perdre les commentaires.
 

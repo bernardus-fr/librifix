@@ -121,6 +121,7 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | FIC-18 | Quand la table et les fichiers se contredisent, aucun des deux ne l'emporte d'office : c'est à vérifier, et l'utilisateur choisit. Une contradiction est un texte rangé dans une autre partie, une division qui coupe un dossier, un ordre contraire aux numéros ou au fichier où les chapitres se suivent, ou deux titres différents pour une partie. En attendant, la lecture est provisoire et ne perd rien : elle suit les dossiers pour le contenu, la table pour l'ordre, et garde le titre écrit dans la partie. `review` pose ces questions avec les deux réponses possibles (CMD-16) | jamais |
 | FIC-19 | Un dossier dont le nom commence par un point, comme `.git`, n'est pas ouvert. C'est dit en info | facile |
 | FIC-20 | Un fichier au nom inconnu, mais proche d'un nom connu avec les mêmes nombres, est bloquant avec ce nom proposé : « chapitre 3 » pour `chaptire 3.txt`. Une faute pour quatre lettres au plus, et un seul nom à cette distance. Deux lettres échangées comptent pour une faute | facile |
+| FIC-21 | Tant que les pages `.xhtml` ne sont pas lues (EPB-15), chacune est bloquante : son texte manquerait au livre. L'utilisateur peut la laisser hors du livre par une réponse, ou avec `ignore = [...]` | facile |
 
 ### Texte
 
@@ -601,7 +602,7 @@ Les lots sont dans `ETAPES.md`. Tout est interne : un projet peut être lu, mais
 - Un dossier sans projet, fabriqué une première fois avec son titre et sa langue, se refabrique sans les redonner, et rien n'a été écrit dedans.
 - Le livre d'exemple de la v1.3 est comparé à l'œil avec l'epub qu'en faisait la v1.3.
 
-Exigences : PRJ-3, PRJ-6, PRJ-7, LIV-12, MET-1 à 10, MOD-25, EPB-1 à 14, EPB-16, EPB-17, EPB-19, EPB-21 à 28, CMD-13, CMD-23, QUA-1, QUA-3, IMG-6 à 11.
+Exigences : PRJ-3, PRJ-6, PRJ-7, FIC-21, LIV-12, MET-1 à 10, MOD-25, EPB-1 à 14, EPB-16, EPB-17, EPB-19, EPB-21 à 28, CMD-13, CMD-23, QUA-1, QUA-3, IMG-6 à 11.
 
 ### Étape 3, projets et modules externes
 

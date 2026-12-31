@@ -1,0 +1,42 @@
+# page-xhtml
+
+## Le livre, morceau par morceau
+
+chapter-1 « La route »
+    3  paragraphe    Elle est longue.
+
+## Ce que dit `inspect -v` (code 1)
+
+Livre compris : 1 partie, 1 paragraphe
+  chapter-1  La route                                            1 paragraphe
+
+À régler (1)
+  chapitre 2.xhtml  page XHTML : Librifix ne sait pas encore la lire, son texte manquerait au livre
+    → enregistre cette page en texte simple, avec l'extension .txt, ou ajoute-la à la liste « ignore » du module import
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 1)
+
+1 question sur ce livre, dont 1 qui bloque
+
+Ce qui manque
+  1. [bloque] chapitre 2.xhtml  page XHTML : Librifix ne sait pas encore la lire, son texte manquerait au livre
+       a) laisser hors du livre
+       Ou, dans tes fichiers : enregistre cette page en texte simple, avec l'extension .txt, ou ajoute-la à la liste « ignore » du module import
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Ce qui manque
+  1. [bloque] chapitre 2.xhtml  page XHTML : Librifix ne sait pas encore la lire, son texte manquerait au livre
+       a) laisser hors du livre
+            · le livre ne change pas
+            · plus rien ne bloque
+            · plus aucune question
+       Ou, dans tes fichiers : enregistre cette page en texte simple, avec l'extension .txt, ou ajoute-la à la liste « ignore » du module import
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.

@@ -99,7 +99,10 @@ impl Module for Reader {
             signalements.push(Signalement::bloquant("no-text"));
         }
         for page in pages {
-            signalements.push(Signalement::a_verifier("xhtml-not-read").dans_fichier(page));
+            // FIC-21 : son texte manquerait au livre. L'utilisateur seul peut s'en passer.
+            if !ecartes.contains(page) {
+                signalements.push(Signalement::bloquant("xhtml-not-read").dans_fichier(page));
+            }
         }
         let connues = Images::new(images.iter().copied());
         let mut justifiees = std::mem::take(&mut classement.justifiees);

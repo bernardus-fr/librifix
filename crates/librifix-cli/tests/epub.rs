@@ -324,6 +324,7 @@ fn epb_2_chaque_livre_de_test_donne_un_epub_juste() {
         "illisible",
         "noms-presque-justes",
         "notes-impossibles-a-repartir",
+        "page-xhtml",
     ];
     assert_eq!(bloques, attendus);
     epubcheck(&epubs);

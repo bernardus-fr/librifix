@@ -126,7 +126,7 @@ fix-title-looks-like-text = "write a title above it, or put a \"#\" in front if 
 fix-unknown-in-order = "correct this name in the \"order\" list"
 fix-unknown-text = "rename it, for example \"chapter 3.txt\", or add it to the \"ignore\" list of the import module"
 fix-unreferenced-note = "add its reference in the text, or remove the footnote"
-fix-xhtml-not-read = "save this page as plain text, with the .txt extension"
+fix-xhtml-not-read = "save this page as plain text, with the .txt extension, or add it to the \"ignore\" list of the import module"
 guessed-subheading = "guessed subheading, level {level}: \"{text}\""
 habit-centered = "{count} centered lines look like headings: read as level 2"
 habit-heading = "short lines indented by {width} space(s) are level {level} headings: {count}"
@@ -179,7 +179,7 @@ unknown-part-kind = "\"{name}\" is not a kind of part"
 unknown-text = "unknown file name"
 unreferenced-note = "footnote {note} is never referenced"
 unused-image = "image never mentioned in the text"
-xhtml-not-read = "XHTML page not read: this will come in a later version"
+xhtml-not-read = "XHTML page: Librifix cannot read it yet, its text would be missing from the book"
 new-convention = """
 # My convention. Only what changes is written here: the rest comes from "{base}".
 #   librifix convention show {name}     shows all its settings
