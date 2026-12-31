@@ -62,6 +62,13 @@ pub enum ErreurMatiere {
         /// Ce qui ne va pas.
         cause: ErreurLecture,
     },
+    /// Une publication ne contient pas un fichier et un seul (MOD-25).
+    Publication {
+        /// Le dossier en cause.
+        chemin: PathBuf,
+        /// Le nombre d'éléments trouvés.
+        nombre: usize,
+    },
 }
 
 // Ces phrases vont dans les logs. Celles de l'utilisateur viennent de `lang/`.
@@ -70,6 +77,13 @@ impl fmt::Display for ErreurMatiere {
         match self {
             Self::Fichier { chemin, cause } => write!(f, "{} : {cause}", chemin.display()),
             Self::Contenu { chemin, cause } => write!(f, "{} : {cause}", chemin.display()),
+            Self::Publication { chemin, nombre } => {
+                let chemin = chemin.display();
+                write!(
+                    f,
+                    "{chemin} : un seul fichier était attendu, {nombre} trouvé(s)"
+                )
+            }
         }
     }
 }
@@ -104,6 +118,23 @@ pub fn lire_livre(dossier: &Path) -> Result<Livre, ErreurMatiere> {
 /// Écrit un livre dans un dossier, qui doit exister.
 pub fn ecrire_livre(dossier: &Path, livre: &Livre) -> Result<(), ErreurMatiere> {
     ecrire(&dossier.join(LIVRE), livre.vers_json())
+}
+
+/// Trouve le livre fini dans le dossier d'une publication : le seul fichier qu'il contient
+/// (MOD-25). Rien ici ne sait ce que c'est.
+pub fn lire_publication(dossier: &Path) -> Result<PathBuf, ErreurMatiere> {
+    let erreur = |cause| ErreurMatiere::fichier(dossier, cause);
+    let mut trouves = Vec::new();
+    for entree in fs::read_dir(dossier).map_err(erreur)? {
+        trouves.push(entree.map_err(erreur)?.path());
+    }
+    match &trouves[..] {
+        [fichier] if fichier.is_file() => Ok(fichier.clone()),
+        _ => Err(ErreurMatiere::Publication {
+            chemin: dossier.to_path_buf(),
+            nombre: trouves.len(),
+        }),
+    }
 }
 
 fn lire<T>(

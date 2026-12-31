@@ -541,7 +541,7 @@ L'epub doit pouvoir être ouvert dans un éditeur comme Sigil et repris à la ma
 Si le programme epubcheck ou Java manque, le module `epubcheck` répond `not-checked` : le livre est créé, le code de sortie est 0, et « non vérifié » est affiché clairement, avec la solution (CMD-14) :
 
 ```
-Livre créé : Alan Turing.epub (NON VÉRIFIÉ, epubcheck manque)
+Livre créé : Alan Turing.epub (NON VÉRIFIÉ, il manque epubcheck)
 Pour l'installer : librifix install epubcheck
 ```
 

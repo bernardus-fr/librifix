@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : finir l'étape 1.** Ses lots, 1.1 à 1.42, sont écrits. Restent les contrôles sur les trois systèmes et un essai sur de vrais livres. L'étape 2 est prête à commencer, son plan est plus bas. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : finir les étapes 1 et 2.** Leurs lots, 1.1 à 1.42 et 2.1 à 2.9, sont écrits. Restent les contrôles sur les trois systèmes, un essai sur de vrais livres et sur de vraies liseuses. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -129,6 +129,6 @@ Le core d'abord, puis `epub`. Un vrai epub sort dès le lot 2.3. Ensuite, chaque
 | **2.8** | `epub` | La feuille de style par défaut, proche de celle de la v1 et lisible sur une liseuse EPUB 2 (EPB-14, EPB-26) |
 | **2.9** | tout | Le contrôle final : tous les livres de test passent epubcheck, leur texte est comparé, la vitesse est mesurée (QUA-1), et le livre d'exemple est comparé à celui de la v1.3. Le manuel est complété |
 
-Trois bibliothèques seront nécessaires : une pour écrire le XML, une pour l'archive zip, et une pour l'identifiant du livre si ce que nous avons ne suffit pas. Chacune est proposée avant d'être ajoutée.
+Trois bibliothèques ont été ajoutées : `quick-xml` écrit et relit le XML, `zip` ferme l'archive, et `toml_edit` change un champ de `librifix.toml` sans perdre les commentaires.
 
 Le module `images` attend l'étape 4. `epub` n'en a pas besoin : il copie les images et écrit le HTML qui les montre. Quand `images` existera, il passera avant, et `epub` ne verra pas la différence.

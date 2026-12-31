@@ -1,8 +1,28 @@
 # Toutes les commandes
 
-Il y a trois commandes : `inspect`, `convention` et `help`. Les exemples se servent du livre `voyage`, de la page [Préparer son livre](prepare.md).
+Il y a quatre commandes : `build`, `inspect`, `convention` et `help`. Les exemples se servent du livre `voyage`, de la page [Préparer son livre](prepare.md).
 
 <!-- use: prepare -->
+
+## build
+
+`librifix build DOSSIER` fabrique un epub. Le titre et la langue sont obligatoires, mais seulement la première fois :
+
+```sh
+librifix build voyage --title "Un voyage" --author "Jean Dupont" --lang fr
+```
+
+Ses options :
+
+- `--title TITRE` : le titre du livre.
+- `--author NOM` : un auteur. S'écrit autant de fois qu'il y en a.
+- `--lang CODE` : la langue du livre, comme `fr` ou `pt-BR`.
+- `--meta CHAMP=VALEUR` : tout le reste, comme `publisher` ou `date`. La liste est dans [L'epub](epub.md).
+- `--output CHEMIN` : le fichier ou le dossier où poser le livre. Sinon, il va dans le dossier `output` d'un projet, ou là où tu te trouves.
+- `--force` : remplace un livre qui existe déjà. Dans le dossier `output` d'un projet, ce n'est pas nécessaire.
+- `--answer` et `--set` : comme pour `inspect`, plus bas. Les réponses ne sont pas encore gardées : il faut les redonner à chaque fois.
+
+Ce qui est à vérifier n'empêche pas de fabriquer le livre. Ce qui bloque, si.
 
 ## inspect
 

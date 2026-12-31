@@ -2,8 +2,11 @@
 //!
 //! Elle contient des codes et des valeurs, pas de phrases : la gui a les siennes.
 
+use std::path::Path;
+
 use librifix_contrat::livre::Partie;
 use librifix_contrat::signalement::Signalement;
+use librifix_core::Construit;
 use librifix_core::chaine::execution::Resultat;
 use librifix_core::comparaison::{Changement, comparer};
 use librifix_core::doutes::{Question, questions};
@@ -16,6 +19,24 @@ pub fn inspection(resultat: &Resultat, sortie: u8) -> String {
     let mut lignes = signalements(&resultat.signalements);
     if let Some(livre) = &resultat.livre {
         lignes.push(json!({"type": "book", "book": livre}));
+    }
+    lignes.push(fin(sortie));
+    assembler(&lignes)
+}
+
+/// Compose le résultat de `build`.
+pub fn construction(construit: &Construit, garde: Option<&Path>, sortie: u8) -> String {
+    let mut lignes = signalements(&construit.resultat.signalements);
+    if let Some(garde) = garde {
+        lignes.push(json!({"type": "metadata", "path": garde}));
+    }
+    if let Some(fichier) = &construit.fichier {
+        lignes.push(json!({
+            "type": "output",
+            "path": fichier,
+            "checked": construit.absents.is_empty(),
+            "missing": construit.absents,
+        }));
     }
     lignes.push(fin(sortie));
     assembler(&lignes)

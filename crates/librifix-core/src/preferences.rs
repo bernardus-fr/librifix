@@ -18,6 +18,8 @@ const VARIABLE: &str = "LIBRIFIX_CONFIG_DIR";
 pub struct Preferences {
     /// Le dossier de configuration, où se trouvent aussi ses conventions.
     pub dossier: Option<PathBuf>,
+    /// Le dossier où Librifix range ses propres données, comme les fiches des livres (MET-2).
+    pub donnees: Option<PathBuf>,
     /// Son fichier `config.toml`.
     pub fichier: Option<FichierReglages>,
     /// La langue des messages, `language`.
@@ -35,6 +37,7 @@ impl Preferences {
         let fichier = FichierReglages::lire(&dossier.join("config.toml"))?;
         let mut preferences = Self {
             dossier: Some(dossier),
+            donnees: dossier_des_donnees(),
             ..Self::default()
         };
         if let Some(fichier) = fichier {
@@ -59,14 +62,31 @@ impl Preferences {
     }
 }
 
+/// Lit une variable qui contient un dossier. Vide, elle compte comme absente.
+fn variable(nom: &str) -> Option<PathBuf> {
+    let valeur = env::var_os(nom).filter(|valeur| !valeur.is_empty());
+    valeur.map(PathBuf::from)
+}
+
+/// Rend le dossier des données, selon l'usage de chaque système. Avec un dossier de
+/// configuration choisi à la main, elles sont rangées dedans : tout reste au même endroit.
+fn dossier_des_donnees() -> Option<PathBuf> {
+    if let Some(dossier) = variable(VARIABLE) {
+        return Some(dossier.join("data"));
+    }
+    let parent = if cfg!(windows) {
+        variable("LOCALAPPDATA")
+    } else if cfg!(target_os = "macos") {
+        env::home_dir().map(|maison| maison.join("Library").join("Application Support"))
+    } else {
+        let maison = || env::home_dir().map(|m| m.join(".local").join("share"));
+        variable("XDG_DATA_HOME").or_else(maison)
+    };
+    parent.map(|parent| parent.join("librifix"))
+}
+
 /// Rend le dossier de configuration, selon l'usage de chaque système.
 fn dossier_habituel() -> Option<PathBuf> {
-    // Une variable vide compte comme absente.
-    let variable = |nom| {
-        env::var_os(nom)
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-    };
     if let Some(dossier) = variable(VARIABLE) {
         return Some(dossier);
     }

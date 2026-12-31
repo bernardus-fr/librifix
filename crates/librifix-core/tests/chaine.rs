@@ -10,10 +10,11 @@ use librifix_contrat::module::{Demande, ErreurModule, Module};
 use librifix_contrat::signalement::Signalement;
 use librifix_contrat::texte_brut::TexteBrut;
 use librifix_core::chaine::catalogue::Catalogue;
+use librifix_core::ecriture::Destination;
 use librifix_core::erreur::Erreur;
 use librifix_core::preferences::Preferences;
 use librifix_core::reglages::fichiers::FichierReglages;
-use librifix_core::{Inspection, inspecter};
+use librifix_core::{Construit, Inspection, Lecture, inspecter};
 
 /// Un module d'essai : `source` → `text`, ou `text` → `book`.
 struct Essai {
@@ -41,6 +42,11 @@ impl Module for Essai {
             .push(demande.sortie.to_path_buf());
         if self.fiche.contains("output = \"text\"") {
             matiere::ecrire_texte(demande.sortie, &TexteBrut::new(vec![]))?;
+        } else if self.fiche.contains("output = \"publication\"") {
+            // Le livre fini est ici son titre et sa langue : les métadonnées y sont arrivées.
+            let livre = matiere::lire_livre(demande.entree)?.metadonnees;
+            let texte = format!("{:?} {:?}", livre.titre, livre.langue);
+            fs::write(demande.sortie.join("livre.epub"), texte).unwrap();
         } else {
             // Prouve que la matière de l'étape précédente est bien arrivée.
             matiere::lire_texte(demande.entree)?;
@@ -84,7 +90,7 @@ fn inspection(dossier: PathBuf) -> Inspection {
     let defaut = "[pipeline]\nsteps = [\"lire\", \"comprendre\", \"absent\"]";
     Inspection {
         dossier,
-        langue: None,
+        livre: vec![],
         choix: vec![],
         threads: None,
         preferences: Preferences::default(),
@@ -194,6 +200,134 @@ fn les_reglages_d_une_etape_ne_valent_que_pour_elle() {
     let toml = r#"[pipeline]
         steps = ["lire", { module = "comprendre", options = { mot = "interdit" } }]"#;
     assert_eq!(defauts(toml, &[], "etape"), ["bad-word:2"]);
+}
+
+/// Fabrique un livre avec un faux module `epub`. Rend aussi le dossier de l'essai.
+fn construire(
+    nom: &str,
+    projet: Option<&str>,
+    champs: &[(&str, &str)],
+    regler: impl Fn(&mut Destination, &Path),
+) -> (Result<Construit, Erreur>, PathBuf) {
+    static DOSSIERS: Mutex<Vec<PathBuf>> = Mutex::new(vec![]);
+    let dossier = dossier(nom, projet);
+    let mut demande = inspection(dossier.clone());
+    let defaut = "[pipeline]\nsteps = [\"lire\", \"comprendre\", \"finir\", \"epubcheck\"]";
+    demande.defaut = FichierReglages::depuis_toml("defaults.toml", defaut).unwrap();
+    let champs = champs.iter().map(|(n, v)| (n.to_string(), v.to_string()));
+    demande.livre = champs.collect();
+    let bloque = nom
+        .contains("bloque")
+        .then(|| Signalement::bloquant("bloque"));
+    let catalogue = Catalogue::new(vec![
+        module("lire", "source", "text", None, &DOSSIERS),
+        module("comprendre", "text", "book", bloque, &DOSSIERS),
+        module("finir", "book", "publication", None, &DOSSIERS),
+    ])
+    .unwrap();
+    let mut destination = Destination {
+        choisie: Some(dossier.join("fini")),
+        courant: dossier.join("ici"),
+        remplacer: false,
+    };
+    regler(&mut destination, &dossier);
+    let construit = Lecture::pour_construire(demande, &catalogue)
+        .and_then(|lecture| lecture.construire(&[], &destination));
+    (construit, dossier)
+}
+
+const LIVRE: &[(&str, &str)] = &[("title", "Un : deux"), ("language", "fr")];
+const PROJET: &str = "[book]\ntitle = \"Projet\"\nlanguage = \"en\"";
+
+#[test]
+fn mod_3_et_met_7_un_livre_est_pose_et_dit_non_verifie() {
+    let (construit, dossier) = construire("poser", Some(PROJET), LIVRE, |_, _| {});
+    let construit = construit.unwrap();
+    let fichier = construit.fichier.unwrap();
+    assert_eq!(fichier, dossier.join("fini.epub"));
+    let attendu = r#"Some("Un : deux") Some("fr")"#;
+    assert_eq!(fs::read_to_string(&fichier).unwrap(), attendu);
+    assert_eq!(construit.absents, ["epubcheck"]);
+    let codes: Vec<&str> = construit
+        .resultat
+        .signalements
+        .iter()
+        .map(|s| s.code.as_str())
+        .collect();
+    assert_eq!(codes, ["missing-author"]);
+    // Rien n'est écrit dans les sources (PRJ-2).
+    assert_eq!(fs::read_dir(dossier.join("sources")).unwrap().count(), 0);
+}
+
+#[test]
+fn prj_7_un_projet_refait_ses_livres_dans_output() {
+    let sans_choix = |destination: &mut Destination, dossier: &Path| {
+        destination.choisie = None;
+        fs::create_dir_all(dossier.join("output")).unwrap();
+        fs::write(dossier.join("output/Projet.epub"), "ancien").unwrap();
+    };
+    let (construit, dossier) = construire("refaire", Some(PROJET), &[], sans_choix);
+    assert_eq!(
+        construit.unwrap().fichier,
+        Some(dossier.join("output/Projet.epub"))
+    );
+    let lu = fs::read_to_string(dossier.join("output/Projet.epub")).unwrap();
+    assert!(lu.contains("Projet"), "{lu}");
+    // Ailleurs, il faut le demander.
+    let ancien = |remplacer: bool| {
+        move |destination: &mut Destination, dossier: &Path| {
+            fs::write(dossier.join("fini.epub"), "ancien").unwrap();
+            destination.remplacer = remplacer;
+        }
+    };
+    let (construit, dossier) = construire("garder", Some(PROJET), &[], ancien(false));
+    assert!(matches!(construit, Err(Erreur::DejaLa(_))));
+    assert_eq!(
+        fs::read_to_string(dossier.join("fini.epub")).unwrap(),
+        "ancien"
+    );
+    let (construit, _) = construire("forcer", Some(PROJET), &[], ancien(true));
+    assert!(construit.unwrap().fichier.is_some());
+}
+
+#[test]
+fn prj_2_un_livre_ne_va_jamais_dans_les_sources() {
+    let (construit, dossier) = construire("sources", None, LIVRE, |destination, _| {
+        destination.choisie = None;
+    });
+    // Sans projet, le dossier entier est celui des sources.
+    assert!(matches!(construit, Err(Erreur::DansLesSources(_))));
+    assert!(!dossier.join("ici").exists());
+}
+
+#[test]
+fn met_1_sans_titre_ni_langue_rien_n_est_lance() {
+    let (construit, _) = construire("sans-titre", Some("[book]"), &[], |_, _| {});
+    let Err(Erreur::Configuration(manques)) = construit else {
+        panic!("{construit:?}");
+    };
+    let codes: Vec<&str> = manques.iter().map(|m| m.code.as_str()).collect();
+    assert_eq!(codes, ["missing-title", "missing-language"]);
+}
+
+#[test]
+fn sig_3_un_livre_bloque_n_est_pas_pose() {
+    let (construit, dossier) = construire("bloque", Some(PROJET), &[], |_, _| {});
+    assert_eq!(construit.unwrap().fichier, None);
+    assert!(!dossier.join("fini.epub").exists());
+}
+
+#[test]
+fn mod_3_un_module_absent_avant_le_livre_arrete_tout() {
+    let projet = format!("{PROJET}\n[pipeline]\nsteps = [\"lire\", \"absent\", \"finir\"]");
+    let (construit, _) = construire("absent", Some(&projet), &[], |_, _| {});
+    assert!(matches!(construit, Err(Erreur::Configuration(_))));
+    let projet = format!("{PROJET}\n[pipeline]\nsteps = [\"lire\", \"comprendre\"]");
+    let (construit, _) = construire("sans-fin", Some(&projet), &[], |_, _| {});
+    let Err(Erreur::Configuration(defauts)) = construit else {
+        panic!("{construit:?}");
+    };
+    assert_eq!(defauts[0].code, "no-output");
 }
 
 #[test]

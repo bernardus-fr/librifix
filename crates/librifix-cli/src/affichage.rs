@@ -1,7 +1,10 @@
 //! La réponse pour les humains.
 
+use std::path::Path;
+
 use librifix_contrat::livre::{Livre, Partie, texte_seul};
 use librifix_contrat::signalement::{Gravite, Signalement};
+use librifix_core::Construit;
 use librifix_core::chaine::execution::Resultat;
 
 use crate::arguments::Communes;
@@ -22,6 +25,71 @@ pub fn inspection(resultat: &Resultat, langue: &Langue, communes: Communes) -> S
             None => langue.dire("no-book"),
         });
     }
+    sections.extend(montrer_suite(resultat, langue, communes, None));
+    sections.join("\n\n")
+}
+
+/// Compose le résultat de `build` pour ce dossier. `garde` est le fichier où ce que la commande dit du livre a
+/// été enregistré.
+pub fn construction(
+    construit: &Construit,
+    dossier: &Path,
+    garde: Option<&Path>,
+    langue: &Langue,
+    communes: Communes,
+) -> String {
+    let resultat = &construit.resultat;
+    let mut debut = Vec::new();
+    if let Some(fichier) = &construit.fichier {
+        let chemin = fichier.display().to_string();
+        let mut valeurs = vec![("path", chemin.into())];
+        // Un livre non vérifié n'est jamais annoncé autrement, même avec --quiet.
+        let code = if construit.absents.is_empty() {
+            "book-created"
+        } else {
+            valeurs.push(("modules", construit.absents.join(", ").into()));
+            "book-created-unchecked"
+        };
+        debut.push(langue.dire_avec(code, &valeurs));
+        if let Some(livre) = resultat.livre.as_ref().filter(|_| !communes.quiet) {
+            debut.push(compter(livre, langue));
+        }
+    } else {
+        debut.push(langue.dire("book-not-created"));
+    }
+    if let Some(garde) = garde.filter(|_| !communes.quiet) {
+        let chemin = garde.display().to_string();
+        debut.push(langue.dire_avec("metadata-kept", &[("path", chemin.into())]));
+    }
+    let mut sections = vec![debut.join("\n")];
+    sections.extend(montrer_suite(resultat, langue, communes, Some(dossier)));
+    sections.join("\n\n")
+}
+
+/// Rend `4 parties, 12 paragraphes, 3 notes` pour un livre entier.
+fn compter(livre: &Livre, langue: &Langue) -> String {
+    let mut total = Bilan::default();
+    let mut nombre = 0;
+    let mut a_voir: Vec<&Partie> = livre.parties.iter().collect();
+    while let Some(partie) = a_voir.pop() {
+        total.ajouter(Bilan::new(partie));
+        nombre += 1;
+        a_voir.extend(&partie.sous_parties);
+    }
+    let comptes = [langue.compter("part", nombre), montrer_bilan(total, langue)];
+    let comptes = comptes.into_iter().filter(|compte| !compte.is_empty());
+    comptes.collect::<Vec<String>>().join(", ")
+}
+
+/// Compose ce qui suit le livre : les réponses, puis ce qui bloque, est douteux ou à savoir.
+/// `construit` est le dossier donné à `build`.
+fn montrer_suite(
+    resultat: &Resultat,
+    langue: &Langue,
+    communes: Communes,
+    construit: Option<&Path>,
+) -> Vec<String> {
+    let mut sections = Vec::new();
     sections.extend(montrer_reponses(resultat, langue, communes));
     let bloquants = trier(&resultat.signalements, Gravite::Bloquant);
     if !bloquants.is_empty() {
@@ -45,9 +113,16 @@ pub fn inspection(resultat: &Resultat, langue: &Langue, communes: Communes) -> S
     }
     let doutes = |s: &Signalement| s.gravite > Gravite::Info;
     if !communes.quiet && resultat.signalements.iter().any(doutes) {
-        sections.push(langue.dire("see-issues"));
+        sections.push(match construit {
+            None => langue.dire("see-issues"),
+            // `build` n'a pas cette option : c'est `inspect` qui montre les questions.
+            Some(dossier) => {
+                let dossier = dossier.display().to_string();
+                langue.dire_avec("see-issues-build", &[("folder", dossier.into())])
+            }
+        });
     }
-    sections.join("\n\n")
+    sections
 }
 
 /// Rappelle les réponses de l'utilisateur : ce qu'elles changent n'est jamais caché.

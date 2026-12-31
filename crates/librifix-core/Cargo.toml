@@ -10,6 +10,8 @@ librifix-contrat = { path = "../librifix-contrat" }
 librifix-outils = { path = "../librifix-outils" }
 serde_json = "1"
 toml = "1"
+# Changer un champ de `librifix.toml` sans perdre les commentaires ni l'ordre (CFG-7).
+toml_edit = "0.25"
 # Les logs : une phrase fixe et des valeurs à part. L'interface décide où ils vont.
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 

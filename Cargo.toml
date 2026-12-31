@@ -7,6 +7,7 @@ members = [
     "crates/librifix-cli",
     "crates/librifix-motifs",
     "crates/librifix-outils",
+    "crates/modules/epub",
     "crates/modules/import",
     "crates/modules/reader",
 ]

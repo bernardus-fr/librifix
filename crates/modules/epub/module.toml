@@ -1,0 +1,36 @@
+[module]
+name = "epub"
+version = "0.1.0"
+contract = 1
+stage = "output"
+input = "book"
+output = "publication"
+actions = ["check", "run"]
+
+# Une note appelée plusieurs fois : écrite une fois avec un retour par appel, ou recopiée.
+[options.repeated-notes]
+type = "choice"
+values = ["once", "copies"]
+default = "once"
+
+# Le numéro affiché : 1, 2, 3 à chaque chapitre, ou celui de l'auteur.
+[options.note-numbering]
+type = "choice"
+values = ["chapter", "source"]
+default = "chapter"
+
+# Les images : à droite puis à gauche comme dans la version 1, ou au centre.
+[options.image-layout]
+type = "choice"
+values = ["alternate", "center"]
+default = "alternate"
+
+# La description d'une image qui n'en a pas : "caption", "none", ou un texte.
+[options.default-alt]
+type = "text"
+default = "caption"
+
+# Le dernier niveau de titre dans la table des matières : 1 s'arrête aux chapitres.
+[options.toc-depth]
+type = "integer"
+default = 1

@@ -26,6 +26,10 @@ pub enum Erreur {
     },
     /// Un projet n'a pas de dossier `sources`.
     SansSources(PathBuf),
+    /// Un livre porte déjà ce nom, et rien ne dit de le remplacer (PRJ-7).
+    DejaLa(PathBuf),
+    /// Le livre fini irait dans le dossier des sources (PRJ-2).
+    DansLesSources(PathBuf),
     /// La fiche d'un module est inutilisable.
     Fiche(ErreurFiche),
     /// Un module n'a pas pu faire son travail.
@@ -56,6 +60,8 @@ impl fmt::Display for Erreur {
             }
             Self::Fichier { chemin, cause } => write!(f, "{} : {cause}", chemin.display()),
             Self::SansSources(chemin) => write!(f, "dossier absent : {}", chemin.display()),
+            Self::DejaLa(chemin) => write!(f, "fichier déjà là : {}", chemin.display()),
+            Self::DansLesSources(chemin) => write!(f, "dans les sources : {}", chemin.display()),
             Self::Fiche(cause) => cause.fmt(f),
             Self::Module { nom, cause } => write!(f, "module {nom} : {cause}"),
         }

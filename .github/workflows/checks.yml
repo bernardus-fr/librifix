@@ -28,5 +28,19 @@ jobs:
         run: cargo fmt --check
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
+      # Le même livre donne le même epub sur les trois systèmes : le vérifier sur un seul suffit.
+      # L'empreinte est celle que publie le projet epubcheck pour cette version.
+      - name: Install epubcheck
+        if: runner.os == 'Linux'
+        env:
+          VERSION: 5.4.0
+          SHA256: 33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --output epubcheck.zip \
+            "https://github.com/w3c/epubcheck/releases/download/v$VERSION/epubcheck-$VERSION.zip"
+          echo "$SHA256  epubcheck.zip" | sha256sum --check
+          unzip -q epubcheck.zip
+          echo "LIBRIFIX_EPUBCHECK=$RUNNER_TEMP/epubcheck-$VERSION/epubcheck.jar" >> "$GITHUB_ENV"
       - name: Tests
         run: cargo test

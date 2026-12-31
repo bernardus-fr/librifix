@@ -1,0 +1,222 @@
+@charset "utf-8";
+
+/* La feuille de style des livres de Librifix.
+   Les tailles sont relatives : le lecteur choisit la sienne sur sa liseuse. */
+
+/* === Balises récentes ===
+   Une liseuse EPUB 2 ne les connaît pas, et les mettrait à la suite les unes des autres. */
+section, nav, aside, figure, figcaption {
+  display: block;
+}
+
+/* Les repères servent aux boutons de la liseuse, pas à la lecture. */
+[hidden] {
+  display: none;
+}
+
+/* === Texte === */
+p {
+  margin: 0;
+  text-align: justify;
+  text-indent: 5%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Une coupure entre deux scènes. */
+hr {
+  width: 20%;
+  margin: 1.5em 40%;
+  border: 0;
+  border-top: 1px solid;
+}
+
+/* === Titres === */
+h1 {
+  margin: 0 0 1.5em;
+  padding-top: 2em;
+  text-align: center;
+  page-break-after: avoid;
+}
+
+h2, h3, h4, h5, h6 {
+  margin: 0 0 0.5em;
+  padding-top: 1.5em;
+  text-indent: 5%;
+  page-break-after: avoid;
+}
+
+.subtitle {
+  margin-bottom: 2em;
+  font-style: italic;
+  text-align: center;
+  text-indent: 0;
+}
+
+/* === Parties particulières === */
+
+/* Le texte ordinaire d'un chapitre n'a rien de plus que les règles d'au-dessus. */
+.text {
+  margin: 0;
+}
+
+/* Une division, comme « Première partie », est seule sur sa page. */
+.part h1 {
+  padding-top: 5em;
+}
+
+.dedication, .epigraph {
+  margin: 5em 5% 0 40%;
+  font-style: italic;
+}
+
+.dedication p, .epigraph p {
+  text-align: right;
+  text-indent: 0;
+}
+
+.copyright, .colophon {
+  margin-top: 5em;
+  font-size: 0.8em;
+}
+
+.copyright p, .colophon p {
+  text-align: center;
+  text-indent: 0;
+}
+
+/* === Couverture et page de garde === */
+.cover {
+  margin: 0;
+  text-align: center;
+}
+
+.cover .image {
+  margin: 0;
+}
+
+.cover img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.title-page p {
+  text-align: center;
+  text-indent: 0;
+}
+
+.title-page h1 {
+  padding-top: 3em;
+}
+
+.author {
+  padding-top: 1em;
+}
+
+.series {
+  font-size: 0.9em;
+}
+
+.publisher {
+  padding-top: 3em;
+  font-style: italic;
+}
+
+/* === Images === */
+.image {
+  margin: 1em 0;
+  text-align: center;
+  page-break-inside: avoid;
+}
+
+.image img {
+  max-width: 100%;
+}
+
+/* À droite puis à gauche, avec le texte autour. */
+.image-right {
+  float: right;
+  width: 45%;
+  margin: 10px 0 10px 10px;
+}
+
+.image-left {
+  float: left;
+  width: 45%;
+  margin: 10px 10px 10px 0;
+}
+
+.image-right img, .image-left img {
+  width: 100%;
+}
+
+figcaption {
+  margin-top: 1%;
+  font-size: 0.6em;
+  font-style: italic;
+  text-align: center;
+  text-indent: 0;
+}
+
+/* === Table des matières === */
+.toc ol {
+  padding-left: 0;
+  list-style-type: none;
+}
+
+.toc li {
+  padding-top: 0.4em;
+  font-size: 1.2em;
+  font-weight: bold;
+}
+
+.toc li li {
+  padding-top: 0.2em;
+  padding-left: 1em;
+  font-size: 0.85em;
+  font-weight: normal;
+}
+
+.toc li li li {
+  font-size: 0.9em;
+  font-style: italic;
+}
+
+/* === Notes === */
+
+/* L'appel dans le texte. Il ne doit pas écarter les lignes. */
+sup, sub {
+  line-height: 0;
+}
+
+.note-ref {
+  padding: 0 0.1em;
+}
+
+.note-separator {
+  font-size: 0.8em;
+}
+
+.notes aside {
+  margin: 0;
+  padding-top: 0.3em;
+}
+
+/* Le chapitre dont ce sont les notes. */
+.notes-of {
+  margin-bottom: 1.5em;
+  font-style: italic;
+  text-align: center;
+  text-indent: 0;
+}
+
+.note-number {
+  font-weight: bold;
+}
+
+.note-back {
+  white-space: nowrap;
+}

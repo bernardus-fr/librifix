@@ -1,8 +1,8 @@
 # Commencer
 
-Librifix est un programme qu'on utilise dans un terminal. Tu lui donnes un dossier de textes, et il comprend comment ton livre est fait : ses chapitres, ses titres, ses notes, ses images.
+Librifix est un programme qu'on utilise dans un terminal. Tu lui donnes un dossier de textes, il comprend comment ton livre est fait, avec ses chapitres, ses titres, ses notes et ses images, puis il en fabrique un epub.
 
-**Cette version ne fabrique pas encore d'epub.** Elle lit ton livre, montre ce qu'elle a compris et dit ce qui lui paraît douteux. Pour fabriquer un livre aujourd'hui, sers-toi de [la version 1.3](https://github.com/bernardus-fr/librifix/tree/v1.3).
+**Cette version est encore en construction.** L'epub qu'elle fabrique n'est pas vérifié automatiquement, et elle ne réduit pas les images trop grandes. [La version 1.3](https://github.com/bernardus-fr/librifix/tree/v1.3) reste la version stable.
 
 Tes fichiers ne sont jamais modifiés : Librifix les lit, c'est tout.
 
@@ -52,6 +52,26 @@ Livre compris : 2 parties, 3 paragraphes
 
 Les noms de gauche, comme `chapter-1`, sont ceux que Librifix donne à chaque partie. Ils sont en anglais, quelle que soit la langue du livre.
 
+## Fabriquer l'epub
+
+Donne le titre, l'auteur et la langue du livre :
+
+```console
+$ librifix build mon_livre --title "Alan Turing" --author "Jean Dupont" --lang fr
+Livre créé : Alan Turing.epub (NON VÉRIFIÉ, il manque epubcheck)
+2 parties, 3 paragraphes
+[…]
+```
+
+L'epub est dans le dossier où tu te trouves. Librifix retient ce que tu as dit du livre : la prochaine fois, le nom du dossier suffit. Il n'écrase jamais un livre sans que tu le demandes :
+
+```console
+$ librifix build mon_livre
+Erreur : « Alan Turing.epub » existe déjà. Ajoute --force pour le remplacer, ou choisis une autre place avec --output
+```
+
+« Non vérifié » veut dire qu'aucun programme n'a contrôlé que cet epub respecte la norme. Ce contrôle viendra avec une prochaine version.
+
 ## Demander de l'aide
 
 - `librifix help` montre les commandes et les pages de ce manuel.
@@ -65,6 +85,7 @@ Sous Linux et macOS, `librifix help prepare | less` permet de lire page par page
 - [Préparer son livre](prepare.md) : nommer ses fichiers, écrire les titres, les notes et les images.
 - [Régler les doutes](doubts.md) : répondre à Librifix quand il hésite.
 - [Les fichiers](files.md), [Le texte](text.md), [Les notes](notes.md), [La table des matières](contents.md) : tout ce qu'on peut écrire, sujet par sujet.
+- [L'epub](epub.md) : ce que contient le livre fini, et ce qu'on peut y changer.
 - [Les conventions](conventions.md) : décrire ta propre façon d'écrire.
 - [Toutes les commandes](commands.md) : chaque commande et chaque option.
 - [En cas de problème](problems.md) : comprendre un message, trouver ce qui ne va pas.

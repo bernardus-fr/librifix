@@ -298,7 +298,6 @@ librifix/
 ├── modules-externes/       ceux fournis avec Librifix : epubcheck, ocr...
 ├── interfaces/             gui et webui, le moment venu
 ├── conventions/            celles fournies avec Librifix
-├── styles/                 feuilles de style
 ├── lang/                   traductions
 └── tests/livres/           petits livres de test, un par cas
 ```

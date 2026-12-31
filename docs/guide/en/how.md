@@ -7,13 +7,15 @@ This page explains what Librifix does between your files and the result. You do 
 A book goes through a **pipeline** of modules. Each one does a single thing, and gives its result to the next:
 
 ```text
-your files  →  import  →  reader  →  the book understood
+your files  →  import  →  reader  →  the book understood  →  epub  →  the finished book
 ```
 
 - `import` reads the files and returns their lines. It deals with encodings and line endings, but does not try to understand.
 - `reader` applies the convention. It is the one that knows that `[1]` is a footnote and `##` a heading.
 
-Other modules will come after, including the one that makes the EPUB.
+- `epub` makes the book. It no longer knows how you write your footnotes: it receives a book already understood.
+
+`inspect` stops after `reader`, `build` goes all the way. Other modules will come, to correct old texts or reduce images.
 
 Between the modules, the **core** makes everyone work. It does not know what a footnote is: it prepares the settings, runs each module, sorts the questions and shows the result.
 

@@ -1,8 +1,28 @@
 # All the commands
 
-There are three commands: `inspect`, `convention` and `help`. The examples use the book `journey`, from the page [Preparing your book](prepare.md).
+There are four commands: `build`, `inspect`, `convention` and `help`. The examples use the book `journey`, from the page [Preparing your book](prepare.md).
 
 <!-- use: prepare -->
+
+## build
+
+`librifix build FOLDER` makes an EPUB. The title and the language are mandatory, but only the first time:
+
+```sh
+librifix build journey --title "A journey" --author "Jane Smith" --lang en
+```
+
+Its options:
+
+- `--title TITLE`: the title of the book.
+- `--author NAME`: an author. Write it as many times as there are authors.
+- `--lang CODE`: the language of the book, such as `en` or `pt-BR`.
+- `--meta FIELD=VALUE`: everything else, such as `publisher` or `date`. The list is in [The EPUB](epub.md).
+- `--output PATH`: the file or folder where the book goes. Otherwise, it goes in the `output` folder of a project, or where you are.
+- `--force`: replaces a book that already exists. In the `output` folder of a project, it is not needed.
+- `--answer` and `--set`: as for `inspect`, below. Answers are not kept yet: you have to give them each time.
+
+What is to be checked does not prevent the book from being made. What blocks does.
 
 ## inspect
 

@@ -40,7 +40,8 @@ impl Refusee {
 /// Un livre lu, avec les réponses qu'il a reçues.
 pub struct Lu {
     pub resultat: Resultat,
-    donnees: Vec<Signalement>,
+    /// Les doutes réglés, chacun avec sa réponse.
+    pub donnees: Vec<Signalement>,
 }
 
 /// Une réponse essayée.

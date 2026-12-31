@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const PAGES: [&str; 11] = [
+const PAGES: [&str; 12] = [
     "start",
     "prepare",
     "doubts",
@@ -21,6 +21,7 @@ const PAGES: [&str; 11] = [
     "text",
     "notes",
     "contents",
+    "epub",
     "conventions",
     "commands",
     "problems",
@@ -233,7 +234,7 @@ fn cmd_18_les_commandes_citees_existent() {
                     }
                     _ => continue,
                 };
-                let Some(arguments) = arguments(&commande) else {
+                let Some(mut arguments) = arguments(&commande) else {
                     let connue = ["git ", "cd ", "cargo "]
                         .iter()
                         .any(|c| commande.starts_with(c));
@@ -242,10 +243,16 @@ fn cmd_18_les_commandes_citees_existent() {
                 };
                 // Le livre cité est parfois celui d'une autre page : un petit le remplace.
                 if let [action, livre, ..] = &arguments[..]
-                    && action == "inspect"
+                    && ["inspect", "build"].contains(&action.as_str())
                     && !lieu.travail.join(livre).exists()
                 {
                     lieu.ecrire(&format!("{livre}/chapitre 1.txt"), "Un titre\n\nTexte.");
+                }
+                // La page a déjà donné le titre et la langue plus haut, ou dans une autre.
+                for (option, valeur) in [("--title", "T"), ("--lang", "fr")] {
+                    if arguments[0] == "build" && !arguments.iter().any(|a| a == option) {
+                        arguments.extend([option.to_string(), valeur.to_string()]);
+                    }
                 }
                 // Le code 2 est celui d'une commande ou d'un réglage mal écrit.
                 let (code, reponse) = lieu.lancer_avec_code(&arguments);

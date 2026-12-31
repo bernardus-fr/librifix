@@ -441,6 +441,7 @@ mod tests {
         let resultat = |codes: &[&str]| Resultat {
             livre: None,
             signalements: codes.iter().map(|code| doute(code)).collect(),
+            ..Resultat::default()
         };
         let avant = resultat(&["repondu", "reste", "disparu"]);
         let mut apres = resultat(&["reste", "nouveau"]);

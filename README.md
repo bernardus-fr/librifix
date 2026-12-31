@@ -2,8 +2,8 @@
 
 Librifix turns raw text into a clean EPUB, with as little markup and manual work as possible.
 
-> **Version 2 is under development and cannot make a book yet.**
-> To make books today, use [version 1.3](https://github.com/bernardus-fr/librifix/tree/v1.3).
+> **Version 2 is under development.** It can already make an EPUB, but does not check it or reduce large images yet.
+> The stable version is [version 1.3](https://github.com/bernardus-fr/librifix/tree/v1.3).
 
 Version 2 is a complete rewrite in Rust. Version 1 was written in Python and Bash.
 
@@ -20,10 +20,10 @@ Version 2 is a complete rewrite in Rust. Version 1 was written in Python and Bas
 You need [Rust](https://www.rust-lang.org/tools/install), stable version.
 
 ```sh
-cargo run -- inspect my_book
+cargo run -- build my_book --title "My book" --author "Jane Smith" --lang en
 ```
 
-For now, `inspect` shows what Librifix understands of a folder of `.txt` files: parts, footnotes, images, and anything to check. It never writes in this folder. `convention` manages the files that describe how you write your texts. Type `librifix help inspect` or `librifix help convention` to see what they can do.
+`build` makes the EPUB. `inspect` shows what Librifix understands of a folder of `.txt` files: parts, footnotes, images, and anything to check. It never writes in this folder. `convention` manages the files that describe how you write your texts. Type `librifix help build` or `librifix help inspect` to see what they can do.
 
 Before submitting a change:
 
@@ -32,6 +32,8 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
+
+To also run [epubcheck](https://github.com/w3c/epubcheck) on every EPUB made by the tests, set the variable `LIBRIFIX_EPUBCHECK` to the path of `epubcheck.jar`. Java is needed. GitHub Actions does it for each change.
 
 ## Documentation
 

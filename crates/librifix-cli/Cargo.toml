@@ -15,6 +15,7 @@ path = "src/main.rs"
 clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context", "string"] }
 librifix-contrat = { path = "../librifix-contrat" }
 librifix-core = { path = "../librifix-core" }
+librifix-epub = { path = "../modules/epub" }
 librifix-import = { path = "../modules/import" }
 librifix-reader = { path = "../modules/reader" }
 serde_json = "1"
@@ -25,6 +26,10 @@ toml = "1"
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 # Écrire les logs.
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+[dev-dependencies]
+# Ouvrir les epub fabriqués par les tests.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [lints]
 workspace = true

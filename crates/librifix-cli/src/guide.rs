@@ -31,7 +31,7 @@ macro_rules! page {
 }
 
 /// Les pages, dans l'ordre où les lire.
-pub const PAGES: [Page; 11] = [
+pub const PAGES: [Page; 12] = [
     page!("start"),
     page!("prepare"),
     page!("doubts"),
@@ -39,6 +39,7 @@ pub const PAGES: [Page; 11] = [
     page!("text"),
     page!("notes"),
     page!("contents"),
+    page!("epub"),
     page!("conventions"),
     page!("commands"),
     page!("problems"),

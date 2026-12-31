@@ -1,0 +1,25 @@
+[package]
+name = "librifix-epub"
+description = "Librifix module that makes an EPUB from a structured book"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+librifix-contrat = { path = "../../librifix-contrat" }
+librifix-outils = { path = "../../librifix-outils" }
+# Écrire le XML et le XHTML : échapper les signes, fermer les balises. Et les relire.
+quick-xml = "0.43"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# L'identifiant d'un livre qui n'en a pas : toujours le même pour le même livre (EPB-7).
+sha2 = "0.11"
+toml = "1"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+# Écrire « café » sans accent dans un nom de fichier.
+unicode-normalization = "0.1"
+# L'archive. Seule la compression ordinaire sert, les autres sont interdites dans un epub.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }

@@ -29,15 +29,25 @@ struct Ecrite {
     options: Option<Table>,
 }
 
+/// La chaîne, prête à être déroulée.
+pub struct Chaine<'a> {
+    /// Ses étapes, dans l'ordre.
+    pub etapes: Vec<Etape<'a>>,
+    /// Les modules placés après le livre fini, et absents. Le livre se fait sans eux, mais il
+    /// n'est pas vérifié (MOD-3).
+    pub absents: Vec<String>,
+}
+
 /// Prépare la chaîne, jusqu'au premier module qui rend `but`.
 ///
-/// Les modules suivants ne sont pas regardés : `inspect` n'a pas besoin de `epub`.
+/// Pour un livre compris, les modules suivants ne sont pas regardés : `inspect` n'a pas besoin
+/// de `epub`. Pour un livre fini, ceux qui le contrôlent sont gardés.
 pub fn preparer<'a>(
     catalogue: &'a Catalogue,
     couches: &Couches,
     defaut: &FichierReglages,
     but: Matiere,
-) -> Result<Vec<Etape<'a>>, Vec<Signalement>> {
+) -> Result<Chaine<'a>, Vec<Signalement>> {
     let mut defauts = Vec::new();
     for fichier in [&couches.preferences, &couches.projet]
         .into_iter()
@@ -67,9 +77,14 @@ pub fn preparer<'a>(
     };
 
     let mut etapes = Vec::new();
+    let mut absents = Vec::new();
     let mut matiere = Matiere::Source;
     for ecrite in &ecrites {
         let Some(disponible) = catalogue.trouver(&ecrite.module) else {
+            if matiere == Matiere::Publication {
+                absents.push(ecrite.module.clone());
+                continue;
+            }
             defauts.push(place(inconnu(
                 "unknown-module",
                 &ecrite.module,
@@ -97,17 +112,21 @@ pub fn preparer<'a>(
         if fiche.module.sortie != Matiere::Aucune {
             matiere = fiche.module.sortie;
         }
-        if matiere == but {
+        if matiere == but && but != Matiere::Publication {
             break;
         }
     }
     if matiere != but && defauts.is_empty() {
-        defauts.push(place(Signalement::bloquant("no-reader")));
+        let code = match but {
+            Matiere::Publication => "no-output",
+            _ => "no-reader",
+        };
+        defauts.push(place(Signalement::bloquant(code)));
     }
     if defauts.iter().any(|d| d.gravite == Gravite::Bloquant) {
         Err(defauts)
     } else {
-        Ok(etapes)
+        Ok(Chaine { etapes, absents })
     }
 }
 
@@ -168,7 +187,7 @@ fn verifier_rubriques(
     defauts: &mut Vec<Signalement>,
 ) {
     let projet = ["book", "options", "pipeline"];
-    let preferences = ["language", "options", "pipeline", "threads"];
+    let preferences = ["book", "language", "options", "pipeline", "threads"];
     let est_projet = fichier.nom.ends_with("librifix.toml");
     let connues: &[&str] = if est_projet { &projet } else { &preferences };
     for nom in fichier.table.keys() {

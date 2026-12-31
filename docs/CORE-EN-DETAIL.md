@@ -33,9 +33,10 @@ librifix-core/               LE CHEF D'ATELIER
 ├── erreur.rs                tout ce qui peut empêcher de travailler
 ├── preferences.rs           les préférences de l'utilisateur
 ├── projet.rs                ouvrir un projet, et en créer un (étape 3)
+├── metadonnees.rs           recevoir, contrôler et garder ce qu'on dit du livre
 ├── gabarit.rs               les modèles de projet (étape 3)
 ├── verrou.rs                un seul Librifix à la fois (étape 3)
-├── ecriture.rs              écrire sans laisser un fichier à moitié fait (étape 2)
+├── ecriture.rs              écrire sans laisser un fichier à moitié fait
 ├── reglages/
 │   ├── fichiers.rs          lire un fichier TOML en retenant ses lignes
 │   ├── fusion.rs            assembler les réglages d'un module, et les contrôler
@@ -117,6 +118,8 @@ Il donne à chaque module ce qui est sous son nom, comme `[options.reader]`. Il 
 ### Le projet
 
 **`projet.rs`** ouvre un dossier et répond à trois questions : où sont les sources, où est l'atelier, où va le résultat. Il garde aussi la copie de la convention (PRJ-14). Si le dossier contient `librifix.toml`, c'est un projet. Sinon, c'est un simple dossier de sources, et l'atelier est temporaire.
+
+**`metadonnees.rs`** reçoit ce que la commande, la gui ou la webui dit du livre : des champs, comme `("title", "Alan Turing")`. Il les contrôle, les réunit avec ceux des préférences et du projet, et les garde. Dans un projet, c'est dans `librifix.toml`, sans toucher aux commentaires. Sinon, c'est dans une fiche rangée avec les données de Librifix, retrouvée par le chemin du dossier.
 
 **`gabarit.rs`** gère les modèles : copier les réglages d'un projet en retirant ce qui est propre au tome (les fiches des modules disent lesquels), puis créer un projet à partir du modèle avec un identifiant neuf.
 

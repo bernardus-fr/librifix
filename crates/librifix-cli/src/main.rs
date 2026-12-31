@@ -18,18 +18,21 @@ mod sortie_json;
 use std::env;
 use std::error::Error;
 use std::io::{self, ErrorKind, Write};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use librifix_contrat::signalement::Gravite;
 use librifix_core::chaine::catalogue::Catalogue;
+use librifix_core::ecriture::Destination;
 use librifix_core::erreur::Erreur;
+use librifix_core::metadonnees::Rangement;
 use librifix_core::preferences::Preferences;
 use librifix_core::reglages::fichiers::FichierReglages;
 use librifix_core::reglages::nommes::Nommes;
 use librifix_core::{Inspection, Lecture};
 use serde_json::Value;
 
-use crate::arguments::{Communes, Convention, Demande, Inspecter};
+use crate::arguments::{Communes, Construire, Convention, Demande, Inspecter};
 use crate::langue::Langue;
 use crate::reponses::Refusee;
 
@@ -79,6 +82,10 @@ fn lancer() -> Result<u8, Box<dyn Error>> {
             Ok(preferences) => inspection(choix, preferences, &catalogue, &langue, communes),
             Err(cause) => echouer(&cause, &langue, communes),
         },
+        Ok(Demande::Construire(voulu)) => match preferences {
+            Ok(preferences) => construction(voulu, preferences, &catalogue, &langue, communes),
+            Err(cause) => echouer(&cause, &langue, communes),
+        },
         Ok(Demande::Convention(voulue)) => match preferences {
             Ok(preferences) => conventions(voulue, &preferences, &catalogue, &langue, communes),
             Err(cause) => echouer(&cause, &langue, communes),
@@ -95,6 +102,79 @@ fn lancer() -> Result<u8, Box<dyn Error>> {
     }
 }
 
+/// Lit la chaîne utilisée quand personne n'en donne une (CMD-13).
+fn chaine_habituelle(langue: &Langue) -> Result<FichierReglages, String> {
+    FichierReglages::depuis_toml("defaults.toml", include_str!("defaults.toml"))
+        .map_err(|defaut| langue.signalement(&defaut))
+}
+
+fn construction(
+    voulu: Construire,
+    preferences: Preferences,
+    catalogue: &Catalogue,
+    langue: &Langue,
+    communes: Communes,
+) -> Result<u8, Box<dyn Error>> {
+    let rangement = Rangement::de(&voulu.dossier, &preferences);
+    let demande = Inspection {
+        dossier: voulu.dossier.clone(),
+        livre: voulu.livre.clone(),
+        choix: voulu.choix,
+        threads: voulu.threads,
+        preferences,
+        defaut: chaine_habituelle(langue)?,
+    };
+    let lecture = match Lecture::pour_construire(demande, catalogue) {
+        Ok(lecture) => lecture,
+        Err(cause) => return echouer(&cause, langue, communes),
+    };
+    // Dès que la commande est juste, et même si le livre est ensuite bloqué : l'utilisateur
+    // n'aura pas à tout retaper (MET-3).
+    let mut garde = None;
+    if let Some(rangement) = rangement.filter(|_| !voulu.livre.is_empty()) {
+        if let Err(cause) = rangement.enregistrer(&voulu.livre) {
+            return echouer(&cause, langue, communes);
+        }
+        garde = Some(rangement.fichier);
+    }
+    let mut reponses = Vec::new();
+    if !voulu.reponses.is_empty() {
+        // Chaque réponse porte sur la liste obtenue avec les précédentes (CMD-21).
+        match reponses::lire(&lecture, &voulu.reponses) {
+            Ok(Ok(lu)) => reponses = lu.donnees,
+            Ok(Err(refus)) => return refuser(&refus, langue, communes),
+            Err(cause) => return echouer(&cause, langue, communes),
+        }
+    }
+    let destination = Destination {
+        choisie: voulu.sortie,
+        courant: PathBuf::new(),
+        remplacer: voulu.remplacer,
+    };
+    match lecture.construire(&reponses, &destination) {
+        Ok(construit) => {
+            let code = if construit.fichier.is_some() {
+                REUSSI
+            } else {
+                ECHEC
+            };
+            repondre(&if communes.json {
+                sortie_json::construction(&construit, garde.as_deref(), code)
+            } else {
+                affichage::construction(
+                    &construit,
+                    &voulu.dossier,
+                    garde.as_deref(),
+                    langue,
+                    communes,
+                )
+            })?;
+            Ok(code)
+        }
+        Err(cause) => echouer(&cause, langue, communes),
+    }
+}
+
 fn inspection(
     choix: Inspecter,
     preferences: Preferences,
@@ -102,11 +182,10 @@ fn inspection(
     langue: &Langue,
     communes: Communes,
 ) -> Result<u8, Box<dyn Error>> {
-    let defaut = FichierReglages::depuis_toml("defaults.toml", include_str!("defaults.toml"))
-        .map_err(|defaut| langue.signalement(&defaut))?;
+    let defaut = chaine_habituelle(langue)?;
     let demande = Inspection {
         dossier: choix.dossier,
-        langue: choix.langue,
+        livre: choix.livre,
         choix: choix.choix,
         threads: choix.threads,
         preferences,
@@ -205,6 +284,14 @@ fn echouer(cause: &Erreur, langue: &Langue, communes: Communes) -> Result<u8, Bo
         Erreur::SansSources(chemin) => {
             let chemin = Value::from(chemin.display().to_string());
             ("error-no-sources", vec![("path", chemin)])
+        }
+        Erreur::DejaLa(chemin) => {
+            let chemin = Value::from(chemin.display().to_string());
+            ("error-file-exists", vec![("path", chemin)])
+        }
+        Erreur::DansLesSources(chemin) => {
+            let chemin = Value::from(chemin.display().to_string());
+            ("error-in-sources", vec![("path", chemin)])
         }
         Erreur::Module { nom, cause } => {
             let (nom, detail) = (Value::from(nom.as_str()), Value::from(cause.to_string()));

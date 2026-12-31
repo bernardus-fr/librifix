@@ -7,13 +7,15 @@ Cette page explique ce que fait Librifix entre tes fichiers et le résultat. Ell
 Un livre passe par une **chaîne** de modules. Chacun fait une seule chose, et donne son résultat au suivant :
 
 ```text
-tes fichiers  →  import  →  reader  →  le livre compris
+tes fichiers  →  import  →  reader  →  le livre compris  →  epub  →  le livre fini
 ```
 
 - `import` lit les fichiers et rend leurs lignes. Il s'occupe des encodages et des fins de ligne, mais ne cherche pas à comprendre.
 - `reader` applique la convention. C'est lui qui sait que `[1]` est une note et que `##` est un titre.
 
-D'autres modules viendront après, dont celui qui fabrique l'epub.
+- `epub` fabrique le livre. Il ne sait plus comment tu écris tes notes : il reçoit un livre déjà compris.
+
+`inspect` s'arrête après `reader`, `build` va jusqu'au bout. D'autres modules viendront, pour corriger les vieux textes ou réduire les images.
 
 Entre les modules, le **core** fait travailler tout le monde. Il ne sait pas ce qu'est une note : il prépare les réglages, lance chaque module, range les questions et montre le résultat.
 

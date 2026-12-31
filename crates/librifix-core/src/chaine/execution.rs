@@ -1,6 +1,6 @@
 //! Dérouler le plan, une étape après l'autre.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use librifix_contrat::livre::{Livre, Metadonnees};
@@ -13,6 +13,7 @@ use super::atelier::Atelier;
 use super::plan::Etape;
 use crate::doutes;
 use crate::erreur::Erreur;
+use crate::metadonnees;
 use crate::reperes;
 
 /// Ce que la chaîne a rendu.
@@ -22,6 +23,9 @@ pub struct Resultat {
     pub livre: Option<Livre>,
     /// Ce que tous les modules ont signalé, dans l'ordre.
     pub signalements: Vec<Signalement>,
+    /// Le livre fini, si la chaîne va jusque-là. Il est dans l'atelier, donc effacé avec lui :
+    /// `Lecture::construire` le pose avant.
+    pub publication: Option<PathBuf>,
 }
 
 /// Lance chaque étape. Un signalement bloquant arrête la chaîne à la fin de l'étape, pour
@@ -47,6 +51,11 @@ pub fn derouler(
         let sortie = atelier.etape(numero, &module.nom)?;
         let livre = choisir(metadonnees, &module.metadonnees)
             .map_err(|cause| echec(ErreurModule::Autre(format!("métadonnées : {cause}"))))?;
+        if module.entree == Matiere::Livre && module.sortie == Matiere::Publication {
+            // MET-7 : ce module trouve tout au même endroit, dans le livre.
+            let complet = joindre_metadonnees(&entree, metadonnees).map_err(echec)?;
+            resultat.livre = Some(complet);
+        }
         tracing::info!(module = %module.nom, "étape commencée");
         let debut = Instant::now();
 
@@ -71,6 +80,13 @@ pub fn derouler(
             let livre = ranger_livre(&sortie, &mut signalements).map_err(echec)?;
             contenu = Some(compter(&livre));
             resultat.livre = Some(livre);
+        }
+
+        if module.sortie == Matiere::Publication
+            && signalements.iter().all(|s| s.gravite < Gravite::Bloquant)
+        {
+            let fini = matiere::lire_publication(&sortie).map_err(|c| echec(c.into()))?;
+            resultat.publication = Some(fini);
         }
 
         tracing::info!(
@@ -119,6 +135,15 @@ fn ranger_livre(
     signalements.extend(casses);
     matiere::ecrire_livre(dossier, &livre)?;
     Ok(livre)
+}
+
+/// Écrit les métadonnées dans le livre d'une étape. Celles des sources sont complétées (LIV-12).
+fn joindre_metadonnees(dossier: &Path, livre: &Metadonnees) -> Result<Livre, ErreurModule> {
+    let mut lu = matiere::lire_livre(dossier)?;
+    lu.metadonnees = metadonnees::completer(&lu.metadonnees, livre)
+        .map_err(|cause| ErreurModule::Autre(format!("métadonnées : {cause}")))?;
+    matiere::ecrire_livre(dossier, &lu)?;
+    Ok(lu)
 }
 
 /// Garde seulement les métadonnées qu'un module a demandées (MOD-15).

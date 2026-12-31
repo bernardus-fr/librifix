@@ -4,10 +4,16 @@ Changes in version 2. For version 1, see the [changelog of version 1.3](https://
 
 ## Unreleased
 
-Version 2 is a complete rewrite in Rust. It cannot make a book yet.
+Version 2 is a complete rewrite in Rust.
 
 ### Added
 
+- `librifix build` makes an EPUB that works on recent and old readers: one page per chapter, footnotes with links both ways, images, covers, title page, and a table of contents with divisions
+- What you say about the book (`--title`, `--author`, `--lang`, `--meta`) is checked and kept, in `librifix.toml` for a project, or with the data of Librifix for a plain folder. Your comments in `librifix.toml` stay in place
+- `[book]` in your preferences gives the author, language, publisher and rights of all your books
+- An existing book is only replaced with `--force`, and is never left half written
+- The words added to the book, such as "Table of contents", are in its language, for 26 languages
+- Settings of the EPUB: `repeated-notes`, `note-numbering`, `image-layout`, `default-alt` and `toc-depth`
 - `librifix inspect`, which shows what is understood of a folder of texts: parts, footnotes, images, subheadings, and anything doubtful
 - Conventions: files that describe how you write footnotes, titles or file names. Three are provided: `librifix` (`[1]`), `braces` (`{1}`) and `parentheses` (`(1)`, for books made for version 1.2.7 and earlier)
 - File names are recognized in 26 languages, and you can add your own

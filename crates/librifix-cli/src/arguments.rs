@@ -6,6 +6,8 @@ use clap::builder::NonEmptyStringValueParser;
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 
+use librifix_core::metadonnees::Champ;
+
 use crate::guide::{self, PAGES, Page};
 use crate::langue::{self, Langue};
 
@@ -16,6 +18,8 @@ pub enum Demande {
     Texte(String),
     /// Montrer ce qui est compris d'un dossier.
     Inspecter(Inspecter),
+    /// Fabriquer un livre.
+    Construire(Construire),
     /// S'occuper des conventions.
     Convention(Convention),
 }
@@ -37,7 +41,8 @@ pub enum Convention {
 #[derive(Debug)]
 pub struct Inspecter {
     pub dossier: PathBuf,
-    pub langue: Option<String>,
+    /// Ce que la commande dit du livre : sa langue, son titre...
+    pub livre: Vec<Champ>,
     pub choix: Vec<String>,
     pub threads: Option<usize>,
     /// Vrai pour ne montrer que les doutes, avec leurs réponses (CMD-19).
@@ -46,6 +51,21 @@ pub struct Inspecter {
     pub reponses: Vec<String>,
     /// La question dont on veut voir les conséquences, comme `4` ou `4=b`.
     pub apercu: Option<String>,
+}
+
+/// Les choix de `build`.
+#[derive(Debug)]
+pub struct Construire {
+    pub dossier: PathBuf,
+    /// Ce que la commande dit du livre, gardé pour la fois suivante (MET-3).
+    pub livre: Vec<Champ>,
+    pub choix: Vec<String>,
+    pub threads: Option<usize>,
+    pub reponses: Vec<String>,
+    /// Où poser le livre, si ce n'est pas la place habituelle.
+    pub sortie: Option<PathBuf>,
+    /// Vrai pour remplacer un livre existant.
+    pub remplacer: bool,
 }
 
 /// Les options communes à toutes les commandes (CMD-6).
@@ -113,6 +133,13 @@ pub fn analyser(arguments: &[String], langue: &Langue) -> Result<Demande, String
             }
             Ok(match choix.subcommand() {
                 Some(("inspect", choix)) => Demande::Inspecter(inspecter(choix)),
+                Some(("build", choix)) => match construire(choix) {
+                    Ok(voulu) => Demande::Construire(voulu),
+                    Err(texte) => {
+                        let phrase = langue.dire_avec("usage-meta", &[("text", texte.into())]);
+                        return Err(format!("{phrase}\n{}", langue.dire("usage-hint")));
+                    }
+                },
                 Some((nom, choix)) => match convention(choix) {
                     Some(voulue) => Demande::Convention(voulue),
                     // `librifix convention` seul montre ce qu'on peut en faire.
@@ -130,18 +157,47 @@ pub fn analyser(arguments: &[String], langue: &Langue) -> Result<Demande, String
     }
 }
 
+/// Rend toutes les valeurs d'une option qui se répète.
+fn plusieurs(choix: &ArgMatches, nom: &str) -> Vec<String> {
+    let valeurs = choix.get_many(nom);
+    valeurs.map_or_else(Vec::new, |valeurs| valeurs.cloned().collect())
+}
+
+/// Rend un champ du livre donné par sa propre option, comme `--title`.
+fn champ(choix: &ArgMatches, option: &str, nom: &str) -> Option<Champ> {
+    let valeur: &String = choix.get_one(option)?;
+    Some((nom.to_string(), valeur.clone()))
+}
+
+/// Échoue avec le texte d'un `--meta` sans signe égal.
+fn construire(choix: &ArgMatches) -> Result<Construire, String> {
+    let mut livre: Vec<Champ> = champ(choix, "title", "title").into_iter().collect();
+    let auteurs = plusieurs(choix, "author").into_iter();
+    livre.extend(auteurs.map(|auteur| ("authors".to_string(), auteur)));
+    livre.extend(champ(choix, "lang", "language"));
+    for ecrit in plusieurs(choix, "meta") {
+        let (nom, valeur) = ecrit.split_once('=').ok_or_else(|| ecrit.clone())?;
+        livre.push((nom.trim().to_string(), valeur.to_string()));
+    }
+    Ok(Construire {
+        dossier: choix.get_one("folder").cloned().unwrap_or_default(),
+        livre,
+        choix: plusieurs(choix, "set"),
+        threads: choix.get_one::<u16>("threads").map(|n| usize::from(*n)),
+        reponses: plusieurs(choix, "answer"),
+        sortie: choix.get_one("output").cloned(),
+        remplacer: choix.get_flag("force"),
+    })
+}
+
 fn inspecter(choix: &ArgMatches) -> Inspecter {
     Inspecter {
         dossier: choix.get_one("folder").cloned().unwrap_or_default(),
-        langue: choix.get_one("lang").cloned(),
-        choix: choix
-            .get_many("set")
-            .map_or_else(Vec::new, |choix| choix.cloned().collect()),
+        livre: champ(choix, "lang", "language").into_iter().collect(),
+        choix: plusieurs(choix, "set"),
         threads: choix.get_one::<u16>("threads").map(|n| usize::from(*n)),
         doutes: choix.get_flag("issues"),
-        reponses: choix
-            .get_many("answer")
-            .map_or_else(Vec::new, |reponses| reponses.cloned().collect()),
+        reponses: plusieurs(choix, "answer"),
         apercu: choix.get_one("preview").cloned(),
     }
 }
@@ -187,19 +243,39 @@ fn commande(langue: &Langue) -> Command {
         let arg = if court { arg.short('h') } else { arg };
         arg.help(dire("help-help")).help_heading(communes.clone())
     };
+    let dossier = || {
+        Arg::new("folder")
+            .value_name("FOLDER")
+            .required(true)
+            .value_parser(value_parser!(PathBuf))
+            .help(dire("help-folder"))
+            .help_heading(dire("help-arguments"))
+    };
+    let build = Command::new("build")
+        .about(dire("help-build"))
+        .after_help(dire("help-build-examples"))
+        .help_template(modele.clone())
+        .disable_help_flag(true)
+        .arg(dossier())
+        .arg(valeur("title", "TITLE"))
+        .arg(valeur("author", "NAME").action(ArgAction::Append))
+        .arg(
+            valeur("lang", "CODE")
+                .help(dire("help-book-lang"))
+                .value_parser(NonEmptyStringValueParser::new()),
+        )
+        .arg(valeur("meta", "FIELD=VALUE").action(ArgAction::Append))
+        .arg(valeur("output", "PATH").value_parser(value_parser!(PathBuf)))
+        .arg(drapeau("force").global(false).help_heading(options.clone()))
+        .arg(valeur("answer", "QUESTION=ANSWER").action(ArgAction::Append))
+        .arg(valeur("set", "MODULE.SETTING=VALUE").action(ArgAction::Append))
+        .arg(aide(true));
     let inspect = Command::new("inspect")
         .about(dire("help-inspect"))
         .after_help(dire("help-inspect-examples"))
         .help_template(modele.clone())
         .disable_help_flag(true)
-        .arg(
-            Arg::new("folder")
-                .value_name("FOLDER")
-                .required(true)
-                .value_parser(value_parser!(PathBuf))
-                .help(dire("help-folder"))
-                .help_heading(dire("help-arguments")),
-        )
+        .arg(dossier())
         .arg(
             drapeau("issues")
                 .global(false)
@@ -297,6 +373,7 @@ fn commande(langue: &Langue) -> Command {
                 .help_heading(communes.clone())
                 .value_parser(|texte: &str| langue::reconnaitre(texte).ok_or("langue non fournie")),
         )
+        .subcommand(build)
         .subcommand(inspect)
         .subcommand(convention)
         .subcommand(help)
@@ -479,6 +556,13 @@ mod tests {
                 if rubriques.iter().any(|rubrique| code.starts_with(rubrique)) {
                     assert!(lus.iter().any(|connu| connu == code), "{langue} : {code}");
                 }
+            }
+            for reglage in connus("epub") {
+                let page = page("epub");
+                assert!(
+                    page.contains(&format!("`{reglage}`")),
+                    "{langue} : {reglage}"
+                );
             }
             for reglage in connus("import") {
                 assert!(
