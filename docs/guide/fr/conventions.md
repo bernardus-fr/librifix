@@ -94,7 +94,8 @@ Dans le fichier, le mot avant le point est la rubrique : `notes.start` est `star
 ### Le texte
 
 - `text.escape` : le signe qui garde le suivant tel quel. C'est `\`, et `''` le désactive.
-- `text.html` : `true` pour comprendre aussi `<br>`, `<sup>`, `<sub>` et `&amp;`.
+- `text.html` : `true` pour comprendre aussi `<br>`, `<sup>` et `<sub>`.
+- `text.html-codes` : `true` remplace les codes comme `&amp;` par leur caractère. `false` les garde tels quels.
 
 ### La structure
 

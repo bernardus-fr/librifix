@@ -2,13 +2,11 @@
 
 use std::io;
 
-use librifix_contrat::livre::{
-    Bloc, Cible, Contenu, Image, Partie, SortePartie, Texte, texte_seul,
-};
+use librifix_contrat::livre::{Bloc, Cible, Contenu, Image, Partie, SortePartie, Texte};
 use librifix_contrat::signalement::Signalement;
 
 use crate::paquet;
-use crate::plan::{Genre, NoteEcrite, Page, Plan, toutes};
+use crate::plan::{Genre, NoteEcrite, Page, Plan, sans_appels, toutes};
 use crate::xml::{Attributs, Ecrivain};
 
 /// Les espaces de noms d'une page.
@@ -275,7 +273,7 @@ impl Ecriture<'_> {
             let alt = match (&image.description, self.plan.options.default_alt.as_str()) {
                 (Some(description), _) => description.clone(),
                 (None, "none") => String::new(),
-                (None, "caption") => texte_seul(&image.legende),
+                (None, "caption") => sans_appels(&image.legende),
                 (None, texte) => texte.to_string(),
             };
             self.e.vide("img", &[("src", &source), ("alt", &alt)]);
@@ -299,8 +297,19 @@ impl Ecriture<'_> {
     }
 
     fn textes(&mut self, textes: &[Texte]) {
-        for texte in textes {
-            self.texte(texte);
+        for (rang, texte) in textes.iter().enumerate() {
+            match texte {
+                Texte::Brut(brut)
+                    if commence_par_un_appel(&textes[rang + 1..])
+                        && brut.texte.ends_with([' ', '\t']) =>
+                {
+                    // Sans cela, l'appel pourrait se retrouver seul au début d'une ligne (EPB-29).
+                    self.apres_un_appel = false;
+                    self.e.texte(brut.texte.trim_end_matches([' ', '\t']));
+                    self.e.texte("\u{a0}");
+                }
+                _ => self.texte(texte),
+            }
         }
     }
 
@@ -364,6 +373,17 @@ impl Ecriture<'_> {
         self.e.fin("a");
         self.e.fin("sup");
         self.apres_un_appel = true;
+    }
+}
+
+/// Dit si un appel de note est la première chose écrite, même dans un style.
+fn commence_par_un_appel(textes: &[Texte]) -> bool {
+    match textes.first() {
+        Some(Texte::AppelNote(_)) => true,
+        Some(Texte::Italique(g) | Texte::Gras(g) | Texte::Exposant(g) | Texte::Indice(g)) => {
+            commence_par_un_appel(&g.textes)
+        }
+        _ => false,
     }
 }
 

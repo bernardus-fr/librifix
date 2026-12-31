@@ -8,7 +8,8 @@ base = "file-names"            # les noms de fichiers reconnus
 
 [text]
 escape = '\'                   # \[3] reste [3]. Vide : désactivé
-html = false                   # true : comprendre aussi <br>, <sup>, <sub> et &amp;
+html = false                   # true : comprendre aussi <br>, <sup> et <sub>
+html-codes = true              # &amp; devient &, &#233; devient é
 
 [structure]
 title = "first-line"

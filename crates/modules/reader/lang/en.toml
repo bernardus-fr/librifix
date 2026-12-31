@@ -133,6 +133,7 @@ habit-heading = "short lines indented by {width} space(s) are level {level} head
 habit-heading-possible = "{count} line(s) indented by {width} space(s), maybe level {level} headings"
 habit-indent = "paragraphs start with an indent of {width} space(s): {count} out of {total}"
 habit-irregular = "short lines have {count} different indents: no heading level stands out"
+html-codes-read = "{count} HTML code(s) replaced by their character, such as {example}"
 html-not-read = "{count} HTML tag(s) or code(s) left in the text, such as {example}"
 incomplete-convention = "the convention is incomplete: {detail}"
 indented-subheading = "level {level} heading, recognized by its indent: \"{text}\""

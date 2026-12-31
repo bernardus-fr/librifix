@@ -185,7 +185,10 @@ struct Conversion<'a> {
     appelees: HashSet<String>,
     douteux: Vec<Signalement>,
     sans_note: Vec<String>,
+    /// Les balises et les codes laissés dans le texte.
     html: Vec<String>,
+    /// Les codes remplacés par leur caractère.
+    codes: Vec<String>,
 }
 
 impl<'a> Conversion<'a> {
@@ -199,6 +202,7 @@ impl<'a> Conversion<'a> {
             douteux: Vec::new(),
             sans_note: Vec::new(),
             html: Vec::new(),
+            codes: Vec::new(),
         }
     }
 
@@ -253,6 +257,10 @@ impl<'a> Conversion<'a> {
                     let restes = restes_html(texte).into_iter().map(str::to_string);
                     self.html.extend(restes);
                     ajouter(&mut textes, texte);
+                }
+                Morceau::Code { caractere, ecrit } => {
+                    self.codes.push(ecrit.clone());
+                    ajouter(&mut textes, &caractere.to_string());
                 }
                 Morceau::Retour => textes.push(Texte::RetourLigne(RetourLigne::default())),
                 Morceau::Style(sorte, dedans) => {
@@ -323,11 +331,16 @@ impl<'a> Conversion<'a> {
                 .avec("examples", exemples.join(", "));
             signalements.push(signalement.dans_fichier(self.fichier));
         }
-        if let Some(exemple) = self.html.first() {
-            let signalement = Signalement::info("html-not-read")
-                .avec("count", self.html.len())
-                .avec("example", exemple.as_str());
-            signalements.push(signalement.dans_fichier(self.fichier));
+        for (code, trouves) in [
+            ("html-codes-read", &self.codes),
+            ("html-not-read", &self.html),
+        ] {
+            if let Some(exemple) = trouves.first() {
+                let signalement = Signalement::info(code)
+                    .avec("count", trouves.len())
+                    .avec("example", exemple.as_str());
+                signalements.push(signalement.dans_fichier(self.fichier));
+            }
         }
         signalements
     }

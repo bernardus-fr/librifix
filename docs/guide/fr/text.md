@@ -117,7 +117,9 @@ Si l'image n'existe pas, la ligne reste dans le texte et c'est signalé. « Ouvr
 
 ## Le HTML
 
-Les autres balises HTML restent telles quelles, et Librifix te dit combien il en a vu. Pour qu'il comprenne aussi `<br>`, `<sup>`, `<sub>` et les codes comme `&amp;` :
+Les codes courants deviennent leur caractère : `&amp;` donne `&`, `&nbsp;` une espace insécable, et `&#233;` un `é`. Si ton livre parle de HTML, mets un `\` devant le code pour le garder, ou écris `text.html-codes = false` dans ta convention.
+
+Les autres balises HTML restent telles quelles, et Librifix te dit combien il en a vu. Pour qu'il comprenne aussi `<br>`, `<sup>` et `<sub>` :
 
 ```sh
 librifix inspect jardin --set reader.text.html=true

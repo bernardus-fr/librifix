@@ -35,7 +35,8 @@ base = "file-names"            # les noms de fichiers reconnus
 
 [text]
 escape = '\'                   # \[3] reste [3]. Vide : désactivé
-html = false                   # true : comprendre aussi <br>, <sup>, <sub> et &amp;
+html = false                   # true : comprendre aussi <br>, <sup> et <sub>
+html-codes = true              # &amp; devient &, &#233; devient é
 
 [structure]
 title = "first-line"
@@ -252,7 +253,8 @@ Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écr
 | `title-separator` | les signes entre « Chapitre 1 » et son titre |
 | `untitled` | les sortes de parties sans titre, comme `dedication` |
 | `guess-subheading` | reconnaître aussi les intertitres écrits sans signe |
-| `escape`, `html` | le signe qui annule un appel ou un style, les balises HTML |
+| `escape` | le signe qui annule un appel, un style ou un code |
+| `html`, `html-codes` | les balises HTML, les codes comme `&amp;` |
 | `reference`, `start` | l'appel dans le texte, le début de la note |
 | `reference-order` | `any` : un appel est accepté dès que la note existe. `sequential` : le premier appel de chaque note doit aussi suivre la numérotation |
 | `division` | les noms de divisions : « Partie II », « Section 3 » |

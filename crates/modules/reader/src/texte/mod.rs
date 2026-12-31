@@ -9,7 +9,7 @@ pub mod lignes;
 
 use std::cell::RefCell;
 
-use self::html::{caractere_html, retour_html};
+use self::html::{balise_html, caractere_html, retour_html};
 use crate::convention::{Convention, SorteStyle, Style};
 use crate::texte::lignes::Ligne;
 
@@ -23,6 +23,11 @@ pub enum Morceau {
     Texte(String),
     Style(SorteStyle, Vec<Morceau>),
     Retour,
+    /// Un code comme `&amp;`, remplacé par son caractère (TXT-6).
+    Code {
+        caractere: char,
+        ecrit: String,
+    },
     /// Ce qui ressemble à un appel de note.
     Appel(Appel),
 }
@@ -43,7 +48,7 @@ pub fn relever<'t>(morceaux: &'t [Morceau], appels: &mut Vec<&'t Appel>) {
         match morceau {
             Morceau::Appel(appel) => appels.push(appel),
             Morceau::Style(_, dedans) => relever(dedans, appels),
-            Morceau::Texte(_) | Morceau::Retour => {}
+            Morceau::Texte(_) | Morceau::Code { .. } | Morceau::Retour => {}
         }
     }
 }
@@ -88,6 +93,8 @@ fn analyser_dans(
     let mut morceaux = Vec::new();
     let mut courant = String::new();
     let mut i = 0;
+    // Une balise laissée dans le texte y reste entière, codes compris.
+    let mut fin_de_balise = 0;
     'texte: while let Some(c) = texte[i..].chars().next() {
         let reste = &texte[i..];
         if let Some(longueur) = recherche.signe_annule(i) {
@@ -119,15 +126,26 @@ fn analyser_dans(
                 }
             }
         }
-        if convention.html {
-            if let Some(longueur) = retour_html(reste) {
-                vider(&mut courant, &mut morceaux);
-                morceaux.push(Morceau::Retour);
-                i += longueur;
-                continue;
+        if convention.html
+            && let Some(longueur) = retour_html(reste)
+        {
+            vider(&mut courant, &mut morceaux);
+            morceaux.push(Morceau::Retour);
+            i += longueur;
+            continue;
+        }
+        if convention.codes_html {
+            if let Some(longueur) = balise_html(reste) {
+                fin_de_balise = i + longueur;
             }
-            if let Some((caractere, longueur)) = caractere_html(reste) {
-                courant.push(caractere);
+            if i >= fin_de_balise
+                && let Some((caractere, longueur)) = caractere_html(reste)
+            {
+                vider(&mut courant, &mut morceaux);
+                morceaux.push(Morceau::Code {
+                    caractere,
+                    ecrit: reste[..longueur].to_string(),
+                });
                 i += longueur;
                 continue;
             }
@@ -145,6 +163,7 @@ pub fn visible(morceaux: &[Morceau]) -> String {
         Morceau::Texte(texte) => texte.clone(),
         Morceau::Style(_, dedans) => visible(dedans),
         Morceau::Retour => " ".to_string(),
+        Morceau::Code { caractere, .. } => caractere.to_string(),
         Morceau::Appel(_) => String::new(),
     };
     morceaux.iter().map(en_texte).collect()
@@ -199,6 +218,11 @@ impl<'a> Recherche<'a> {
             return Some(longueur);
         }
         let reste = &self.texte[i..];
+        if self.convention.codes_html
+            && let Some((_, longueur)) = caractere_html(reste)
+        {
+            return Some(longueur);
+        }
         self.convention
             .styles
             .iter()

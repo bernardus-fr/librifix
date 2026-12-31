@@ -103,6 +103,13 @@ fn chercher(
                 continue;
             }
             let lectures = lectures(&ligne.texte, convention);
+            // Une ligne de `&nbsp;` n'est faite que d'espaces : il n'y a rien à perdre.
+            if lectures
+                .first()
+                .is_some_and(|l| l.elements.is_empty() && l.entier.is_empty())
+            {
+                continue;
+            }
             // Un titre ne dit pas d'où il vient : il passe après les blocs.
             let trouvee = lectures
                 .iter()
@@ -207,6 +214,9 @@ fn en_elements(morceaux: &[Morceau], elements: &mut Vec<Element>) {
         match morceau {
             Morceau::Texte(texte) => ajouter_texte(elements, &mots(texte)),
             Morceau::Style(_, dedans) => en_elements(dedans, elements),
+            Morceau::Code { caractere, .. } => {
+                ajouter_texte(elements, &mots(&caractere.to_string()));
+            }
             Morceau::Retour => ajouter_texte(elements, &RETOUR.to_string()),
             Morceau::Appel(appel) => elements.push(Element::Appel {
                 lien: format!("{APPEL}{}{APPEL}", appel.marque),

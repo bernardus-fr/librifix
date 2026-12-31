@@ -92,8 +92,9 @@ pub fn verifier(fichiers: &[Fichier], plan: &Plan) -> Vec<String> {
         let attendus = attendus.iter().filter(|texte| !texte.trim().is_empty());
         let mut obtenus = lu.textes.iter().filter(|texte| !texte.trim().is_empty());
         for attendu in attendus {
-            // Le module peut ajouter une ligne, comme « Notes », jamais en perdre une.
-            if !obtenus.any(|obtenu| obtenu == attendu) {
+            // Le module peut ajouter une ligne, comme « Notes », jamais en perdre une. Il change
+            // aussi l'espace qui précède un appel de note (EPB-29).
+            if !obtenus.any(|obtenu| obtenu.split_whitespace().eq(attendu.split_whitespace())) {
                 let extrait: String = attendu.chars().take(40).collect();
                 defauts.push(format!("{chemin} : texte absent, « {extrait} »"));
                 break;

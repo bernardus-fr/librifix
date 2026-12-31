@@ -13,6 +13,7 @@ Version 2 is a complete rewrite in Rust.
 - `[book]` in your preferences gives the author, language, publisher and rights of all your books
 - An existing book is only replaced with `--force`, and is never left half written
 - The words added to the book, such as "Table of contents", are in its language, for 26 languages
+- HTML codes such as `&amp;` or `&#233;` in your texts become their character. `html-codes = false` keeps them as they are
 - Settings of the EPUB: `repeated-notes`, `note-numbering`, `image-layout`, `default-alt` and `toc-depth`
 - `librifix inspect`, which shows what is understood of a folder of texts: parts, footnotes, images, subheadings, and anything doubtful
 - Conventions: files that describe how you write footnotes, titles or file names. Three are provided: `librifix` (`[1]`), `braces` (`{1}`) and `parentheses` (`(1)`, for books made for version 1.2.7 and earlier)

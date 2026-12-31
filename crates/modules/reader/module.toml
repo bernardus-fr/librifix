@@ -140,6 +140,10 @@ type = "text"
 [options."text.html"]
 type = "boolean"
 
+# Les codes comme `&amp;`, qui deviennent leur caractère.
+[options."text.html-codes"]
+type = "boolean"
+
 [options."structure.title"]
 type = ["choice", "list"]
 values = ["first-line"]

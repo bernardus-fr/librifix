@@ -9,11 +9,13 @@ This page explains what the book made by `librifix build` contains, and what you
 The pages are in this order:
 
 - the cover, if you have an image named `cover`;
+- the back cover, if you have one;
 - a title page, with the author, the title and the publisher. It is made for you, unless you have your own, `title page.txt`;
 - the table of contents;
 - your texts, one page per chapter;
-- the footnotes, one page per chapter that has some;
-- the back cover.
+- the footnotes, one page per chapter that has some.
+
+The table of contents leads to the covers, to all the parts of your book and to the footnotes.
 
 A reference leads to its footnote, and an arrow leads back to the text. A footnote referenced several times has one arrow per reference: `↩a ↩b`.
 

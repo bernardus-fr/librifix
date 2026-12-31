@@ -98,7 +98,7 @@ fn relever_textes(morceaux: &[Morceau], textes: &mut Vec<String>) {
         match morceau {
             Morceau::Texte(texte) => textes.push(texte.clone()),
             Morceau::Style(_, dedans) => relever_textes(dedans, textes),
-            Morceau::Appel(_) | Morceau::Retour => {}
+            Morceau::Appel(_) | Morceau::Code { .. } | Morceau::Retour => {}
         }
     }
 }

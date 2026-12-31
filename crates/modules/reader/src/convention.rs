@@ -55,9 +55,11 @@ struct Options {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
 struct OptionsTexte {
     escape: String,
     html: bool,
+    html_codes: bool,
 }
 
 #[derive(Deserialize)]
@@ -146,7 +148,10 @@ pub struct Convention {
     pub table_des_matieres: Vec<Motif>,
     /// Le signe qui annule un appel ou un style. Vide : aucun.
     pub echappement: String,
+    /// Vrai pour comprendre aussi `<br>`, `<sup>` et `<sub>`.
     pub html: bool,
+    /// Vrai pour remplacer les codes comme `&amp;` par leur caractère.
+    pub codes_html: bool,
     /// Vrai si les paragraphes sont séparés par une ligne vide, faux si chaque ligne en est un.
     pub ligne_vide: bool,
     /// Les titres de chapitres écrits avec un signe, dans un fichier coupé.
@@ -275,6 +280,7 @@ impl Convention {
             ordre: options.order,
             echappement: options.text.escape,
             html: options.text.html,
+            codes_html: options.text.html_codes,
             ligne_vide: structure.paragraph == "blank-line",
             chapitres: lecteur.motifs("structure.chapter", &structure.chapter, Some(Case::Texte)),
             intertitres,

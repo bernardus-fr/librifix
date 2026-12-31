@@ -6,4 +6,4 @@ Un *signe jamais fermé, et 2 * 3 * 4.
 
 Un appel annulé \[3], une étoile annulée \*ici\*.
 
-Une balise <u>inconnue</u> et un code &amp; laissés tels quels.
+Une balise <u>inconnue</u> laissée telle quelle, et un code &amp; remplacé.

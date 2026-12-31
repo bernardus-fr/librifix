@@ -6,9 +6,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use librifix_contrat::livre::{
-    Bloc, Cible, Contenu, Livre, Note, Partie, SortePartie, Texte, texte_seul,
-};
+use librifix_contrat::livre::{Bloc, Cible, Contenu, Livre, Note, Partie, SortePartie, Texte};
 
 use crate::Options;
 use crate::images::Images;
@@ -126,7 +124,7 @@ impl<'a> Plan<'a> {
         };
         plan.placer_ancres(&parties);
         plan.placer_notes(&parties);
-        plan.table = plan.faire_table(&livre.parties, &parties);
+        plan.table = plan.faire_table(&parties);
         for (rang, page) in plan.pages.iter().enumerate() {
             let notes = plan.notes.get(&page.fichier).map(Vec::len);
             let fichier = page.fichier.as_str();
@@ -184,8 +182,10 @@ impl<'a> Plan<'a> {
         fichiers
     }
 
-    /// Met les pages dans l'ordre de lecture (EPB-22) : la couverture, la page de garde, la
-    /// table, le livre, ses notes, et la quatrième de couverture.
+    /// Met les pages dans l'ordre de lecture (EPB-22) : la couverture, la quatrième de
+    /// couverture, la page de garde, la table, le livre, et ses notes.
+    ///
+    /// La quatrième est au début : c'est le résumé, et personne ne la verrait après les notes.
     fn ordonner(livre: &'a Livre, fichiers: &HashMap<&str, String>, mots: &Mots) -> Vec<Page<'a>> {
         let page = |fichier: &str, genre, titre| Page {
             fichier: format!("{fichier}.xhtml"),
@@ -193,12 +193,12 @@ impl<'a> Plan<'a> {
             titre,
         };
         let titre_du_livre = livre.metadonnees.titre.clone().unwrap_or_default();
-        let (mut garde, mut corps, mut notes, mut fin) = (vec![], vec![], vec![], vec![]);
+        let (mut garde, mut corps, mut notes, mut quatrieme) = (vec![], vec![], vec![], vec![]);
         for partie in toutes(&livre.parties) {
             let fichier = &fichiers[partie.id.as_str()];
             let titre = titre_de(partie, mots);
             if !partie.notes.is_empty() {
-                let des_notes = match texte_seul(&partie.titre_notes) {
+                let des_notes = match sans_appels(&partie.titre_notes) {
                     ecrit if ecrit.trim().is_empty() => mots.dire("notes"),
                     ecrit => ecrit,
                 };
@@ -208,7 +208,7 @@ impl<'a> Plan<'a> {
             }
             let vers = match partie.genre.sorte {
                 SortePartie::PageDeGarde => &mut garde,
-                SortePartie::QuatriemeDeCouverture => &mut fin,
+                SortePartie::QuatriemeDeCouverture => &mut quatrieme,
                 _ => &mut corps,
             };
             vers.push(page(fichier, Genre::Partie(partie), titre));
@@ -220,11 +220,11 @@ impl<'a> Plan<'a> {
         if let Some(image) = &livre.couverture {
             pages.push(page("cover", Genre::Couverture(image), mots.dire("cover")));
         }
+        pages.append(&mut quatrieme);
         pages.append(&mut garde);
         pages.push(page("nav", Genre::Table, mots.dire("table-of-contents")));
         pages.append(&mut corps);
         pages.append(&mut notes);
-        pages.append(&mut fin);
         pages
     }
 
@@ -399,17 +399,41 @@ impl<'a> Plan<'a> {
         self.appels = RefCell::new(par_page);
     }
 
-    /// Fait la table des matières : les divisions, leurs chapitres, puis les intertitres
-    /// jusqu'au niveau demandé (EPB-25).
-    fn faire_table(&self, parties: &'a [Partie], fichiers: &HashMap<&str, String>) -> Vec<Entree> {
-        let a_sa_place = |partie: &&Partie| {
-            // Comme la couverture, ces pages ne sont pas des chapitres du livre.
-            let sorte = &partie.genre.sorte;
-            !matches!(
-                sorte,
-                SortePartie::PageDeGarde | SortePartie::QuatriemeDeCouverture
-            )
+    /// Fait la table des matières : les couvertures, le livre, puis une seule ligne pour toutes
+    /// les notes (EPB-25). Elle suit l'ordre des pages.
+    fn faire_table(&self, fichiers: &HashMap<&str, String>) -> Vec<Entree> {
+        let entree = |titre: String, page: &Page| Entree {
+            titre,
+            cible: page.fichier.clone(),
+            dedans: Vec::new(),
         };
+        let mut table = Vec::new();
+        for page in &self.pages {
+            match page.genre {
+                Genre::Couverture(_) => table.push(entree(page.titre.clone(), page)),
+                // Sa première ligne est déjà le résumé : le nom de la page est plus clair.
+                Genre::Partie(partie)
+                    if partie.genre.sorte == SortePartie::QuatriemeDeCouverture =>
+                {
+                    table.push(entree(self.mots.nommer(&partie.genre), page));
+                }
+                _ => {}
+            }
+        }
+        table.extend(self.table_du_livre(&self.livre.parties, fichiers));
+        let mut pages = self.pages.iter();
+        if let Some(page) = pages.find(|page| matches!(page.genre, Genre::Notes(_))) {
+            table.push(entree(self.mots.dire("notes"), page));
+        }
+        table
+    }
+
+    /// Rend les divisions, leurs chapitres, puis les intertitres jusqu'au niveau demandé.
+    fn table_du_livre(
+        &self,
+        parties: &'a [Partie],
+        fichiers: &HashMap<&str, String>,
+    ) -> Vec<Entree> {
         let entree = |partie: &'a Partie| {
             let page = format!("{}.xhtml", fichiers[partie.id.as_str()]);
             let mut dedans = Vec::new();
@@ -419,21 +443,22 @@ impl<'a> Plan<'a> {
                     && let Some(ancre) = self.ancres.get(bloc.id.as_str())
                 {
                     let entree = Entree {
-                        titre: en_ligne(&texte_seul(&titre.textes)),
+                        titre: en_ligne(&sans_appels(&titre.textes)),
                         cible: format!("{page}#{ancre}"),
                         dedans: Vec::new(),
                     };
                     ranger(&mut dedans, titre.niveau.saturating_sub(2), entree);
                 }
             }
-            dedans.extend(self.faire_table(&partie.sous_parties, fichiers));
+            dedans.extend(self.table_du_livre(&partie.sous_parties, fichiers));
             Entree {
                 titre: titre_de(partie, self.mots),
                 cible: page,
                 dedans,
             }
         };
-        parties.iter().filter(a_sa_place).map(entree).collect()
+        let du_livre = |partie: &&Partie| !est_a_part(partie);
+        parties.iter().filter(du_livre).map(entree).collect()
     }
 
     /// Rend l'appel suivant d'une page. Il y en a un par appel du livre, dans le même ordre.
@@ -452,7 +477,8 @@ impl<'a> Plan<'a> {
 
     /// Rend la première page du vrai texte, après les préfaces et les dédicaces.
     pub fn debut_du_texte(&self) -> Option<&Page<'a>> {
-        let partie = |page: &&Page| matches!(page.genre, Genre::Partie(_));
+        let partie =
+            |page: &&Page| matches!(page.genre, Genre::Partie(partie) if !est_a_part(partie));
         let texte = |page: &&Page| {
             matches!(page.genre, Genre::Partie(partie) if matches!(
                 partie.genre.sorte,
@@ -467,6 +493,14 @@ impl<'a> Plan<'a> {
     }
 }
 
+/// Dit si une partie entoure le livre sans en être un chapitre.
+fn est_a_part(partie: &Partie) -> bool {
+    matches!(
+        partie.genre.sorte,
+        SortePartie::PageDeGarde | SortePartie::QuatriemeDeCouverture
+    )
+}
+
 /// Range un intertitre sous le dernier du niveau d'au-dessus. Un niveau sauté ne le perd pas.
 fn ranger(entrees: &mut Vec<Entree>, profondeur: u8, entree: Entree) {
     match entrees.last_mut() {
@@ -477,12 +511,48 @@ fn ranger(entrees: &mut Vec<Entree>, profondeur: u8, entree: Entree) {
 
 /// Rend le titre d'une partie sur une ligne, ou le nom de sa sorte.
 pub fn titre_de(partie: &Partie, mots: &Mots) -> String {
-    let titre = en_ligne(&texte_seul(&partie.titre));
+    let titre = en_ligne(&sans_appels(&partie.titre));
     if titre.is_empty() {
         mots.nommer(&partie.genre)
     } else {
         titre
     }
+}
+
+/// Rend un texte sans style ni appel de note, pour la table ou la description d'une image.
+///
+/// L'espace qui précédait un appel part avec lui, sauf entre deux mots : « voitures [1]. »
+/// donne « voitures. ».
+pub fn sans_appels(textes: &[Texte]) -> String {
+    fn relever(textes: &[Texte], texte: &mut String, apres_un_appel: &mut bool) {
+        for morceau in textes {
+            match morceau {
+                Texte::Brut(brut) => {
+                    if std::mem::take(apres_un_appel)
+                        && !brut.texte.starts_with(char::is_alphanumeric)
+                    {
+                        texte.truncate(texte.trim_end_matches([' ', '\t']).len());
+                    }
+                    texte.push_str(&brut.texte);
+                }
+                Texte::Italique(g) | Texte::Gras(g) | Texte::Exposant(g) | Texte::Indice(g) => {
+                    relever(&g.textes, texte, apres_un_appel);
+                }
+                Texte::Lien(lien) => relever(&lien.textes, texte, apres_un_appel),
+                Texte::Etranger(etranger) => relever(&etranger.textes, texte, apres_un_appel),
+                Texte::RetourLigne(_) => texte.push(' '),
+                Texte::AppelNote(_) => *apres_un_appel = true,
+                Texte::Inconnu(_) => {}
+            }
+        }
+    }
+    let mut texte = String::new();
+    let mut apres_un_appel = false;
+    relever(textes, &mut texte, &mut apres_un_appel);
+    if apres_un_appel {
+        texte.truncate(texte.trim_end().len());
+    }
+    texte
 }
 
 fn en_ligne(texte: &str) -> String {
@@ -591,4 +661,24 @@ fn compter_appels(partie: &Partie, note: &str) -> usize {
         nombre += usize::from(matches!(texte, Texte::AppelNote(appel) if appel.note == note));
     });
     nombre
+}
+
+#[cfg(test)]
+mod tests {
+    use librifix_contrat::livre::AppelNote;
+
+    use super::*;
+
+    #[test]
+    fn epb_24_un_appel_retire_emporte_son_espace() {
+        let sans = |avant: &str, apres: &str| {
+            let appel = Texte::AppelNote(AppelNote::default());
+            sans_appels(&[Texte::brut(avant), appel, Texte::brut(apres)])
+        };
+        assert_eq!(sans("Un schéma ", ""), "Un schéma");
+        assert_eq!(sans("voitures ", ". Mais"), "voitures. Mais");
+        assert_eq!(sans("un mot ", " suivi"), "un mot suivi");
+        assert_eq!(sans("un mot ", "suivi"), "un mot suivi");
+        assert_eq!(sans("un mot", " !"), "un mot !");
+    }
 }

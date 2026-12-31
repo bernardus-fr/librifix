@@ -41,7 +41,7 @@ fn code_html(texte: &str) -> Option<usize> {
 }
 
 /// Si le texte commence par une balise HTML, rend sa longueur.
-fn balise_html(texte: &str) -> Option<usize> {
+pub fn balise_html(texte: &str) -> Option<usize> {
     let suite = texte.strip_prefix('<')?;
     let nom = suite.strip_prefix('/').unwrap_or(suite);
     if !nom.starts_with(|c: char| c.is_ascii_alphabetic()) {

@@ -357,6 +357,21 @@ fn mot_7_le_signe_d_annulation_garde_le_texte() {
 fn txt_6_le_html_reste_du_texte_et_il_est_signale() {
     let texte = "R&D, 3 < 5 > 2, a &amp; b <u>c</u><br/>d";
     let lu = chapitre(texte);
+    assert_eq!(
+        lu.blocs(),
+        ["p R&D, 3 < 5 > 2, a & b <u>c</u><br/>d"],
+        "seul le code est remplacé"
+    );
+    let codes = [
+        "html-codes-read chapitre1.txt",
+        "html-not-read chapitre1.txt",
+    ];
+    assert_eq!(lu.codes(), codes);
+    assert_eq!(lu.signalements[0].valeurs["count"], 1);
+    assert_eq!(lu.signalements[1].valeurs["count"], 3);
+
+    let sans = options("librifix", "[text]\nhtml-codes = false");
+    let lu = lire_avec(&sans, &[("chapitre1.txt", &format!("Titre\n\n{texte}"))]);
     assert_eq!(lu.blocs(), [format!("p {texte}")]);
     assert_eq!(lu.codes(), ["html-not-read chapitre1.txt"]);
     assert_eq!(lu.signalements[0].valeurs["count"], 4);
@@ -365,7 +380,37 @@ fn txt_6_le_html_reste_du_texte_et_il_est_signale() {
     let texte = "Titre\n\nR&D &amp; &#233;&nbsp;! XX<sup>e</sup> H<sub>2</sub>O<br/>d";
     let lu = lire_avec(&options, &[("chapitre1.txt", texte)]);
     assert_eq!(lu.blocs(), ["p R&D & é\u{a0}! XX^e^ H~2~O⏎d"]);
-    assert_eq!(lu.codes(), Vec::<String>::new());
+    assert_eq!(lu.codes(), ["html-codes-read chapitre1.txt"]);
+}
+
+#[test]
+fn txt_6_un_code_devient_du_texte_et_rien_d_autre() {
+    for (ecrit, lu) in [
+        // Ce qu'il donne n'est ni une balise, ni un appel, ni un style, ni un autre code.
+        ("a &lt;b&gt; c", "a <b> c"),
+        ("&amp;amp; et &amp;lt;", "&amp; et &lt;"),
+        ("&#42;mot&#42; &#91;1&#93;", "*mot* [1]"),
+        // Annulé, inconnu, ou dans une balise, il reste tel quel.
+        (r"\&amp; et &eacute;", "&amp; et &eacute;"),
+        ("<a href='?a&amp;b'>x</a>", "<a href='?a&amp;b'>x</a>"),
+        ("AT&T; R&D; &", "AT&T; R&D; &"),
+        ("*Dupont &amp; Fils*", "_Dupont & Fils_"),
+    ] {
+        assert_eq!(chapitre(ecrit).blocs(), [format!("p {lu}")], "{ecrit}");
+    }
+    let lu = chapitre("a &lt;b&gt; c");
+    assert_eq!(lu.codes(), ["html-codes-read chapitre1.txt"]);
+}
+
+#[test]
+fn sig_12_un_code_n_est_pas_une_perte() {
+    // Dans un titre, une note, et une ligne qui n'est faite que d'espaces.
+    let texte = "Dupont &amp; Fils\n\n&nbsp;\nUn caf&#233;[1].\n&amp;\n\nNotes\n[1] R&amp;D.";
+    let lu = lire_avec(&options("librifix", ""), &[("chapitre1.txt", texte)]);
+    let codes = lu.codes();
+    assert!(!codes.iter().any(|c| c.starts_with("text-")), "{codes:?}");
+    let blocs = lu.blocs();
+    assert!(blocs.contains(&"p &".to_string()), "{blocs:?}");
 }
 
 #[test]

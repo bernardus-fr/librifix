@@ -94,7 +94,8 @@ In the file, the word before the dot is the section: `notes.start` is `start` un
 ### Text
 
 - `text.escape`: the sign that keeps the next one as it is. It is `\`, and `''` turns it off.
-- `text.html`: `true` to also understand `<br>`, `<sup>`, `<sub>` and `&amp;`.
+- `text.html`: `true` to also understand `<br>`, `<sup>` and `<sub>`.
+- `text.html-codes`: `true` replaces codes such as `&amp;` with their character. `false` keeps them as they are.
 
 ### Structure
 

@@ -9,11 +9,13 @@ Cette page explique ce que contient le livre fabriqué par `librifix build`, et 
 Les pages sont dans cet ordre :
 
 - la couverture, si tu as une image nommée `couverture` ;
+- la quatrième de couverture, si tu en as une ;
 - une page de garde, avec l'auteur, le titre et l'éditeur. Elle est fabriquée, sauf si tu as la tienne, `page de garde.txt` ;
 - la table des matières ;
 - tes textes, une page par chapitre ;
-- les notes, une page par chapitre qui en a ;
-- la quatrième de couverture.
+- les notes, une page par chapitre qui en a.
+
+La table des matières mène aux couvertures, à toutes les parties de ton livre et aux notes.
 
 Un appel de note mène à sa note, et une flèche ramène au texte. Une note appelée plusieurs fois a une flèche par appel : `↩a ↩b`.
 

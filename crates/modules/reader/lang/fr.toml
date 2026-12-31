@@ -133,6 +133,7 @@ habit-heading = "les lignes courtes en retrait de {width} espace(s) sont des tit
 habit-heading-possible = "{count} ligne(s) en retrait de {width} espace(s), peut-être des titres de niveau {level}"
 habit-indent = "les paragraphes commencent par un retrait de {width} espace(s) : {count} sur {total}"
 habit-irregular = "les lignes courtes ont {count} retraits différents : aucun niveau de titre ne s'en dégage"
+html-codes-read = "{count} code(s) HTML remplacé(s) par leur caractère, comme {example}"
 html-not-read = "{count} balise(s) ou code(s) HTML laissé(s) dans le texte, comme {example}"
 incomplete-convention = "la convention est incomplète : {detail}"
 indented-subheading = "titre de niveau {level}, reconnu à son retrait : « {text} »"

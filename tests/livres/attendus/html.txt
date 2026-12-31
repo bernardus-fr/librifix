@@ -10,6 +10,9 @@ chapter-1 « Le HTML »
 Livre compris : 1 partie, 1 paragraphe
   chapter-1  Le HTML                                             1 paragraphe
 
+Info (1)
+  chapitre 1.txt  2 code(s) HTML remplacé(s) par leur caractère, comme &amp;
+
 ## Les questions, avec `--issues` (code 0)
 
 Aucune question sur ce livre.

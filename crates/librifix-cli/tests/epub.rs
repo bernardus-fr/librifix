@@ -374,6 +374,24 @@ fn epb_3_et_4_chaque_appel_et_chaque_retour_se_repondent() {
 }
 
 #[test]
+fn epb_29_un_appel_reste_avec_son_mot() {
+    let lieu = Lieu::new("appel");
+    let image = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/livres/images/carte.png");
+    lieu.ecrire(
+        "livre/chapitre 1.txt",
+        "Un\n\nUne voiture [1]. *Puis [2]* rien.\ncarte.png: Le plan [1]\n\nNotes\n[1] A.\n[2] B.",
+    );
+    fs::copy(image, lieu.ici("livre/carte.png")).unwrap();
+    let reponse = lieu.lancer(&["build", "livre", "--title", "T", "--lang", "fr"]);
+    assert_eq!(reponse.code, 0, "{}{}", reponse.sortie, reponse.erreurs);
+    let texte = page(&ouvrir(&lieu.ici("T.epub")), "Text/chapter-01.xhtml");
+    for attendu in ["voiture\u{a0}<sup>", "Puis\u{a0}<sup>", "plan\u{a0}<sup>"] {
+        assert!(texte.contains(attendu), "{attendu} : {texte}");
+    }
+    assert!(texte.contains("alt=\"Le plan\""), "{texte}");
+}
+
+#[test]
 fn epb_22_et_25_l_ordre_des_pages_et_les_deux_tables() {
     let lieu = Lieu::new("ordre");
     for (nom, texte) in [
@@ -400,6 +418,7 @@ fn epb_22_et_25_l_ordre_des_pages_et_les_deux_tables() {
         .map(|suite| suite.split('"').next().unwrap())
         .collect();
     let attendu = [
+        "back-cover",
         "title-page",
         "nav",
         "dedication",
@@ -408,16 +427,17 @@ fn epb_22_et_25_l_ordre_des_pages_et_les_deux_tables() {
         "part-02",
         "part-02-chapter-01",
         "notes-part-01-chapter-01",
-        "back-cover",
     ];
     assert_eq!(ordre, attendu);
     let entrees = [
+        "Quatrième de couverture",
         "Dédicace",
         "Partie 1",
         "Le départ",
         "Plus loin",
         "Partie 2",
         "Le retour",
+        "Notes",
     ];
     for table in [
         page(&fichiers, "Text/nav.xhtml"),
@@ -432,7 +452,10 @@ fn epb_22_et_25_l_ordre_des_pages_et_les_deux_tables() {
             table.contains("part-01-chapter-01.xhtml#section-1\""),
             "{table}"
         );
-        assert!(!table.contains("notes-part"), "{table}");
+        // Une seule ligne pour toutes les notes, et rien pour la page de garde.
+        assert_eq!(table.matches("notes-part").count(), 1, "{table}");
+        let visible = table.split("landmarks").next().unwrap();
+        assert!(!visible.contains("title-page"), "{table}");
     }
     let sans = page(&construire("epub.toc-depth=1"), "Text/nav.xhtml");
     assert!(!sans.contains("Plus loin"), "{sans}");

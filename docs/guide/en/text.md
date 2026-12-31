@@ -117,7 +117,9 @@ If the image does not exist, the line stays in the text and this is reported. "O
 
 ## HTML
 
-Other HTML tags stay as they are, and Librifix tells you how many it saw. To make it also understand `<br>`, `<sup>`, `<sub>` and codes such as `&amp;`:
+Common codes become their character: `&amp;` gives `&`, `&nbsp;` a non-breaking space, and `&#233;` an `é`. If your book is about HTML, put a `\` before the code to keep it, or write `text.html-codes = false` in your convention.
+
+Other HTML tags stay as they are, and Librifix tells you how many it saw. To make it also understand `<br>`, `<sup>` and `<sub>`:
 
 ```sh
 librifix inspect garden --set reader.text.html=true
