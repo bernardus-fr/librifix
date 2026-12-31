@@ -9,6 +9,7 @@ license.workspace = true
 # Les vieux encodages : leurs tables sont longues et sources d'erreurs.
 encoding_rs = "0.8"
 librifix-contrat = { path = "../../librifix-contrat" }
+librifix-outils = { path = "../../librifix-outils" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing = { version = "0.1", default-features = false, features = ["std"] }

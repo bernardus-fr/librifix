@@ -1,0 +1,51 @@
+# images
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    1  image         carte.png | Une carte au-dessus du titre
+    5  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+    7  image         photos/volet.jpg |
+    9  paragraphe    absente.png
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 1 partie, 2 paragraphes, 2 images
+  chapter-1  Le départ                                           2 paragraphes, 2 images
+
+À vérifier (1)
+  chapitre 1.txt:9  image « absente.png » introuvable, la ligne est restée dans le texte
+
+Info (1)
+  photos/oubliee.gif  image jamais citée dans le texte
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+1 question sur ce livre
+
+Ce qui manque
+  1. chapitre 1.txt:9  image « absente.png » introuvable, la ligne est restée dans le texte
+       a) laisser dans le texte
+       b) retirer cette ligne du livre
+       Ou, dans tes fichiers : ajoute l'image à côté du texte, ou corrige son nom dans cette ligne
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Ce qui manque
+  1. chapitre 1.txt:9  image « absente.png » introuvable, la ligne est restée dans le texte
+       a) laisser dans le texte
+            · le livre ne change pas
+            · plus aucune question
+       b) retirer cette ligne du livre
+            · le texte ou les notes changent : « Le départ »
+            · -1 paragraphe
+            · plus aucune question
+       Ou, dans tes fichiers : ajoute l'image à côté du texte, ou corrige son nom dans cette ligne
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.

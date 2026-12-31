@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+librifix-outils = { path = "../librifix-outils" }
 # Un motif devient une expression régulière. Celles-ci répondent toujours en un temps
 # raisonnable, même sur un texte piégé.
 regex = "1"

@@ -1,0 +1,25 @@
+# convention-a-soi
+
+## Le livre, morceau par morceau
+
+part-1 « Partie 1 | La maison »
+  part-1/chapter-1 « Épisode 1 | Le départ »
+      5  paragraphe    Un mot en _italique_, et un appel[→part-1/chapter-1/note-1].
+      7  intertitre 2  Les volets
+      9  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+    titre des notes : Notes
+    note 1
+       12  paragraphe    Une note.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 2 parties, 2 paragraphes, 1 intertitre, 1 note
+  part-1              Partie 1 | La maison
+    part-1/chapter-1  Épisode 1 | Le départ                               2 paragraphes, 1 intertitre, 1 note
+
+Info (1)
+  partie 1.txt:12  1 note(s) lue(s) à la fin de ce texte
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

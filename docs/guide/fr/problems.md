@@ -12,7 +12,7 @@ Pour savoir quoi faire, ajoute `--issues`. La page [Régler les doutes](doubts.m
 
 ## Les cas les plus courants
 
-**« nom de fichier non reconnu »** : Librifix ne sait pas ce que contient ce fichier. Renomme-le, ou demande de l'ignorer. Prenons ce livre :
+**« nom de fichier non reconnu »** : Librifix ne sait pas ce que contient ce fichier. S'il ressemble à un nom connu, comme `chaptire 3.txt`, Librifix te le propose. Renomme-le, ou demande de l'ignorer. Prenons ce livre :
 
 ```text essai/chapitre 1.txt
 Un titre

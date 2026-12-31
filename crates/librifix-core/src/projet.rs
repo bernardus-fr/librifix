@@ -39,8 +39,12 @@ impl Projet {
             });
         };
         let livre = lire_livre(&fichier).map_err(Erreur::Configuration)?;
+        let sources = dossier.join("sources");
+        if !sources.is_dir() {
+            return Err(Erreur::SansSources(sources));
+        }
         Ok(Self {
-            sources: dossier.join("sources"),
+            sources,
             fichier: Some(fichier),
             livre,
         })

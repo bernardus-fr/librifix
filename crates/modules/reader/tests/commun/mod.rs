@@ -1,5 +1,8 @@
 //! De quoi lancer `reader` sur quelques lignes de texte.
 
+// Chaque fichier de tests n'en utilise qu'une partie.
+#![allow(dead_code)]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};

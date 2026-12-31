@@ -1,0 +1,28 @@
+# notes-du-livre-entier
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[→chapter-1/note-1]
+  titre des notes : Notes⏎Chapitre 1 : Souvenirs de Londres
+  note 1
+      4  paragraphe    Le titre de ces notes reste dans le livre.
+chapter-2 « La route »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.[→chapter-2/note-1]
+  titre des notes : Notes
+  note 1
+      7  paragraphe    Celui-ci ne sert qu'à répartir.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 2 parties, 2 paragraphes, 2 notes
+  chapter-1  Le départ                                           1 paragraphe, 1 note
+  chapter-2  La route                                            1 paragraphe, 1 note
+
+Info (2)
+  notes.txt  2 note(s) réparties entre 2 partie(s)
+  notes.txt:6  1 ligne(s) comme « Chapitre 1 » au-dessus des notes n'ont servi qu'à les répartir
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

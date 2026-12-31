@@ -24,6 +24,8 @@ pub enum Erreur {
         /// La raison donnée par le système.
         cause: io::Error,
     },
+    /// Un projet n'a pas de dossier `sources`.
+    SansSources(PathBuf),
     /// La fiche d'un module est inutilisable.
     Fiche(ErreurFiche),
     /// Un module n'a pas pu faire son travail.
@@ -53,6 +55,7 @@ impl fmt::Display for Erreur {
                 write!(f, "configuration refusée : {}", codes.join(", "))
             }
             Self::Fichier { chemin, cause } => write!(f, "{} : {cause}", chemin.display()),
+            Self::SansSources(chemin) => write!(f, "dossier absent : {}", chemin.display()),
             Self::Fiche(cause) => cause.fmt(f),
             Self::Module { nom, cause } => write!(f, "module {nom} : {cause}"),
         }

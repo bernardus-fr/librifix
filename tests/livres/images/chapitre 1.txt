@@ -1,0 +1,9 @@
+carte.png: Une carte au-dessus du titre
+
+Le départ
+
+Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+
+photos/volet.jpg
+
+absente.png

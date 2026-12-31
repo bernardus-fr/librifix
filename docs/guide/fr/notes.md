@@ -40,6 +40,8 @@ garder la commande.
 
 Un numéro sans note, comme dans « en [1954] », reste du texte.
 
+**Un signe oublié**, comme `[2` ou `2]`, donne une question si tout le reste concorde : la note 2 existe et rien ne l'appelle, ou il manque justement une note 2 entre la 1 et la 3. Tant que tu n'as pas répondu, le texte reste tel quel.
+
 ## Où les mettre
 
 Librifix trouve les notes à l'un de ces endroits, sans réglage :
@@ -82,11 +84,14 @@ Livre compris : 2 parties, 2 paragraphes, 2 notes
   chapter-1  La première île                                     1 paragraphe, 1 note
   chapter-2  La seconde île                                      1 paragraphe, 1 note
 
-Info (1)
+Info (2)
   notes.txt  2 note(s) réparties entre 2 partie(s)
+  notes.txt:1  2 ligne(s) comme « Chapitre 1 » au-dessus des notes n'ont servi qu'à les répartir
 ```
 
 Le titre du chapitre marche aussi au-dessus des notes, comme « La première île ». Dans un livre en parties, ajoute « Partie 1 ».
+
+Si cette ligne dit autre chose que le titre du chapitre, comme « Chapitre 1 : Souvenirs de Londres », elle reste dans le livre, au-dessus de ces notes.
 
 Sans ces titres, Librifix ne répartit les notes que si tout correspond. Sinon il s'arrête et le dit : un lien vers la mauvaise note ne se verrait pas.
 

@@ -1,0 +1,38 @@
+# intertitres-en-retrait
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  intertitre 2  Les volets
+    5  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+    7  intertitre 3  Le bois
+    9  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+   11  intertitre 2  La porte
+   13  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+chapter-2 « La route »
+    3  intertitre 2  Le pont
+    5  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+    7  intertitre 3  Le fer
+    9  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+   11  intertitre 3  La pierre
+   13  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 2 parties, 6 paragraphes, 6 intertitres
+  chapter-1  Le départ                                           3 paragraphes, 3 intertitres
+  chapter-2  La route                                            3 paragraphes, 3 intertitres
+
+Info (8)
+  les lignes courtes en retrait de 4 espace(s) sont des titres de niveau 2 : 3
+  les lignes courtes en retrait de 8 espace(s) sont des titres de niveau 3 : 3
+  chapitre 1.txt:3  titre de niveau 2, reconnu à son retrait : « Les volets »
+  chapitre 1.txt:7  titre de niveau 3, reconnu à son retrait : « Le bois »
+  chapitre 1.txt:11  titre de niveau 2, reconnu à son retrait : « La porte »
+  chapitre 2.txt:3  titre de niveau 2, reconnu à son retrait : « Le pont »
+  chapitre 2.txt:7  titre de niveau 3, reconnu à son retrait : « Le fer »
+  chapitre 2.txt:11  titre de niveau 3, reconnu à son retrait : « La pierre »
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

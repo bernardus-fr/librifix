@@ -192,6 +192,7 @@ wrong-settings-name = "\"{name}\" cannot be a name: use letters, digits and hyph
 error = "Error:"
 error-file = "{path}: {detail}"
 error-file-missing = "\"{path}\" does not exist"
+error-no-sources = "\"{path}\" does not exist: in a project, the texts are in the \"sources\" folder"
 error-module = "module {name} could not work: {detail}"
 error-descriptor = "the descriptor of a module cannot be used: {detail}"
 

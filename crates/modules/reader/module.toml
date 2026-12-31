@@ -144,6 +144,14 @@ type = "boolean"
 type = ["choice", "list"]
 values = ["first-line"]
 
+# Les signes entre « Chapitre 1 » et son titre.
+[options."structure.title-separator"]
+type = "list"
+
+# Les parties sans titre, nommées comme sous `[files]`.
+[options."structure.untitled"]
+type = "list"
+
 [options."structure.paragraph"]
 type = "choice"
 values = ["line", "blank-line"]

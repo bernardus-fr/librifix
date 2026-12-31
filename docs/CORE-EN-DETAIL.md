@@ -39,8 +39,7 @@ librifix-core/               LE CHEF D'ATELIER
 ├── reglages/
 │   ├── fichiers.rs          lire un fichier TOML en retenant ses lignes
 │   ├── fusion.rs            assembler les réglages d'un module, et les contrôler
-│   ├── nommes.rs            lister, montrer, créer et vérifier un fichier nommé, comme une convention
-│   └── proche.rs            trouver le nom le plus proche d'une faute de frappe
+│   └── nommes.rs            lister, montrer, créer et vérifier un fichier nommé, comme une convention
 ├── chaine/
 │   ├── catalogue.rs         les modules disponibles
 │   ├── placement.rs         trouver la place logique d'un module (étape 3)
@@ -113,7 +112,7 @@ Rust n'a pas d'exceptions. Une fonction rend soit son résultat, soit une erreur
 
 **`fusion.rs`** les empile dans l'ordre de priorité. Il travaille comme avec des calques : celui du dessus cache celui du dessous, valeur par valeur. Une liste cache toute la liste précédente, sauf si la fiche demande de les ajouter. Chaque valeur garde une étiquette « fichier, ligne ». C'est cette étiquette qui permet à `librifix config` de tout expliquer, et aux erreurs de montrer la bonne ligne. `base` se règle ici aussi : une convention qui en reprend une autre, c'est un calque de plus. Seule la convention par défaut n'en ajoute pas, puisqu'elle est déjà tout en dessous (CFG-2).
 
-Il donne à chaque module ce qui est sous son nom, comme `[options.reader]`. Il compare les noms et les types à la fiche du module, et montre la ligne fautive (CFG-3), avec le nom le plus proche trouvé par **`proche.rs`**. Il ne regarde pas ce que ça veut dire.
+Il donne à chaque module ce qui est sous son nom, comme `[options.reader]`. Il compare les noms et les types à la fiche du module, et montre la ligne fautive (CFG-3), avec le nom le plus proche trouvé par `proche.rs`, dans `librifix-outils`. Il ne regarde pas ce que ça veut dire.
 
 ### Le projet
 

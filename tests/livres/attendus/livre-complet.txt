@@ -1,0 +1,71 @@
+# livre-complet
+
+## Le livre, morceau par morceau
+
+couverture : couverture.png
+
+title_page « Livre de test »
+    2  paragraphe    Un roman
+also_by « Du même auteur »
+    3  paragraphe    Le premier livre
+    4  paragraphe    Le deuxième livre
+copyright (sans titre)
+    1  paragraphe    © 2026, l'auteur.
+    2  paragraphe    Tous droits réservés.
+dedication (sans titre)
+    1  paragraphe    À ma mère.
+epigraph (sans titre)
+    1  paragraphe    « Rien ne se perd. »
+    2  paragraphe    Lavoisier
+preface « Préface »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+introduction « Introduction »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+prologue « Prologue »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+chapter-1 « Chapitre 1⏎Le départ »
+    4  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+epilogue « Épilogue »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+afterword « Postface »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+appendix-1 « Les cartes »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+appendix-2 « Les dates »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+glossary « Glossaire »
+    3  paragraphe    Volet : ce qui claque.
+acknowledgments « Remerciements »
+    3  paragraphe    Merci au facteur.
+other-les-recettes « Les recettes »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+colophon (sans titre)
+    1  paragraphe    Achevé d'imprimer en 2026.
+back_cover (sans titre)
+    0  image         quatrième de couverture.png |
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 18 parties, 20 paragraphes, 1 image
+  title_page          Livre de test                                       1 paragraphe
+  also_by             Du même auteur                                      2 paragraphes
+  copyright                                                               2 paragraphes
+  dedication                                                              1 paragraphe
+  epigraph                                                                2 paragraphes
+  preface             Préface                                             1 paragraphe
+  introduction        Introduction                                        1 paragraphe
+  prologue            Prologue                                            1 paragraphe
+  chapter-1           Chapitre 1 Le départ                                1 paragraphe
+  epilogue            Épilogue                                            1 paragraphe
+  afterword           Postface                                            1 paragraphe
+  appendix-1          Les cartes                                          1 paragraphe
+  appendix-2          Les dates                                           1 paragraphe
+  glossary            Glossaire                                           1 paragraphe
+  acknowledgments     Remerciements                                       1 paragraphe
+  other-les-recettes  Les recettes                                        1 paragraphe
+  colophon                                                                1 paragraphe
+  back_cover                                                              1 image
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

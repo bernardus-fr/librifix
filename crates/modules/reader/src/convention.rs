@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use librifix_contrat::livre::{Objet, SortePartie};
 use librifix_contrat::signalement::Signalement;
+use librifix_motifs::fautes::Fautes;
 use librifix_motifs::{Case, ErreurMotif, Motif};
 use serde::Deserialize;
 use serde_json::Value;
@@ -63,6 +64,8 @@ struct OptionsTexte {
 #[serde(rename_all = "kebab-case")]
 struct OptionsStructure {
     title: Value,
+    untitled: Vec<String>,
+    title_separator: Vec<String>,
     paragraph: String,
     chapter: Vec<String>,
     subheading: Vec<String>,
@@ -136,6 +139,8 @@ pub struct Convention {
     pub ordre: Vec<String>,
     /// Les noms de fichiers de chaque sorte de partie, dans l'ordre du livre.
     pub parties: Vec<(SortePartie, Vec<Motif>)>,
+    /// Les noms de fichiers de texte tels qu'ils sont écrits, pour en proposer un.
+    pub noms_ecrits: Vec<String>,
     pub fichiers_notes: Vec<Motif>,
     pub couverture: Vec<Motif>,
     pub table_des_matieres: Vec<Motif>,
@@ -149,6 +154,10 @@ pub struct Convention {
     /// Les intertitres, avec leur niveau.
     pub intertitres: Vec<(u8, Motif)>,
     pub deviner_intertitres: bool,
+    /// Ce qui sépare le nom d'une partie de son titre : « Chapitre 3 : Enfance ».
+    pub separateurs_de_titre: Vec<String>,
+    /// Les sortes de parties qui n'ont pas de titre, comme une dédicace.
+    pub sans_titre: Vec<SortePartie>,
     pub separateurs: Vec<Motif>,
     /// Les noms de divisions, comme « Partie II » ou « Section 3 ».
     pub divisions: Vec<Motif>,
@@ -156,6 +165,9 @@ pub struct Convention {
     /// Vrai si les premiers appels doivent suivre la numérotation (NOT-8).
     pub appels_en_ordre: bool,
     pub debuts_notes: Vec<Motif>,
+    /// Les mêmes, avec un signe oublié ou remplacé.
+    pub fautes_appels: Vec<Fautes>,
+    pub fautes_notes: Vec<Fautes>,
     pub placement: Placement,
     /// Les titres écrits au-dessus des notes, comme « Notes ».
     pub titres_notes: Vec<Motif>,
@@ -246,8 +258,17 @@ impl Convention {
         // Le tri garde l'ordre des motifs de même longueur : le premier de la liste gagne.
         styles.sort_by_key(|style| std::cmp::Reverse(style.ouvre.len()));
 
+        let appels = lecteur.numeros("notes.reference", &notes.reference);
+        let debuts_notes = lecteur.numeros("notes.start", &notes.start);
+        // Dans l'ordre du livre. Une image de couverture n'est pas un texte.
+        let cles = PARTIES.iter().map(|(cle, _)| *cle);
+        let noms_ecrits = cles
+            .chain([table, "division"])
+            .flat_map(|cle| noms(cle).iter().cloned())
+            .collect();
         let convention = Self {
             parties,
+            noms_ecrits,
             fichiers_notes: lecteur.noms("files.notes", noms("notes"), Some(Case::Fichier)),
             couverture: lecteur.noms("files.cover", noms("cover"), None),
             table_des_matieres,
@@ -258,11 +279,16 @@ impl Convention {
             chapitres: lecteur.motifs("structure.chapter", &structure.chapter, Some(Case::Texte)),
             intertitres,
             deviner_intertitres: structure.guess_subheading,
+            separateurs_de_titre: lecteur
+                .signes("structure.title-separator", &structure.title_separator),
+            sans_titre: lecteur.sortes("structure.untitled", &structure.untitled),
             divisions,
             separateurs: lecteur.motifs("structure.separator", &structure.separator, None),
-            appels: lecteur.numeros("notes.reference", &notes.reference),
+            fautes_appels: appels.iter().filter_map(Fautes::de).collect(),
+            fautes_notes: debuts_notes.iter().filter_map(Fautes::de).collect(),
+            appels,
             appels_en_ordre: notes.reference_order == "sequential",
-            debuts_notes: lecteur.numeros("notes.start", &notes.start),
+            debuts_notes,
             placement: match notes.placement.as_str() {
                 "file" => Placement::Fichier,
                 "end" => Placement::Fin,
@@ -279,6 +305,18 @@ impl Convention {
         } else {
             Err(lecteur.defauts)
         }
+    }
+
+    /// Dit si une ligne est une coupure entre deux scènes.
+    pub fn est_un_separateur(&self, texte: &str) -> bool {
+        let mut motifs = self.separateurs.iter();
+        motifs.any(|motif| motif.ligne(texte).is_some())
+    }
+
+    /// Dit si une ligne est un intertitre écrit avec un signe.
+    pub fn est_un_intertitre(&self, texte: &str) -> bool {
+        let mut motifs = self.intertitres.iter();
+        motifs.any(|(_, motif)| motif.ligne(texte).is_some())
     }
 }
 
@@ -324,6 +362,30 @@ impl Lecteur {
             }
         }
         lus
+    }
+
+    /// Lit des signes, pris au pied de la lettre. Un signe vide couperait partout.
+    fn signes(&mut self, nom: &str, ecrits: &[String]) -> Vec<String> {
+        if ecrits.iter().any(String::is_empty) {
+            self.defauts.push(refus(nom, "", ErreurMotif::Vide));
+        }
+        ecrits.to_vec()
+    }
+
+    /// Lit des sortes de parties, écrites comme sous `[files]`.
+    fn sortes(&mut self, nom: &str, ecrites: &[String]) -> Vec<SortePartie> {
+        let mut sortes = Vec::new();
+        for ecrite in ecrites {
+            match PARTIES.into_iter().find(|(cle, _)| cle == ecrite) {
+                Some((_, sorte)) => sortes.push(sorte),
+                None => {
+                    let defaut = Signalement::bloquant("unknown-part-kind");
+                    let defaut = defaut.avec("name", ecrite.as_str());
+                    self.defauts.push(defaut.sur_reglage(nom));
+                }
+            }
+        }
+        sortes
     }
 
     fn styles(&mut self, sorte: SorteStyle, nom: &str, motifs: &[String]) -> Vec<Style> {

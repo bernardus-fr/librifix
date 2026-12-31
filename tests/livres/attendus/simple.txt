@@ -1,0 +1,19 @@
+# simple
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+    5  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+chapter-2 « L'arrivée »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 2 parties, 3 paragraphes
+  chapter-1  Le départ                                           2 paragraphes
+  chapter-2  L'arrivée                                           1 paragraphe
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

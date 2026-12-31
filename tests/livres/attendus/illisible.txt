@@ -1,0 +1,41 @@
+# illisible
+
+## Le livre, morceau par morceau
+
+(aucun)
+
+## Ce que dit `inspect -v` (code 1)
+
+Livre non lu : il faut d'abord régler ce qui bloque.
+
+À régler (1)
+  chapitre 1.txt  illisible : ce n'est ni de l'UTF-8, ni de l'UTF-16, ni du windows-1252
+    → réenregistre-le en UTF-8
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 1)
+
+1 question sur ce livre, dont 1 qui bloque
+
+Ce qui manque
+  1. [bloque] chapitre 1.txt  illisible : ce n'est ni de l'UTF-8, ni de l'UTF-16, ni du windows-1252
+       a) laisser hors du livre
+       Ou, dans tes fichiers : réenregistre-le en UTF-8
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Ce qui manque
+  1. [bloque] chapitre 1.txt  illisible : ce n'est ni de l'UTF-8, ni de l'UTF-16, ni du windows-1252
+       a) laisser hors du livre
+            · entre dans le livre : « La route »
+            · +1 paragraphe
+            · plus rien ne bloque
+            · plus aucune question
+       Ou, dans tes fichiers : réenregistre-le en UTF-8
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.

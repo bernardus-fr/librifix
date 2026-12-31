@@ -292,6 +292,7 @@ librifix/
 │   ├── librifix-contrat/   le langage commun : livre, signalements, échanges
 │   ├── librifix-core/      projet et réglages, chaîne, compte rendu
 │   ├── librifix-motifs/    les motifs comme `[{n}]`, partagés entre modules
+│   ├── librifix-outils/    la bibliothèque maison : chemins, dossiers, espaces, noms proches
 │   ├── librifix-cli/       la commande `librifix`
 │   └── modules/            un crate par module interne, et la liste de tous
 ├── modules-externes/       ceux fournis avec Librifix : epubcheck, ocr...
@@ -304,6 +305,8 @@ librifix/
 
 Un crate est à peu près une bibliothèque ou un programme. `librifix-contrat` et `librifix-core` forment ensemble le core. Le premier est séparé pour qu'un module n'ait besoin de connaître que la langue commune, pas celui qui l'appelle. `librifix-motifs` est un outil à côté : `reader` s'en sert, les modules de vieux txt et d'OCR aussi, mais pas le core.
 
+`librifix-outils` est la bibliothèque maison, pour le core comme pour les modules. Un outil y entre s'il sert à au moins deux crates, et s'il ne sait rien des livres ni des conventions. Une fonction utile à un seul module reste dans ce module.
+
 ## Signalements et logs
 
 Un **signalement** parle du livre et s'adresse à toi : *info* (corrigé, voilà quoi), *à vérifier* (passage douteux) ou *bloquant* (pas de livre sans décision, comme deux fichiers pour le chapitre 1). Un **log** parle du programme et sert à chercher un bug : discret par défaut, avec `--verbose` et `--debug`.
@@ -315,7 +318,7 @@ Avec `rayon`, dans les modules où ça compte : images et pages d'abord. Les ré
 ## Les tests
 
 - **Un petit test par règle** : un motif, un nom de fichier, un encodage.
-- **Un petit livre par cas**, avec le résultat attendu. Les pièges connus de la v1 (guillemets, `&`, notes au-delà de 100, vieux encodages) en font partie.
+- **Un petit livre par cas**, avec le résultat attendu, dans `tests/livres/` (voir son `LISEZMOI.md`). Les pièges connus de la v1 (guillemets, `&`, notes au-delà de 100, vieux encodages) en font partie.
 - **Le même livre dans plusieurs conventions** doit donner le même résultat.
-- **Aucun mot perdu** : les mots des sources se retrouvent dans le livre, dans l'ordre et répétitions comprises, ou dans un signalement. Chercher seulement si chaque mot existe ne suffirait pas : un « de » perdu parmi mille passerait inaperçu.
+- **Aucun mot perdu** : `reader` cherche chaque ligne des sources à l'endroit du livre qui dit venir d'elle (SIG-12). Chercher seulement si chaque mot existe ne suffirait pas : un « de » perdu parmi mille passerait inaperçu. Des livres fabriqués au hasard, toujours les mêmes, le vérifient aussi par un autre chemin.
 - **Chaque module externe** passe un test commun qui vérifie qu'il respecte le contrat.

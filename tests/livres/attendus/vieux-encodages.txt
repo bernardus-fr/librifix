@@ -1,0 +1,52 @@
+# vieux-encodages
+
+## Le livre, morceau par morceau
+
+chapter-1 « L'été à la mer »
+    3  paragraphe    Un cœur léger, « déjà » là.
+chapter-2 « En UTF-16 »
+    3  paragraphe    Été, cœur.
+chapter-3 « L’apostrophe de Windows »
+    3  paragraphe    C’est l’été.
+chapter-4 « Un ancien Mac »
+    3  paragraphe    Deux lignes.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 4 parties, 4 paragraphes
+  chapter-1  L'été à la mer                                      1 paragraphe
+  chapter-2  En UTF-16                                           1 paragraphe
+  chapter-3  L’apostrophe de Windows                             1 paragraphe
+  chapter-4  Un ancien Mac                                       1 paragraphe
+
+À vérifier (1)
+  chapitre 1.txt  ancien encodage deviné (windows-1252) : les lettres accentuées sont-elles justes ?
+
+Info (1)
+  chapitre 3.txt  3 signe(s) mal copié(s) d'un ancien fichier, comme une apostrophe : réparé(s)
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+1 question sur ce livre
+
+Le texte
+  1. chapitre 1.txt  ancien encodage deviné (windows-1252) : les lettres accentuées sont-elles justes ?
+       a) cette lecture est juste
+       Ou, dans tes fichiers : réenregistre ce fichier en UTF-8
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Le texte
+  1. chapitre 1.txt  ancien encodage deviné (windows-1252) : les lettres accentuées sont-elles justes ?
+       a) cette lecture est juste
+            · le livre ne change pas
+            · plus aucune question
+       Ou, dans tes fichiers : réenregistre ce fichier en UTF-8
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.

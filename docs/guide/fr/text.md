@@ -35,6 +35,10 @@ Livre compris : 1 partie, 3 paragraphes, 2 intertitres, 1 image
 
 C'est la première ligne écrite du fichier. Si elle ne donne que le nom du chapitre, comme « Chapitre 1 », une ligne courte juste dessous en fait partie.
 
+- Une image au-dessus du titre reste une image.
+- Si cette ligne ressemble à un paragraphe, Librifix te demande si c'est bien un titre. Un `#` devant lève le doute.
+- Une dédicace, une épigraphe, des mentions légales et un achevé d'imprimer n'ont pas de titre : tout est du texte, sauf une ligne comme « Dédicace » ou `# À ma mère`.
+
 ## Les paragraphes
 
 Une ligne est un paragraphe. Les lignes vides ne changent rien.

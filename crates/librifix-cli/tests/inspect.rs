@@ -681,6 +681,18 @@ fn cmd_21_un_fichier_illisible_peut_etre_laisse_de_cote() {
 }
 
 #[test]
+fn prj_2_un_projet_sans_sources_dit_ou_mettre_les_textes() {
+    let projet = dossier(
+        "sans-sources",
+        &[("librifix.toml", b"[book]\ntitle = \"a\"")],
+    );
+    let reponse = librifix(&["inspect", &projet]);
+    assert_eq!(reponse.code, 1);
+    let attendu = "les textes sont dans le dossier « sources »";
+    assert!(reponse.erreurs.contains(attendu), "{}", reponse.erreurs);
+}
+
+#[test]
 fn cmd_21_une_mauvaise_reponse_est_expliquee() {
     let livre = livre_douteux("repondre-mal");
     for (ecrite, attendu) in [

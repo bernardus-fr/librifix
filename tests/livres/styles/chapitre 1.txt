@@ -1,0 +1,9 @@
+Des *signes* dans le titre
+
+De l'*italique*, du **gras**, les ***deux*** et <em>du HTML</em>.
+
+Un *signe jamais fermé, et 2 * 3 * 4.
+
+Un appel annulé \[3], une étoile annulée \*ici\*.
+
+Une balise <u>inconnue</u> et un code &amp; laissés tels quels.

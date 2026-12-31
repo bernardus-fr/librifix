@@ -30,6 +30,9 @@ fn sait_appliquer(doute: &str, reponse: &str) -> bool {
     matches!(
         (doute, reponse),
         ("missing-image", "remove-line")
+            | ("misspelled-image", "use-suggestion" | "remove-line")
+            | ("misspelled-text", "use-suggestion")
+            | ("misspelled-text", "choose-part" | "leave-out")
             | ("empty-text", "leave-out")
             | ("unknown-text", "choose-part" | "leave-out")
             | ("duplicate-part", "use-this" | "use-other")
@@ -49,6 +52,9 @@ fn sait_appliquer(doute: &str, reponse: &str) -> bool {
             | ("no-note-found", "leave-out")
             | ("duplicate-notes", "use-this" | "use-other")
             | ("guessed-subheading", "is-paragraph")
+            | ("maybe-note", "is-note")
+            | ("maybe-reference", "is-reference")
+            | ("title-looks-like-text", "is-paragraph")
     )
 }
 
@@ -57,6 +63,7 @@ fn decrire(code: &str) -> Option<(Sujet, &'static [&'static str])> {
     use Sujet::{Manque, Notes, Structure, Texte};
     Some(match code {
         "missing-image" => (Manque, &["keep-as-text", "remove-line"]),
+        "misspelled-image" => (Manque, &["keep-as-text", "use-suggestion", "remove-line"]),
         "missing-number" => (Manque, &["nothing-missing"]),
         "contents-part-missing" => (Manque, &["continue-without"]),
         "unknown-in-order" => (Manque, &["continue-without"]),
@@ -64,6 +71,7 @@ fn decrire(code: &str) -> Option<(Sujet, &'static [&'static str])> {
         "empty-text" => (Manque, &["keep-empty", "leave-out"]),
         "no-text" => (Manque, &[]),
 
+        "misspelled-text" => (Structure, &["use-suggestion", "choose-part", "leave-out"]),
         "unknown-text" => (Structure, &["choose-part", "leave-out"]),
         "duplicate-part" => (Structure, &["use-this", "use-other"]),
         "duplicate-part-in-folders" => (Structure, &["are-divisions", "use-this", "use-other"]),
@@ -102,14 +110,19 @@ fn decrire(code: &str) -> Option<(Sujet, &'static [&'static str])> {
         "maybe-end-notes" => (Notes, &["keep-as-text", "are-notes"]),
         "text-after-notes" => (Notes, &["in-the-note", "out-of-notes"]),
         "text-before-notes" => (Notes, &["reading-is-right"]),
+        "maybe-note" => (Notes, &["keep-as-text", "is-note"]),
+        "maybe-reference" => (Notes, &["keep-as-text", "is-reference"]),
         "early-reference" => (Notes, &["keep-as-text", "is-reference"]),
         "repeated-reference" => (Notes, &["is-reference", "keep-as-text"]),
         "unreferenced-note" => (Notes, &["keep-note", "remove-note"]),
 
+        "title-looks-like-text" => (Texte, &["is-heading", "is-paragraph"]),
         "guessed-subheading" => (Texte, &["is-heading", "is-paragraph"]),
         "contents-level-differs" => (Texte, &["level-from-text", "level-from-contents"]),
         "contents-title-missing" => (Texte, &["ignore-line"]),
         "habit-irregular" => (Texte, &["reading-is-right"]),
+        "text-put-back" => (Texte, &["reading-is-right"]),
+        "text-lost" => (Texte, &[]),
         _ => return None,
     })
 }

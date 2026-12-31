@@ -13,6 +13,8 @@ pub struct Texte {
     pub texte: String,
     /// Le nom de l'encodage s'il a été deviné, donc s'il peut être faux.
     pub devine: Option<&'static str>,
+    /// Combien de signes ont été réparés, comme l'apostrophe de Windows.
+    pub repares: usize,
 }
 
 /// Rend l'ancien encodage à essayer pour cette langue, comme `fr` ou `pl-PL`.
@@ -29,17 +31,10 @@ pub fn ancien_encodage(langue: Option<&str>) -> &'static Encoding {
 /// Convertit le contenu d'un fichier. Rend `None` s'il est illisible.
 pub fn decoder(octets: &[u8], ancien: &'static Encoding) -> Option<Texte> {
     if let Some((encodage, taille)) = Encoding::for_bom(octets) {
-        let texte = convertir(&octets[taille..], encodage)?;
-        return Some(Texte {
-            texte,
-            devine: None,
-        });
+        return convertir_unicode(&octets[taille..], encodage, ancien);
     }
-    if let Some(texte) = convertir(octets, UTF_8) {
-        return Some(Texte {
-            texte,
-            devine: None,
-        });
+    if let Some(texte) = convertir_unicode(octets, UTF_8, ancien) {
+        return Some(texte);
     }
     // De l'UTF-8 abîmé se lirait aussi en Windows-1252, mais avec « Ã© » au lieu de « é ».
     if est_utf8_abime(octets) {
@@ -49,13 +44,55 @@ pub fn decoder(octets: &[u8], ancien: &'static Encoding) -> Option<Texte> {
     Some(Texte {
         texte,
         devine: Some(ancien.name()),
+        repares: 0,
     })
 }
 
 fn convertir(octets: &[u8], encodage: &'static Encoding) -> Option<String> {
     let texte = encodage.decode_without_bom_handling_and_without_replacement(octets)?;
+    est_du_texte(&texte, false).then(|| texte.into_owned())
+}
+
+/// Convertit de l'Unicode, et répare les signes mal copiés d'un ancien fichier.
+fn convertir_unicode(
+    octets: &[u8],
+    encodage: &'static Encoding,
+    ancien: &'static Encoding,
+) -> Option<Texte> {
+    let texte = encodage.decode_without_bom_handling_and_without_replacement(octets)?;
+    let mut repares = 0;
+    let texte: String = texte
+        .chars()
+        .map(|c| match signe_mal_copie(c, ancien) {
+            Some(signe) => {
+                repares += 1;
+                signe
+            }
+            None => c,
+        })
+        .collect();
     let utf16 = encodage == UTF_16LE || encodage == UTF_16BE;
-    est_du_texte(&texte, utf16).then(|| texte.into_owned())
+    est_du_texte(&texte, utf16).then_some(Texte {
+        texte,
+        devine: None,
+        repares,
+    })
+}
+
+/// Rend l'apostrophe, le tiret ou le guillemet que ce caractère de contrôle devait être.
+///
+/// Un logiciel qui croit lire du Latin-1 transforme l'octet 0x92 de Windows, une apostrophe, en
+/// U+0092, qui n'est pas du texte. L'octet est resté le même : l'ancien encodage le retrouve.
+fn signe_mal_copie(c: char, ancien: &'static Encoding) -> Option<char> {
+    let octet = u8::try_from(c)
+        .ok()
+        .filter(|octet| (0x80..=0x9f).contains(octet))?;
+    let signe = ancien
+        .decode_without_bom_handling(&[octet])
+        .0
+        .chars()
+        .next()?;
+    (!signe.is_control()).then_some(signe)
 }
 
 /// Refuse ce qui contient des octets nuls, trop de caractères de contrôle, ou un octet qui
@@ -125,6 +162,18 @@ mod tests {
         let (octets, _, _) = WINDOWS_1250.encode(polonais);
         let attendu = Some((polonais.to_string(), Some("windows-1250")));
         assert_eq!(lire(&octets, "pl-PL"), attendu);
+    }
+
+    #[test]
+    fn txt_15_les_signes_mal_copies_sont_repares() {
+        let texte = "L\u{92}été \u{96} c\u{9c}ur\u{85}";
+        let lu = decoder(texte.as_bytes(), WINDOWS_1252).unwrap();
+        assert_eq!(lu.texte, "L’été – cœur…");
+        assert_eq!((lu.devine, lu.repares), (None, 4));
+        let lu = decoder(&utf16(texte, u16::to_le_bytes), WINDOWS_1252).unwrap();
+        assert_eq!(lu.texte, "L’été – cœur…");
+        // Celui-ci ne correspond à aucun signe : le fichier reste illisible.
+        assert!(decoder("a\u{81}".as_bytes(), WINDOWS_1252).is_none());
     }
 
     #[test]

@@ -1,3 +1,6 @@
 # Les mêmes fins de ligne sur tous les systèmes. Sans cela, git les change sous Windows, et
 # les textes intégrés au programme ne seraient plus identiques partout.
 * text=auto eol=lf
+# Ces livres de test ont de vieux encodages et de vieilles fins de ligne : git n'y touche pas.
+tests/livres/vieux-encodages/sources/* -text
+tests/livres/illisible/* -text

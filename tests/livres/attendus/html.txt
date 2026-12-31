@@ -1,0 +1,15 @@
+# html
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le HTML »
+    3  paragraphe    Un retour⏎à la ligne, x^2^, H~2~O, R&D et café.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 1 partie, 1 paragraphe
+  chapter-1  Le HTML                                             1 paragraphe
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

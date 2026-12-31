@@ -1,0 +1,73 @@
+# notes-douteuses
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ[→chapter-1/note-1] »
+    3  paragraphe    En [1954], Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.[→chapter-1/note-3]
+  note 1
+      1  paragraphe    Appelée dans le titre.
+  note 2
+      2  paragraphe    Jamais appelée.
+  note 3
+      3  paragraphe    Écrite une fois.
+  note 3
+      4  paragraphe    Écrite deux fois.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 1 partie, 1 paragraphe, 4 notes
+  chapter-1  Le départ                                           1 paragraphe, 4 notes
+
+À vérifier (3)
+  notes chapitre 1.txt:4  la note 3 est écrite deux fois : les appels vont à la première
+  notes chapitre 1.txt:2  note 2 jamais appelée
+  notes chapitre 1.txt:4  note 3 jamais appelée
+
+Info (1)
+  chapitre 1.txt  1 nombre(s) écrit(s) comme un appel, sans note correspondante : [1954]
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+2 questions sur ce livre
+
+Les notes
+  1. notes chapitre 1.txt:4  la note 3 est écrite deux fois : les appels vont à la première
+       a) cette lecture est juste
+       Ou, dans tes fichiers : corrige l'un des deux numéros
+  2. 2 cas semblables
+     2.1  notes chapitre 1.txt:2  note 2 jamais appelée
+     2.2  notes chapitre 1.txt:4  note 3 jamais appelée
+       a) garder la note
+       b) retirer la note du livre (bientôt possible)
+       Ou, dans tes fichiers : ajoute son appel dans le texte, ou retire la note
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Les notes
+  1. notes chapitre 1.txt:4  la note 3 est écrite deux fois : les appels vont à la première
+       a) cette lecture est juste
+            · le livre ne change pas
+            · reste 1 question
+       Ou, dans tes fichiers : corrige l'un des deux numéros
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.
+
+## Aperçu de la question 2
+
+Les notes
+  2. 2 cas semblables
+     2.1  notes chapitre 1.txt:2  note 2 jamais appelée
+     2.2  notes chapitre 1.txt:4  note 3 jamais appelée
+       a) garder la note
+            · le livre ne change pas
+            · reste 1 question
+       b) retirer la note du livre (bientôt possible)
+       Ou, dans tes fichiers : ajoute son appel dans le texte, ou retire la note
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 2=b.

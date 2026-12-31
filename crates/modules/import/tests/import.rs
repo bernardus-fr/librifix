@@ -127,6 +127,22 @@ fn txt_2_un_fichier_illisible_bloque() {
 }
 
 #[test]
+fn txt_15_et_fic_19_les_reparations_et_les_dossiers_caches_sont_dits() {
+    let dossier = dossier("caches");
+    let source = dossier.join("source");
+    fs::create_dir_all(source.join(".git/objects")).unwrap();
+    fs::write(source.join(".git/objects/chapitre1.txt"), "x").unwrap();
+    fs::write(source.join("a.txt"), "l\u{92}été").unwrap();
+    assert_eq!(
+        importer(&dossier, &[]),
+        ["hidden-folder .git", "repaired-characters a.txt"]
+    );
+    let texte = matiere::lire_texte(&dossier.join("sortie")).unwrap();
+    assert_eq!(texte.fichiers.len(), 1);
+    assert_eq!(texte.fichiers[0].lignes[0].texte, "l’été");
+}
+
+#[test]
 fn prj_2_les_sources_ne_sont_pas_modifiees() {
     let dossier = dossier("prj_2");
     let fichier = dossier.join("source/a.txt");

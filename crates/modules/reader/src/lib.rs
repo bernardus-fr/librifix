@@ -8,38 +8,29 @@
 // Seule l'interface parle à l'utilisateur.
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
-mod analyse;
+mod conservation;
 mod convention;
-mod croisement;
-mod decoupe;
-mod divisions;
-mod dossiers;
 mod doutes;
-mod fichiers;
-mod fin_de_texte;
-mod images;
-mod lignes;
+mod livre;
 mod notes;
-mod ordre;
-mod partage;
-mod partie;
 mod reponses;
-mod sommaire;
 mod structure;
 mod texte;
 
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::Path;
 
 use librifix_contrat::livre::{Bloc, Contenu, Image, Livre, Objet, Partie, SortePartie};
 use librifix_contrat::matiere::{self, ACCOMPAGNEMENT, ErreurMatiere};
 use librifix_contrat::module::{Demande, ErreurModule, Module};
-use librifix_contrat::signalement::Signalement;
+use librifix_contrat::signalement::{Gravite, Signalement};
+use librifix_outils::chemins::est_une_page;
+use librifix_outils::disque::{self, Echec};
 
 use crate::convention::Convention;
-use crate::images::Images;
+use crate::notes::fautes;
 use crate::reponses::Reponses;
+use crate::structure::fichiers;
+use crate::texte::images::Images;
 
 /// Le sous-dossier des images d'un livre.
 const MEDIA: &str = "media";
@@ -91,17 +82,19 @@ impl Module for Reader {
         let mut texte = matiere::lire_texte(demande.entree)?;
         let ecartes = convention.reponses.fichiers_ecartes();
         texte.fichiers.retain(|f| !ecartes.contains(&f.chemin));
+        fautes::corriger(&mut texte.fichiers, &convention);
         let accompagnement = demande.entree.join(ACCOMPAGNEMENT);
-        let mut chemins = BTreeSet::new();
-        if accompagnement.is_dir() {
-            lister(&accompagnement, "", &mut chemins)?;
-        }
-        let (pages, images): (Vec<&str>, Vec<&str>) = chemins
+        let trouves = if accompagnement.is_dir() {
+            disque::lister(&accompagnement).map_err(en_erreur)?
+        } else {
+            Vec::new()
+        };
+        let (pages, images): (Vec<&str>, Vec<&str>) = trouves
             .iter()
-            .map(String::as_str)
-            .partition(|chemin| chemin.to_lowercase().ends_with(".xhtml"));
+            .map(|trouve| trouve.chemin.as_str())
+            .partition(|chemin| est_une_page(chemin));
 
-        let (classement, mut signalements) = fichiers::classer(&texte.fichiers, &convention);
+        let (mut classement, mut signalements) = fichiers::classer(&texte.fichiers, &convention);
         if classement.parties.is_empty() {
             signalements.push(Signalement::bloquant("no-text"));
         }
@@ -109,13 +102,34 @@ impl Module for Reader {
             signalements.push(Signalement::a_verifier("xhtml-not-read").dans_fichier(page));
         }
         let connues = Images::new(images.iter().copied());
-        let mut livre = partie::assembler(&classement, &convention, &connues, &mut signalements)?;
+        let mut justifiees = std::mem::take(&mut classement.justifiees);
+        for fichier in &texte.fichiers {
+            let chemin = &fichier.chemin;
+            justifiees.ajouter(chemin, convention.reponses.images_retirees(chemin));
+        }
+        let mut livre = livre::assembler(
+            &classement,
+            &convention,
+            &connues,
+            &mut justifiees,
+            &mut signalements,
+        )?;
+        // Un livre bloqué est incomplet, et le dit déjà.
+        if signalements.iter().all(|s| s.gravite < Gravite::Bloquant) {
+            signalements.extend(conservation::verifier(
+                &mut livre,
+                &texte.fichiers,
+                &justifiees,
+                &convention,
+            ));
+        }
         placer_couvertures(&mut livre, &images, &convention);
 
         let citees = images_du_livre(&livre);
         for image in images {
             if citees.contains(image) {
-                copier(&accompagnement, &demande.sortie.join(MEDIA), image)?;
+                let copie = demande.sortie.join(MEDIA).join(image);
+                disque::copier(&accompagnement.join(image), &copie).map_err(en_erreur)?;
             } else {
                 signalements.push(Signalement::info("unused-image").dans_fichier(image));
             }
@@ -123,25 +137,6 @@ impl Module for Reader {
         matiere::ecrire_livre(demande.sortie, &livre)?;
         Ok(doutes::completer(signalements))
     }
-}
-
-/// Liste les fichiers d'un dossier préparé par `import`.
-fn lister(
-    dossier: &Path,
-    avant: &str,
-    chemins: &mut BTreeSet<String>,
-) -> Result<(), ErreurMatiere> {
-    let erreur = |cause| ErreurMatiere::fichier(dossier, cause);
-    for entree in fs::read_dir(dossier).map_err(erreur)? {
-        let entree = entree.map_err(erreur)?;
-        let chemin = format!("{avant}{}", entree.file_name().to_string_lossy());
-        if entree.path().is_dir() {
-            lister(&entree.path(), &format!("{chemin}/"), chemins)?;
-        } else {
-            chemins.insert(chemin);
-        }
-    }
-    Ok(())
 }
 
 /// Place l'image de couverture, et celle de la quatrième de couverture à la fin du livre.
@@ -196,12 +191,6 @@ fn images_du_livre(livre: &Livre) -> BTreeSet<String> {
     images
 }
 
-fn copier(depuis: &Path, vers: &Path, image: &str) -> Result<(), ErreurMatiere> {
-    let copie = vers.join(image);
-    if let Some(dossier) = copie.parent() {
-        fs::create_dir_all(dossier).map_err(|cause| ErreurMatiere::fichier(dossier, cause))?;
-    }
-    fs::copy(depuis.join(image), &copie)
-        .map(|_| ())
-        .map_err(|cause| ErreurMatiere::fichier(&copie, cause))
+fn en_erreur(echec: Echec) -> ErreurMatiere {
+    ErreurMatiere::fichier(&echec.chemin, echec.cause)
 }

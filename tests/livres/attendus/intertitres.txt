@@ -1,0 +1,52 @@
+# intertitres
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  intertitre 2  Écrit avec des signes
+    4  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+    6  intertitre 3  Un niveau plus bas
+    7  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+    9  intertitre 2  Deviné, collé au paragraphe
+   10  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+   12  séparation
+   14  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 1 partie, 4 paragraphes, 3 intertitres
+  chapter-1  Le départ                                           4 paragraphes, 3 intertitres
+
+À vérifier (1)
+  chapitre 1.txt:9  intertitre deviné, niveau 2 : « Deviné, collé au paragraphe »
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+1 question sur ce livre
+
+Le texte
+  1. chapitre 1.txt:9  intertitre deviné, niveau 2 : « Deviné, collé au paragraphe »
+       a) c'est un titre
+       b) c'est un paragraphe ordinaire
+       Ou, dans tes fichiers : mets « ## » devant un titre. Pour un paragraphe, sépare-le du suivant par une ligne vide
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Le texte
+  1. chapitre 1.txt:9  intertitre deviné, niveau 2 : « Deviné, collé au paragraphe »
+       a) c'est un titre
+            · le livre ne change pas
+            · plus aucune question
+       b) c'est un paragraphe ordinaire
+            · le texte ou les notes changent : « Le départ »
+            · +1 paragraphe, -1 intertitre
+            · plus aucune question
+       Ou, dans tes fichiers : mets « ## » devant un titre. Pour un paragraphe, sépare-le du suivant par une ligne vide
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.

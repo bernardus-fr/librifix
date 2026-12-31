@@ -1,0 +1,30 @@
+# table-des-matieres
+
+## Le livre, morceau par morceau
+
+part-1 « Première partie : La maison »
+  part-1/chapter-1 « Le départ »
+      3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+      5  intertitre 2  Les volets
+      7  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+  part-1/chapter-2 « La route »
+      3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+part-2 « Deuxième partie : La ville »
+  part-2/chapter-3 « Le retour »
+      3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 5 parties, 4 paragraphes, 1 intertitre
+  part-1              Première partie : La maison
+    part-1/chapter-1  Le départ                                           2 paragraphes, 1 intertitre
+    part-1/chapter-2  La route                                            1 paragraphe
+  part-2              Deuxième partie : La ville
+    part-2/chapter-3  Le retour                                           1 paragraphe
+
+Info (1)
+  table des matières.txt  table des matières lue : 6 ligne(s) retrouvée(s) sur 6
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

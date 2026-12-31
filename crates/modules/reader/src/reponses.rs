@@ -6,8 +6,7 @@
 use std::collections::BTreeSet;
 
 use librifix_contrat::signalement::Signalement;
-
-use crate::dossiers::dossier;
+use librifix_outils::chemins::dossier;
 
 /// Les réponses de l'utilisateur, chacune avec son doute.
 #[derive(Default)]
@@ -45,11 +44,39 @@ impl Reponses {
         ici.filter_map(|r| r.origine.ligne).collect()
     }
 
+    /// Dit si l'utilisateur a répondu à ce doute, quelle que soit sa réponse. Deux doutes de la
+    /// même ligne se distinguent à leurs valeurs.
+    pub fn connait(&self, doute: &Signalement) -> bool {
+        self.sur(&doute.code).any(|r| r.est_le_meme(doute))
+    }
+
+    /// Rend les lignes d'un fichier qui ont reçu cette réponse, avec le texte en cause.
+    pub fn valeurs(&self, code: &str, fichier: &str, reponse: &str) -> Vec<(u32, &str)> {
+        let ici = self
+            .sur(code)
+            .filter(|r| r.origine.fichier.as_deref() == Some(fichier))
+            .filter(|r| choix(r) == Some(reponse));
+        ici.filter_map(|r| Some((r.origine.ligne?, r.valeurs.get("text")?.as_str()?)))
+            .collect()
+    }
+
+    /// Rend les lignes d'images absentes que l'utilisateur retire de ce fichier.
+    pub fn images_retirees(&self, fichier: &str) -> BTreeSet<u32> {
+        let codes = ["missing-image", "misspelled-image"].into_iter();
+        codes
+            .flat_map(|code| self.lignes(code, fichier, "remove-line"))
+            .collect()
+    }
+
     /// Rend le nom que l'utilisateur donne à un fichier que rien ne permet de reconnaître.
     pub fn nom_donne(&self, chemin: &str) -> Option<&str> {
-        let mut reponses = self.sur("unknown-text");
+        let mut reponses = self.sur("unknown-text").chain(self.sur("misspelled-text"));
         let ici = |r: &&Signalement| r.origine.fichier.as_deref() == Some(chemin);
-        let reponse = reponses.find(ici)?.reponse.as_ref()?;
+        let doute = reponses.find(ici)?;
+        let reponse = doute.reponse.as_ref()?;
+        if reponse.code == "use-suggestion" {
+            return doute.valeurs.get("suggestion")?.as_str();
+        }
         reponse.texte.as_deref()
     }
 

@@ -1,0 +1,12 @@
+Partie 1 | La maison
+
+Épisode 1 | Le départ
+
+Un mot en /italique/, et un appel<1>.
+
+== Les volets ==
+
+Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+
+Notes
+<1> Une note.

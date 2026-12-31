@@ -1,0 +1,131 @@
+# fichiers-douteux
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+chapter-2 « La route »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+chapter-5 (sans titre)
+
+## Ce que dit `inspect -v` (code 1)
+
+Livre compris : 3 parties, 2 paragraphes
+  chapter-1  Le départ                                           1 paragraphe
+  chapter-2  La route                                            1 paragraphe
+  chapter-5
+
+À régler (3)
+  chapitre un.txt  nom de fichier non reconnu
+    → renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste « ignore » du module import
+  textes/Chapitre_02.txt  deux fichiers pour la même partie, avec chapitre 2.txt
+    → renomme l'un des deux, ou retire-le
+  notes chapitre 9.txt  ces notes ne correspondent à aucun texte du livre
+    → corrige le nom de ce fichier, ou ajoute le texte qui manque
+
+À vérifier (2)
+  chapitre 5.txt  il manque un numéro : 3-4
+  chapitre 5.txt  ce fichier est vide
+
+Info (1)
+  brouillon.odt  laissé de côté : Librifix ne lit pas ce type de fichier
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 1)
+
+5 questions sur ce livre, dont 3 qui bloquent
+
+Ce qui manque
+  1. chapitre 5.txt  il manque un numéro : 3-4
+       a) il ne manque rien : cette numérotation est voulue
+       Ou, dans tes fichiers : ajoute le fichier qui manque, ou corrige les numéros
+  2. chapitre 5.txt  ce fichier est vide
+       a) garder une partie vide
+       b) laisser hors du livre
+       Ou, dans tes fichiers : écris ce texte, ou retire le fichier
+
+La structure du livre
+  3. [bloque] chapitre un.txt  nom de fichier non reconnu
+       a) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
+       b) laisser hors du livre
+       Ou, dans tes fichiers : renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste « ignore » du module import
+  4. [bloque] textes/Chapitre_02.txt  deux fichiers pour la même partie, avec chapitre 2.txt
+       a) utiliser ce fichier-ci
+       b) utiliser chapitre 2.txt
+       Ou, dans tes fichiers : renomme l'un des deux, ou retire-le
+
+Les notes
+  5. [bloque] notes chapitre 9.txt  ces notes ne correspondent à aucun texte du livre
+       a) choisir la partie du livre qui convient (bientôt possible)
+       b) laisser hors du livre
+       Ou, dans tes fichiers : corrige le nom de ce fichier, ou ajoute le texte qui manque
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Ce qui manque
+  1. chapitre 5.txt  il manque un numéro : 3-4
+       a) il ne manque rien : cette numérotation est voulue
+            · le livre ne change pas
+            · reste 4 questions
+       Ou, dans tes fichiers : ajoute le fichier qui manque, ou corrige les numéros
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.
+
+## Aperçu de la question 2
+
+Ce qui manque
+  2. chapitre 5.txt  ce fichier est vide
+       a) garder une partie vide
+            · le livre ne change pas
+            · reste 4 questions
+       b) laisser hors du livre
+            · sort du livre : « chapter-5 »
+            · 1 autre doute disparaît
+            · reste 3 questions
+       Ou, dans tes fichiers : écris ce texte, ou retire le fichier
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 2=b.
+
+## Aperçu de la question 3
+
+La structure du livre
+  3. [bloque] chapitre un.txt  nom de fichier non reconnu
+       a) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
+       b) laisser hors du livre
+            · le livre ne change pas
+            · reste 4 questions
+       Ou, dans tes fichiers : renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste « ignore » du module import
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 3=b.
+
+## Aperçu de la question 4
+
+La structure du livre
+  4. [bloque] textes/Chapitre_02.txt  deux fichiers pour la même partie, avec chapitre 2.txt
+       a) utiliser ce fichier-ci
+            · entre dans le livre : « La même route »
+            · sort du livre : « La route »
+            · reste 4 questions
+       b) utiliser chapitre 2.txt
+            · le livre ne change pas
+            · reste 4 questions
+       Ou, dans tes fichiers : renomme l'un des deux, ou retire-le
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 4=b.
+
+## Aperçu de la question 5
+
+Les notes
+  5. [bloque] notes chapitre 9.txt  ces notes ne correspondent à aucun texte du livre
+       a) choisir la partie du livre qui convient (bientôt possible)
+       b) laisser hors du livre
+            · le livre ne change pas
+            · reste 4 questions
+       Ou, dans tes fichiers : corrige le nom de ce fichier, ou ajoute le texte qui manque
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 5=b.

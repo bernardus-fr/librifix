@@ -1,0 +1,44 @@
+# notes-impossibles-a-repartir
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[1] Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.[2]
+chapter-2 « La route »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.[1] Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[2]
+
+## Ce que dit `inspect -v` (code 1)
+
+Livre compris : 2 parties, 2 paragraphes
+  chapter-1  Le départ                                           1 paragraphe
+  chapter-2  La route                                            1 paragraphe
+
+À régler (1)
+  notes.txt:1  les numéros se répètent d'un chapitre à l'autre, et rien ne dit à qui sont ces notes
+    → écris « Chapitre 1 », « Chapitre 2 » au-dessus des notes de chacun
+
+Info (2)
+  chapitre 1.txt  2 nombre(s) écrit(s) comme un appel, sans note correspondante : [1], [2]
+  chapitre 2.txt  2 nombre(s) écrit(s) comme un appel, sans note correspondante : [1], [2]
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 1)
+
+1 question sur ce livre, dont 1 qui bloque
+
+Les notes
+  1. [bloque] notes.txt:1  les numéros se répètent d'un chapitre à l'autre, et rien ne dit à qui sont ces notes
+       a) choisir la partie du livre qui convient (bientôt possible)
+       b) laisser hors du livre (bientôt possible)
+       Ou, dans tes fichiers : écris « Chapitre 1 », « Chapitre 2 » au-dessus des notes de chacun
+
+## Aperçu de la question 1
+
+Les notes
+  1. [bloque] notes.txt:1  les numéros se répètent d'un chapitre à l'autre, et rien ne dit à qui sont ces notes
+       a) choisir la partie du livre qui convient (bientôt possible)
+       b) laisser hors du livre (bientôt possible)
+       Ou, dans tes fichiers : écris « Chapitre 1 », « Chapitre 2 » au-dessus des notes de chacun
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.

@@ -3,6 +3,7 @@
 mod commun;
 
 use std::fs;
+use std::path::Path;
 
 use commun::{lire, lire_avec, lire_avec_reponses, montrer, montrer_bloc, options, repondre};
 use librifix_contrat::fiche::Fiche;
@@ -31,55 +32,49 @@ fn la_fiche_et_les_phrases_sont_justes() {
         .collect();
     assert_eq!(codes[0], codes[1], "les langues n'ont pas les mêmes codes");
     // Chaque code écrit dans le programme a une phrase.
-    for source in [
-        "sommaire",
-        "analyse",
-        "fichiers",
-        "fin_de_texte",
-        "ordre",
-        "partage",
-        "partie",
-        "structure",
-        "convention",
-        "decoupe",
-        "lib",
-    ] {
-        let chemin = format!("{}/src/{source}.rs", env!("CARGO_MANIFEST_DIR"));
-        let source = fs::read_to_string(chemin).unwrap();
-        for appel in ["info(\"", "a_verifier(\"", "bloquant(\""] {
-            for suite in source.split(appel).skip(1) {
-                let code = suite.split('"').next().unwrap();
-                assert!(
-                    codes[0].iter().any(|c| c == code),
-                    "phrase absente : {code}"
-                );
+    let sources = sources(&[]);
+    for appel in ["info(\"", "a_verifier(\"", "bloquant(\""] {
+        for suite in sources.split(appel).skip(1) {
+            let code = suite.split('"').next().unwrap();
+            assert!(
+                codes[0].iter().any(|c| c == code),
+                "phrase absente : {code}"
+            );
+        }
+    }
+}
+
+/// Rend tout le code de `reader`, sauf ces fichiers.
+fn sources(sauf: &[&str]) -> String {
+    fn lire(dossier: &Path, sauf: &[&str], textes: &mut String) {
+        for entree in fs::read_dir(dossier).unwrap() {
+            let chemin = entree.unwrap().path();
+            if chemin.is_dir() {
+                lire(&chemin, sauf, textes);
+            } else if !sauf.iter().any(|nom| chemin.ends_with(nom)) {
+                *textes += &fs::read_to_string(&chemin).unwrap();
             }
         }
     }
+    let mut textes = String::new();
+    let racine = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    lire(&racine, sauf, &mut textes);
+    assert!(textes.len() > 100_000, "{racine:?}");
+    textes
 }
 
 /// Chaque doute écrit dans le programme est décrit dans `doutes.rs`, et rien de plus.
 #[test]
 fn sig_8_chaque_doute_a_un_sujet_et_de_quoi_le_regler() {
-    let lire = |fichier: &str| {
-        let chemin = format!("{}/src/{fichier}", env!("CARGO_MANIFEST_DIR"));
-        fs::read_to_string(chemin).unwrap()
-    };
-    let table = lire("doutes.rs");
+    let table = include_str!("../src/doutes.rs");
     let decrits: Vec<&str> = table
         .lines()
         .filter(|ligne| ligne.contains("\" => ("))
         .filter_map(|ligne| ligne.split('"').nth(1))
         .collect();
     assert!(decrits.len() > 45, "{decrits:?}");
-    let mut sources = String::new();
-    for entree in fs::read_dir(format!("{}/src", env!("CARGO_MANIFEST_DIR"))).unwrap() {
-        let nom = entree.unwrap().file_name().into_string().unwrap();
-        // Les défauts d'une convention sont des réglages à corriger, pas des doutes.
-        if nom != "doutes.rs" && nom != "convention.rs" {
-            sources += &lire(&nom);
-        }
-    }
+    // Les défauts d'une convention sont des réglages à corriger, pas des doutes.
+    let sources = sources(&["doutes.rs", "convention.rs"]);
     for appel in ["a_verifier(\"", "bloquant(\""] {
         for suite in sources.split(appel).skip(1) {
             let code = suite.split('"').next().unwrap();
@@ -2584,6 +2579,77 @@ const ESSAIS: &[Essai] = &[
         "chapter-1=A<1 Une.>",
         "chapter-1=A<1 Une.>",
     ),
+    essai(
+        "misspelled-image",
+        "use-suggestion",
+        &[
+            ("chapitre1.txt", "A\nB\ncartes.png: Le port"),
+            ("carte.png", ""),
+        ],
+        "chapter-1=A{p B|p cartes.png: Le port}",
+        "chapter-1=A{p B|img carte.png | Le port}",
+    ),
+    essai(
+        "misspelled-image",
+        "remove-line",
+        &[("chapitre1.txt", "A\nB\nC\ncartes.png"), ("carte.png", "")],
+        "chapter-1=A{p B|p C|p cartes.png}",
+        "chapter-1=A{p B|p C}",
+    ),
+    essai(
+        "misspelled-text",
+        "use-suggestion",
+        &[("chapitre1.txt", "A"), ("chaptire 2.txt", "B")],
+        "chapter-1=A",
+        "chapter-1=A chapter-2=B",
+    ),
+    Essai {
+        texte: Some("annexe 1"),
+        ..essai(
+            "misspelled-text",
+            "choose-part",
+            &[("chapitre1.txt", "A"), ("chaptire 2.txt", "B")],
+            "chapter-1=A",
+            "chapter-1=A appendix-1=B",
+        )
+    },
+    essai(
+        "misspelled-text",
+        "leave-out",
+        &[("chapitre1.txt", "A"), ("chaptire 2.txt", "B")],
+        "chapter-1=A",
+        "chapter-1=A",
+    ),
+    essai(
+        "maybe-note",
+        "is-note",
+        &[
+            ("chapitre1.txt", "A"),
+            ("notes chapitre 1.txt", "[1] Une.\n2] Deux."),
+        ],
+        "chapter-1=A<1 Une.>",
+        "chapter-1=A<1 Une.><2 Deux.>",
+    ),
+    essai(
+        "maybe-reference",
+        "is-reference",
+        &[
+            ("chapitre1.txt", "A[1"),
+            ("notes chapitre 1.txt", "[1] Une."),
+        ],
+        "chapter-1=A[1<1 Une.>",
+        "chapter-1=A<1 Une.>",
+    ),
+    essai(
+        "title-looks-like-text",
+        "is-paragraph",
+        &[(
+            "chapitre1.txt",
+            "Il pleuvait depuis trois jours, et personne n'osait plus sortir.\nB",
+        )],
+        "chapter-1=Il pleuvait depuis trois jours, et personne n'osait plus sortir.",
+        "chapter-1={p Il pleuvait depuis trois jours, et personne n'osait plus sortir.|p B}",
+    ),
 ];
 
 /// Montre un livre : `part-1=Titre[chapter-1=A{p Texte.}<1 Note.>]`. Le texte n'est montré que
@@ -3003,8 +3069,55 @@ fn not_12_des_titres_disent_a_qui_sont_les_notes() {
             "part-1/chapter-2: 1 p Autre.",
         ];
         assert_eq!(notes, attendues, "{premier}");
+        // Retirer « Chapitre 1 » des notes se dit (SIG-12).
+        let codes: Vec<&String> = codes
+            .iter()
+            .filter(|c| *c != "notes-headings-used")
+            .collect();
         assert_eq!(codes, ["notes-shared", "unreferenced-note"], "{premier}");
     }
+}
+
+#[test]
+fn not_12_un_titre_ecrit_au_dessus_des_notes_reste_dans_le_livre() {
+    let titres = |notes: &str| {
+        let texte = deux_chapitres("[1]", "[1]");
+        let lu = lire(&[("partie1.txt", &texte), ("notes.txt", notes)]);
+        assert_eq!(notes_par_partie(&lu).len(), 2, "{notes}");
+        let chapitres = lu.livre.parties[0].sous_parties.iter();
+        let titres = chapitres.map(|c| montrer(&c.titre_notes)).collect();
+        (titres, compter(&lu, "notes-headings-used"))
+    };
+    let (trouves, reperes): (Vec<String>, _) =
+        titres("Notes\nChapitre 1 : Souvenirs de Londres\n[1] Un.\nChapitre 2\n[1] Deux.");
+    assert_eq!(
+        trouves,
+        ["Notes⏎Chapitre 1 : Souvenirs de Londres", "Notes"]
+    );
+    assert_eq!(reperes, 1);
+    // Le titre de la partie, déjà dans le livre, ou un autre.
+    let (trouves, _) = titres("Partie 1 : Les débuts\nChapitre 1\n[1] Un.\nChapitre 2\n[1] Deux.");
+    assert_eq!(trouves, ["", ""]);
+    let (trouves, _) = titres("Partie 1 : À Londres\nChapitre 1\n[1] Un.\nChapitre 2\n[1] Deux.");
+    assert_eq!(trouves, ["Partie 1 : À Londres", ""]);
+}
+
+#[test]
+fn sig_12_deux_titres_de_notes_a_la_suite_sont_gardes() {
+    let texte = deux_chapitres("[1]", "[2]");
+    let fin = "Notes de l'auteur\n\nNotes\n[1] Un.\n[2] Deux.";
+    let lu = lire(&[("partie1.txt", &format!("{texte}{fin}"))]);
+    let titre = &lu.livre.parties[0].sous_parties[0].titre_notes;
+    assert_eq!(montrer(titre), "Notes de l'auteur⏎Notes");
+}
+
+#[test]
+fn sig_12_les_notes_retirees_ne_collent_pas_deux_paragraphes() {
+    let options = options("librifix", "[structure]\nparagraph = \"blank-line\"");
+    let texte = "Titre\n\nAlpha[1].\n[1] Un.\n## Sources\nBêta.";
+    let lu = lire_avec(&options, &[("chapitre1.txt", texte)]);
+    assert_eq!(lu.blocs()[0], "p Alpha<chapter-1/note-1>.");
+    assert_eq!(compter(&lu, "text-put-back"), 0);
 }
 
 #[test]
@@ -3211,6 +3324,301 @@ fn not_12_un_nombre_entre_parentheses_ne_prend_pas_une_note() {
     let lu = lire_avec(&options("parentheses", ""), &fichiers);
     let attendues = ["part-1/chapter-1: 1 p Un.", "part-1/chapter-2: 2 p Deux."];
     assert_eq!(notes_par_partie(&lu), attendues);
+}
+
+#[test]
+fn txt_6_le_html_des_notes_est_signale_dans_toutes_les_conventions() {
+    let notes = |convention: &str, note: &str| {
+        let fichiers = [
+            ("chapitre1.txt", "Titre\n\nA."),
+            ("notes chapitre 1.txt", note),
+        ];
+        lire_avec(&options(convention, ""), &fichiers).codes()
+    };
+    let attendus = [
+        "unreferenced-note notes chapitre 1.txt:1",
+        "html-not-read notes chapitre 1.txt",
+    ];
+    assert_eq!(notes("librifix", "[1] Un <u>mot</u>."), attendus);
+    assert_eq!(
+        notes("parentheses", "1) Un <u>mot</u>, voir (2)."),
+        attendus
+    );
+}
+
+#[test]
+fn not_2_un_nombre_demesure_ne_cache_pas_les_notes() {
+    let texte = "Titre\n\nAlpha[1].\n\n[99999999999999999999999999] Texte.\n\nNotes\n[1] Un.";
+    let lu = lire(&[("chapitre1.txt", texte)]);
+    assert_eq!(lu.livre.parties[0].notes.len(), 1);
+}
+
+#[test]
+fn not_14_un_signe_oublie_est_un_doute_si_la_note_manque_en_face() {
+    let texte = "Titre\n\nUn[1], deux[2 trois3], quatre(4], cinq[5], [1978 et 9].";
+    let notes =
+        "[1] Un.\n[2] Deux.\n[3] Trois.\n[4] Quatre.\n[5 Cinq.\n6] Six.\n[7] Sept.\nEn 8] rien.";
+    let fichiers = [("chapitre1.txt", texte), ("notes chapitre 1.txt", notes)];
+    let lu = lire(&fichiers);
+    let doutes = |lu: &commun::Lu| {
+        let doutes = lu
+            .signalements
+            .iter()
+            .filter(|s| s.code.starts_with("maybe-"));
+        let montrer = |s: &librifix_contrat::signalement::Signalement| {
+            let ligne = s.origine.ligne.unwrap();
+            format!(
+                "{} {ligne} {} {}",
+                s.code, s.valeurs["note"], s.valeurs["text"]
+            )
+        };
+        doutes.map(montrer).collect::<Vec<String>>()
+    };
+    let attendus = [
+        r#"maybe-note 5 "5" "[5 Cinq.""#,
+        r#"maybe-note 6 "6" "6] Six.""#,
+        r#"maybe-reference 3 "2" "[2""#,
+        r#"maybe-reference 3 "3" "3]""#,
+        r#"maybe-reference 3 "4" "(4]""#,
+    ];
+    assert_eq!(doutes(&lu), attendus);
+    // La question de l'appel remplace « note jamais appelée ».
+    assert_eq!(compter(&lu, "unreferenced-note"), 1);
+    // Sans réponse, le texte est intact.
+    assert!(
+        lu.blocs()[0].contains("deux[2 trois3], quatre(4],"),
+        "{:?}",
+        lu.blocs()
+    );
+
+    // Tout corrigé, sauf un appel que l'utilisateur laisse.
+    let choix = lu
+        .signalements
+        .iter()
+        .filter(|s| s.code.starts_with("maybe-"));
+    let reponses = choix.cloned().map(|mut doute| {
+        let code = match doute.code.as_str() {
+            "maybe-note" => "is-note",
+            _ if doute.valeurs["note"] == "3" => "keep-as-text",
+            _ => "is-reference",
+        };
+        doute.reponse = Some(librifix_contrat::signalement::Choix {
+            code: code.to_string(),
+            texte: None,
+        });
+        doute
+    });
+    let reponses: Vec<_> = reponses.collect();
+    let lu = lire_avec_reponses(&options("librifix", ""), &fichiers, &reponses);
+    let attendu = "p Un<chapter-1/note-1>, deux<chapter-1/note-2> trois3], quatre<chapter-1/note-4>, \
+                   cinq<chapter-1/note-5>, [1978 et 9].";
+    assert_eq!(lu.blocs(), [attendu]);
+    assert_eq!(lu.livre.parties[0].notes.len(), 7);
+    assert!(doutes(&lu).is_empty(), "{:?}", doutes(&lu));
+}
+
+#[test]
+fn not_14_les_notes_de_fin_mal_ecrites_sont_trouvees() {
+    let codes = |fin: &str| {
+        let lu = lire(&[(
+            "chapitre1.txt",
+            &format!("Titre\n\nA[1], b[2], c[3].\n\n{fin}"),
+        )]);
+        let codes = lu.codes().into_iter();
+        codes
+            .filter(|c| c.starts_with("maybe-"))
+            .collect::<Vec<String>>()
+    };
+    assert_eq!(
+        codes("Notes\n[1] Un.\n[2 Deux.\n[3] Trois."),
+        ["maybe-note chapitre1.txt:7"]
+    );
+    assert_eq!(
+        codes("Notes\n[1 Un.\n[2] Deux.\n[3] Trois."),
+        ["maybe-note chapitre1.txt:6"]
+    );
+    assert_eq!(
+        codes("Notes\n[1] Un.\n[2] Deux.\n3] Trois."),
+        ["maybe-note chapitre1.txt:8"]
+    );
+    // Rien ne manque : « 2) » est une liste dans la note.
+    assert!(codes("Notes\n[1] Un.\n[2] Deux :\n[1 et 3]\n[3] Trois.").is_empty());
+}
+
+#[test]
+fn not_14_les_autres_conventions_ont_les_memes_fautes() {
+    let lu = lire_avec(
+        &options("braces", ""),
+        &[
+            ("chapitre1.txt", "Titre\n\nUn{1, deux{2}."),
+            ("notes chapitre 1.txt", "{1} Un.\n{2 Deux."),
+        ],
+    );
+    let codes = lu.codes();
+    assert!(
+        codes.contains(&"maybe-reference chapitre1.txt:3".to_string()),
+        "{codes:?}"
+    );
+    assert!(
+        codes.contains(&"maybe-note notes chapitre 1.txt:2".to_string()),
+        "{codes:?}"
+    );
+}
+
+// Noms presque justes
+
+#[test]
+fn fic_20_un_nom_de_fichier_mal_ecrit_est_propose() {
+    let propose = |nom: &str| {
+        let lu = lire(&[("chapitre1.txt", "A[1]"), (nom, "[1] B")]);
+        let doute = lu
+            .signalements
+            .iter()
+            .find(|s| s.code == "misspelled-text")?;
+        Some(doute.valeurs["suggestion"].as_str().unwrap().to_string())
+    };
+    for (nom, attendu) in [
+        ("chaptire 3.txt", "chapitre 3"),
+        ("Chapite_03.txt", "chapitre 3"),
+        ("prolgue.txt", "prologue"),
+        ("textes/remerciments.txt", "remerciements"),
+        ("notes chaptire 1.txt", "notes chapitre 1"),
+        ("tables des matieres.txt", "table des matières"),
+    ] {
+        assert_eq!(propose(nom).as_deref(), Some(attendu), "{nom}");
+    }
+    for nom in ["brouillon.txt", "idées 3.txt", "à relire.txt"] {
+        assert_eq!(propose(nom), None, "{nom}");
+    }
+}
+
+#[test]
+fn img_5_un_nom_d_image_mal_ecrit_est_propose() {
+    let propose = |cite: &str, images: &[&str]| {
+        let texte = format!("Titre\n\n{cite}");
+        let mut fichiers = vec![("chapitre1.txt", texte.as_str())];
+        fichiers.extend(images.iter().map(|image| (*image, "")));
+        let lu = lire(&fichiers);
+        let doute = lu
+            .signalements
+            .iter()
+            .find(|s| s.code == "misspelled-image")?;
+        Some(doute.valeurs["suggestion"].as_str().unwrap().to_string())
+    };
+    let images = ["photos/carte.png", "volet 1.jpg"];
+    assert_eq!(
+        propose("cartes.png", &images).as_deref(),
+        Some("photos/carte.png")
+    );
+    assert_eq!(
+        propose("carte.jpg: Le port", &images).as_deref(),
+        Some("photos/carte.png")
+    );
+    assert_eq!(
+        propose("Volet 1.JPG", &images).as_deref(),
+        Some("volet 1.jpg")
+    );
+    assert_eq!(propose("volet 2.jpg", &images), None);
+    assert_eq!(propose("cartes.png", &["a/carte.png", "b/carte.png"]), None);
+}
+
+// Titres
+
+/// Lit un fichier et rend le titre de sa partie, ses blocs et ses doutes.
+fn titre_et_blocs(nom: &str, texte: &str) -> (String, Vec<String>, Vec<String>) {
+    let lu = lire(&[(nom, texte), ("carte.png", "")]);
+    let codes = lu.codes().into_iter().filter(|c| !c.starts_with("unused"));
+    let codes = codes.collect();
+    (montrer(&lu.livre.parties[0].titre), lu.blocs(), codes)
+}
+
+#[test]
+fn txt_4_une_image_au_dessus_du_titre_reste_une_image() {
+    for texte in ["carte.png\nTitre\nTexte.", "\ncarte.png\n\nTitre\n\nTexte."] {
+        let (titre, blocs, codes) = titre_et_blocs("chapitre1.txt", texte);
+        assert_eq!(titre, "Titre");
+        assert_eq!(blocs, ["img carte.png | ", "p Texte."]);
+        assert!(codes.is_empty(), "{codes:?}");
+    }
+    let (titre, blocs, codes) = titre_et_blocs("chapitre1.txt", "carte.png: Le port");
+    assert_eq!(titre, "");
+    assert_eq!(blocs, ["img carte.png | Le port"]);
+    assert!(codes.is_empty(), "{codes:?}");
+    // Une image absente n'est pas un titre non plus.
+    let (titre, _, codes) = titre_et_blocs("chapitre1.txt", "absente.jpg\nTitre");
+    assert_eq!(titre, "Titre");
+    assert_eq!(codes, ["missing-image chapitre1.txt:1"]);
+}
+
+#[test]
+fn txt_4_un_titre_qui_ressemble_a_un_paragraphe_est_un_doute() {
+    let douteux = |texte: &str| {
+        let (titre, _, codes) = titre_et_blocs("chapitre1.txt", texte);
+        // Dans le doute, la lecture ne change pas.
+        assert_eq!(titre, texte);
+        codes == ["title-looks-like-text chapitre1.txt:1"]
+    };
+    assert!(douteux(LONG));
+    let phrase = "Il pleuvait depuis trois jours, et le facteur est enfin arrivé hier.";
+    assert!(douteux(phrase));
+    assert!(douteux("Ce matin-là,"));
+    for titre in [
+        "Il pleut.",
+        "Où il est question d'un chat",
+        "Chapitre 1.",
+        "Qui ?",
+    ] {
+        assert!(!douteux(titre), "{titre}");
+    }
+    // Un titre écrit avec un signe, ou qui nomme sa partie, est sûr.
+    let (_, _, codes) = titre_et_blocs("chapitre1.txt", &format!("# {LONG}"));
+    assert!(codes.is_empty(), "{codes:?}");
+}
+
+#[test]
+fn txt_14_une_dedicace_n_a_pas_de_titre() {
+    let (titre, blocs, codes) = titre_et_blocs("dédicace.txt", "À ma mère");
+    assert_eq!(
+        (titre.as_str(), blocs),
+        ("", vec!["p À ma mère".to_string()])
+    );
+    assert!(codes.is_empty(), "{codes:?}");
+    for texte in ["Dédicace\nÀ ma mère", "# Dédicace\nÀ ma mère"] {
+        let (titre, blocs, _) = titre_et_blocs("dédicace.txt", texte);
+        assert_eq!(
+            (titre.as_str(), blocs),
+            ("Dédicace", vec!["p À ma mère".to_string()])
+        );
+    }
+    // La liste se change, et un nom inconnu est refusé.
+    let options =
+        |sortes: &str| options("librifix", &format!("[structure]\nuntitled = [{sortes}]"));
+    let lu = lire_avec(
+        &options("\"chapter\""),
+        &[("chapitre1.txt", "Il était une fois.")],
+    );
+    assert_eq!(lu.blocs(), ["p Il était une fois."]);
+    let lu = lire_avec(&options(""), &[("dédicace.txt", "À ma mère")]);
+    assert_eq!(montrer(&lu.livre.parties[0].titre), "À ma mère");
+    let defauts = Reader.verifier(&options("\"chapitre\""));
+    assert_eq!(defauts[0].code, "unknown-part-kind");
+}
+
+#[test]
+fn fic_16_les_separateurs_de_titre_viennent_de_la_convention() {
+    let texte = "Chapitre 1 | Enfance\n\nAlpha.\n\nChapitre 2 |\n\nBêta.";
+    let fichiers = [("partie1.txt", texte)];
+    let signes = "[structure]\ntitle-separator = [\"|\"]";
+    let lu = lire_avec(&options("librifix", signes), &fichiers);
+    assert_eq!(lu.livre.parties[0].sous_parties.len(), 2);
+    let codes = lire(&fichiers).codes();
+    assert!(codes.contains(&"division-without-folder partie1.txt".to_string()));
+    // Ceux de la convention par défaut n'y sont plus : une liste remplace l'autre (CFG-4).
+    let texte = [("partie1.txt", "Chapitre 1 : Enfance\n\nAlpha.")];
+    let codes = lire_avec(&options("librifix", signes), &texte).codes();
+    assert!(codes.contains(&"division-without-folder partie1.txt".to_string()));
+    let vide = options("librifix", "[structure]\ntitle-separator = [\"\"]");
+    assert_eq!(Reader.verifier(&vide)[0].code, "pattern-empty");
 }
 
 // Notes

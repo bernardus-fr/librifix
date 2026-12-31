@@ -23,5 +23,12 @@ Version 2 is a complete rewrite in Rust. It cannot make a book yet.
 - `--preview 4` shows what each answer to a doubt would change in the book, before you choose
 - `librifix convention` lists, shows, creates and checks conventions. A new one only contains what you change
 - A manual, in English and French, also shown by `librifix help start`: every command, every file name and every setting
-- Old text encodings are recognized: UTF-16, Windows-1252 and Windows-1250
+- No text can disappear silently: every line of your files is looked for in the book. A missing line is put back and you are told
+- A line such as "Chapter 1: Memories of London" above shared footnotes becomes the title of these footnotes
+- An image above the title stays an image, a title that looks like a paragraph is a doubt, and a dedication has no title (`structure.untitled`)
+- `structure.title-separator` sets the signs between "Chapter 1" and its title
+- A footnote or a reference with a missing sign, such as `[2` or `2]`, is a doubt when the matching footnote or reference is missing too
+- A misspelled file or image name, such as `chaptire 3.txt`, comes with the name it probably should be
+- Old text encodings are recognized: UTF-16, Windows-1252 and Windows-1250. Apostrophes, dashes and quotes badly copied from an old Windows file are repaired
+- Hidden folders such as `.git` are not opened
 - Messages in French and English

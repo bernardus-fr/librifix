@@ -1,0 +1,33 @@
+# en-allemand
+
+## Le livre, morceau par morceau
+
+preface « Vorwort »
+    3  paragraphe    Ein kurzes Wort.
+part-1 « Erster Teil »
+  part-1/chapter-1 « Kapitel 1: Der Anfang »
+      5  paragraphe    Es regnete[→part-1/chapter-1/note-1].
+    titre des notes : Anmerkungen
+    note 1
+       12  paragraphe    Eine.
+  part-1/chapter-2 « Kapitel 2 »
+      9  paragraphe    Es regnete noch[→part-1/chapter-2/note-2].
+    titre des notes : Anmerkungen
+    note 2
+       13  paragraphe    Zwei.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 4 parties, 3 paragraphes, 2 notes
+  preface             Vorwort                                             1 paragraphe
+  part-1              Erster Teil
+    part-1/chapter-1  Kapitel 1: Der Anfang                               1 paragraphe, 1 note
+    part-1/chapter-2  Kapitel 2                                           1 paragraphe, 1 note
+
+Info (2)
+  Teil 1.txt  2 note(s) réparties entre 2 partie(s)
+  Inhaltsverzeichnis.txt  table des matières lue : 4 ligne(s) retrouvée(s) sur 4
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

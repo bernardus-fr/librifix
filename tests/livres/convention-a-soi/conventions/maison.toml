@@ -1,0 +1,17 @@
+name = "maison"
+version = 1
+base = "librifix"
+
+[files]
+chapter = ["épisode {n}"]
+
+[structure]
+title-separator = ["|"]
+subheading = ["== {text} =="]
+
+[notes]
+reference = ["<{n}>"]
+start = ["<{n}> {text}"]
+
+[style]
+italic = ["/{text}/"]

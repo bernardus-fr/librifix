@@ -1,0 +1,90 @@
+# table-qui-contredit
+
+## Le livre, morceau par morceau
+
+part-1 « Partie 1 »
+  part-1/chapter-1 « Le départ »
+      3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+  part-1/chapter-2 « La route »
+      3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+part-2 « Partie 2 »
+  part-2/chapter-3 « Le retour »
+      3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+  part-2/chapter-4 « Un oubli »
+      3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 6 parties, 4 paragraphes
+  part-1              Partie 1
+    part-1/chapter-1  Le départ                                           1 paragraphe
+    part-1/chapter-2  La route                                            1 paragraphe
+  part-2              Partie 2
+    part-2/chapter-3  Le retour                                           1 paragraphe
+    part-2/chapter-4  Un oubli                                            1 paragraphe
+
+À vérifier (3)
+  index.txt:6  « Un chapitre perdu » ne correspond à aucune partie ni à aucun titre du livre
+  partie 2/chapitre 4.txt  ce chapitre n'est pas dans index.txt
+  partie 1/chapitre 2.txt  index.txt place ce texte sous « Partie 2 », mais il est rangé ailleurs
+
+Info (1)
+  index.txt  table des matières lue : 5 ligne(s) retrouvée(s) sur 6
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+3 questions sur ce livre
+
+La structure du livre
+  1. index.txt:6  « Un chapitre perdu » ne correspond à aucune partie ni à aucun titre du livre
+       a) ignorer cette ligne de la table des matières
+       Ou, dans tes fichiers : écris cette ligne comme dans le texte, ou retire-la
+  2. partie 2/chapitre 4.txt  ce chapitre n'est pas dans index.txt
+       a) c'est voulu
+       Ou, dans tes fichiers : ajoute-le à index.txt
+  3. partie 1/chapitre 2.txt  index.txt place ce texte sous « Partie 2 », mais il est rangé ailleurs
+       a) suivre les fichiers
+       b) suivre index.txt
+       Ou, dans tes fichiers : déplace le texte, ou corrige index.txt
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+La structure du livre
+  1. index.txt:6  « Un chapitre perdu » ne correspond à aucune partie ni à aucun titre du livre
+       a) ignorer cette ligne de la table des matières
+            · le livre ne change pas
+            · reste 2 questions
+       Ou, dans tes fichiers : écris cette ligne comme dans le texte, ou retire-la
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.
+
+## Aperçu de la question 2
+
+La structure du livre
+  2. partie 2/chapitre 4.txt  ce chapitre n'est pas dans index.txt
+       a) c'est voulu
+            · le livre ne change pas
+            · reste 2 questions
+       Ou, dans tes fichiers : ajoute-le à index.txt
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 2=b.
+
+## Aperçu de la question 3
+
+La structure du livre
+  3. partie 1/chapitre 2.txt  index.txt place ce texte sous « Partie 2 », mais il est rangé ailleurs
+       a) suivre les fichiers
+            · le livre ne change pas
+            · reste 2 questions
+       b) suivre index.txt
+            · « La route » : de « Partie 1 » à « Partie 2 »
+            · reste 2 questions
+       Ou, dans tes fichiers : déplace le texte, ou corrige index.txt
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 3=b.

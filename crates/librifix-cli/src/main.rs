@@ -202,6 +202,10 @@ fn echouer(cause: &Erreur, langue: &Langue, communes: Communes) -> Result<u8, Bo
                 ("error-file", vec![("path", chemin), ("detail", detail)])
             }
         }
+        Erreur::SansSources(chemin) => {
+            let chemin = Value::from(chemin.display().to_string());
+            ("error-no-sources", vec![("path", chemin)])
+        }
         Erreur::Module { nom, cause } => {
             let (nom, detail) = (Value::from(nom.as_str()), Value::from(cause.to_string()));
             ("error-module", vec![("name", nom), ("detail", detail)])

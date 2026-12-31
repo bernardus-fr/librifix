@@ -12,7 +12,7 @@ To know what to do, add `--issues`. The page [Settling doubts](doubts.md) explai
 
 ## The most common cases
 
-**"unknown file name"**: Librifix does not know what this file contains. Rename it, or ask to ignore it. Take this book:
+**"unknown file name"**: Librifix does not know what this file contains. If it looks like a known name, such as `chaptire 3.txt`, Librifix suggests it. Rename it, or ask to ignore it. Take this book:
 
 ```text trial/chapter 1.txt
 A title

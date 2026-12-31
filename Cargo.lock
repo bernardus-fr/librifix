@@ -192,6 +192,7 @@ name = "librifix-core"
 version = "2.0.0-dev"
 dependencies = [
  "librifix-contrat",
+ "librifix-outils",
  "serde_json",
  "toml",
  "tracing",
@@ -203,6 +204,7 @@ version = "2.0.0-dev"
 dependencies = [
  "encoding_rs",
  "librifix-contrat",
+ "librifix-outils",
  "serde",
  "serde_json",
  "tracing",
@@ -212,9 +214,14 @@ dependencies = [
 name = "librifix-motifs"
 version = "2.0.0-dev"
 dependencies = [
+ "librifix-outils",
  "regex",
  "unicode-normalization",
 ]
+
+[[package]]
+name = "librifix-outils"
+version = "2.0.0-dev"
 
 [[package]]
 name = "librifix-reader"
@@ -222,6 +229,7 @@ version = "2.0.0-dev"
 dependencies = [
  "librifix-contrat",
  "librifix-motifs",
+ "librifix-outils",
  "serde",
  "serde_json",
  "toml",

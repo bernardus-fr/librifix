@@ -1,0 +1,4 @@
+[1] Appelée dans le titre.
+[2] Jamais appelée.
+[3] Écrite une fois.
+[3] Écrite deux fois.

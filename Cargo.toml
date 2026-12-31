@@ -6,6 +6,7 @@ members = [
     "crates/librifix-core",
     "crates/librifix-cli",
     "crates/librifix-motifs",
+    "crates/librifix-outils",
     "crates/modules/import",
     "crates/modules/reader",
 ]

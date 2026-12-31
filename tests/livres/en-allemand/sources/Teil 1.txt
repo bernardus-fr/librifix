@@ -1,0 +1,13 @@
+Erster Teil
+
+Kapitel 1: Der Anfang
+
+Es regnete[1].
+
+Kapitel 2
+
+Es regnete noch[2].
+
+Anmerkungen
+[1] Eine.
+[2] Zwei.

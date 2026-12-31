@@ -1,0 +1,33 @@
+# un-dossier-par-partie
+
+## Le livre, morceau par morceau
+
+part-1 « Partie 1 : La maison »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+  part-1/chapter-1 « Le départ »
+      3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[→part-1/chapter-1/note-1]
+    note 1
+        1  paragraphe    Une note de la première partie.
+  part-1/chapter-2 « La route »
+      3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+part-2 « Partie 2 »
+  part-2/chapter-1 « Le retour »
+      3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.[→part-2/chapter-1/note-1]
+    note 1
+        1  paragraphe    Une note de la deuxième partie.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 5 parties, 4 paragraphes, 2 notes
+  part-1              Partie 1 : La maison                                1 paragraphe
+    part-1/chapter-1  Le départ                                           1 paragraphe, 1 note
+    part-1/chapter-2  La route                                            1 paragraphe
+  part-2              Partie 2
+    part-2/chapter-1  Le retour                                           1 paragraphe, 1 note
+
+Info (1)
+  partie 2  titre pris dans ce nom : « Partie 2 »
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

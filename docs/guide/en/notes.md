@@ -40,6 +40,8 @@ command.
 
 A number without a footnote, as in "in [1954]", remains text.
 
+**A missing sign**, as in `[2` or `2]`, gives a question if everything else agrees: footnote 2 exists and nothing references it, or a footnote 2 is missing right between 1 and 3. Until you answer, the text stays as it is.
+
 ## Where to put them
 
 Librifix finds the footnotes in one of these places, without any setting:
@@ -82,11 +84,14 @@ Book understood: 2 parts, 2 paragraphs, 2 footnotes
   chapter-1  The first island                                    1 paragraph, 1 footnote
   chapter-2  The second island                                   1 paragraph, 1 footnote
 
-Info (1)
+Info (2)
   notes.txt  2 footnote(s) shared out between 2 part(s)
+  notes.txt:1  2 line(s) such as "Chapter 1" above the footnotes were only used to share them out
 ```
 
 The title of the chapter also works above the footnotes, such as "The first island". In a book in parts, add "Part 1".
+
+If this line says something other than the title of the chapter, such as "Chapter 1: Memories of London", it stays in the book, above these footnotes.
 
 Without these titles, Librifix only shares out the footnotes if everything matches. Otherwise it stops and says so: a link to the wrong footnote would go unnoticed.
 

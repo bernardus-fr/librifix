@@ -1,0 +1,58 @@
+# notes-a-la-fin-du-texte
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[→chapter-1/note-1] Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.[→chapter-1/note-2]
+   11  paragraphe    Bibliographie
+   12  paragraphe    [1] Un livre.
+  titre des notes : Notes
+  note 1
+      7  paragraphe    Une note.
+      8  paragraphe    Son deuxième paragraphe.
+  note 2
+      9  paragraphe    Une autre, avec un renvoi à la note [→chapter-1/note-1].
+chapter-2 « Sans titre au-dessus des notes »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[→chapter-2/note-1]
+  note 1
+      5  paragraphe    Une note devinée.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 2 parties, 4 paragraphes, 3 notes
+  chapter-1  Le départ                                           3 paragraphes, 2 notes
+  chapter-2  Sans titre au-dessus des notes                      1 paragraphe, 1 note
+
+À vérifier (1)
+  chapitre 2.txt:5  1 ligne(s) lue(s) comme des notes, car toutes sont appelées plus haut
+
+Info (1)
+  chapitre 1.txt:7  2 note(s) lue(s) à la fin de ce texte
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+1 question sur ce livre
+
+Les notes
+  1. chapitre 2.txt:5  1 ligne(s) lue(s) comme des notes, car toutes sont appelées plus haut
+       a) ce sont des notes
+       b) laisser dans le texte (bientôt possible)
+       Ou, dans tes fichiers : écris « Notes » au-dessus si ce sont des notes
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Les notes
+  1. chapitre 2.txt:5  1 ligne(s) lue(s) comme des notes, car toutes sont appelées plus haut
+       a) ce sont des notes
+            · le livre ne change pas
+            · plus aucune question
+       b) laisser dans le texte (bientôt possible)
+       Ou, dans tes fichiers : écris « Notes » au-dessus si ce sont des notes
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.

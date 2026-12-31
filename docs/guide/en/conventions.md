@@ -99,6 +99,8 @@ In the file, the word before the dot is the section: `notes.start` is `start` un
 ### Structure
 
 - `structure.title`: `first-line`, the title is the first line. This is the only choice for now.
+- `structure.title-separator`: the signs between "Chapter 1" and its title, such as `:`. Your list replaces the original one.
+- `structure.untitled`: the parts without a title. These are the names of the `files` settings: `dedication`, `epigraph`, `copyright`...
 - `structure.paragraph`: `line`, one line is one paragraph, or `blank-line`, an empty line separates them.
 - `structure.chapter`: the sign of a chapter, in a part in a single file.
 - `structure.subheading`: the sign of a first-level subheading.

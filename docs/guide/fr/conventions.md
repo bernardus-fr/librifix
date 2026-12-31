@@ -99,6 +99,8 @@ Dans le fichier, le mot avant le point est la rubrique : `notes.start` est `star
 ### La structure
 
 - `structure.title` : `first-line`, le titre est la première ligne. C'est le seul choix pour l'instant.
+- `structure.title-separator` : les signes entre « Chapitre 1 » et son titre, comme `:`. Ta liste remplace celle d'origine.
+- `structure.untitled` : les parties sans titre. Ce sont les noms des réglages `files` : `dedication`, `epigraph`, `copyright`...
 - `structure.paragraph` : `line`, une ligne est un paragraphe, ou `blank-line`, une ligne vide les sépare.
 - `structure.chapter` : le signe d'un chapitre, dans une partie en un seul fichier.
 - `structure.subheading` : le signe d'un intertitre de premier niveau.

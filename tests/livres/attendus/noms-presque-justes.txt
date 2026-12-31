@@ -1,0 +1,143 @@
+# noms-presque-justes
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+    5  paragraphe    cartes.png: Le port
+    7  paragraphe    photo 1.jpg
+
+## Ce que dit `inspect -v` (code 1)
+
+Livre compris : 1 partie, 3 paragraphes
+  chapter-1  Le départ                                           3 paragraphes
+
+À régler (3)
+  brouillon.txt  nom de fichier non reconnu
+    → renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste « ignore » du module import
+  chaptire 2.txt  nom de fichier non reconnu : est-ce « chapitre 2 » ?
+    → renomme ce fichier
+  remerciments.txt  nom de fichier non reconnu : est-ce « remerciements » ?
+    → renomme ce fichier
+
+À vérifier (2)
+  chapitre 1.txt:5  image « cartes.png » introuvable, mais « carte.png » existe : la ligne est restée dans le texte
+  chapitre 1.txt:7  image « photo 1.jpg » introuvable, la ligne est restée dans le texte
+
+Info (2)
+  carte.png  image jamais citée dans le texte
+  photo 2.jpg  image jamais citée dans le texte
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 1)
+
+5 questions sur ce livre, dont 3 qui bloquent
+
+Ce qui manque
+  1. chapitre 1.txt:5  image « cartes.png » introuvable, mais « carte.png » existe : la ligne est restée dans le texte
+       a) laisser dans le texte
+       b) prendre le nom proposé
+       c) retirer cette ligne du livre
+       Ou, dans tes fichiers : corrige le nom de l'image dans cette ligne
+  2. chapitre 1.txt:7  image « photo 1.jpg » introuvable, la ligne est restée dans le texte
+       a) laisser dans le texte
+       b) retirer cette ligne du livre
+       Ou, dans tes fichiers : ajoute l'image à côté du texte, ou corrige son nom dans cette ligne
+
+La structure du livre
+  3. [bloque] brouillon.txt  nom de fichier non reconnu
+       a) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
+       b) laisser hors du livre
+       Ou, dans tes fichiers : renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste « ignore » du module import
+  4. [bloque] chaptire 2.txt  nom de fichier non reconnu : est-ce « chapitre 2 » ?
+       a) prendre le nom proposé
+       b) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
+       c) laisser hors du livre
+       Ou, dans tes fichiers : renomme ce fichier
+  5. [bloque] remerciments.txt  nom de fichier non reconnu : est-ce « remerciements » ?
+       a) prendre le nom proposé
+       b) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
+       c) laisser hors du livre
+       Ou, dans tes fichiers : renomme ce fichier
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Ce qui manque
+  1. chapitre 1.txt:5  image « cartes.png » introuvable, mais « carte.png » existe : la ligne est restée dans le texte
+       a) laisser dans le texte
+            · le livre ne change pas
+            · reste 4 questions
+       b) prendre le nom proposé
+            · le texte ou les notes changent : « Le départ »
+            · -1 paragraphe, +1 image
+            · reste 4 questions
+       c) retirer cette ligne du livre
+            · le texte ou les notes changent : « Le départ »
+            · -1 paragraphe
+            · reste 4 questions
+       Ou, dans tes fichiers : corrige le nom de l'image dans cette ligne
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.
+
+## Aperçu de la question 2
+
+Ce qui manque
+  2. chapitre 1.txt:7  image « photo 1.jpg » introuvable, la ligne est restée dans le texte
+       a) laisser dans le texte
+            · le livre ne change pas
+            · reste 4 questions
+       b) retirer cette ligne du livre
+            · le texte ou les notes changent : « Le départ »
+            · -1 paragraphe
+            · reste 4 questions
+       Ou, dans tes fichiers : ajoute l'image à côté du texte, ou corrige son nom dans cette ligne
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 2=b.
+
+## Aperçu de la question 3
+
+La structure du livre
+  3. [bloque] brouillon.txt  nom de fichier non reconnu
+       a) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
+       b) laisser hors du livre
+            · le livre ne change pas
+            · reste 4 questions
+       Ou, dans tes fichiers : renomme-le, par exemple « chapitre 3.txt », ou ajoute-le à la liste « ignore » du module import
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 3=b.
+
+## Aperçu de la question 4
+
+La structure du livre
+  4. [bloque] chaptire 2.txt  nom de fichier non reconnu : est-ce « chapitre 2 » ?
+       a) prendre le nom proposé
+            · entre dans le livre : « La route »
+            · +1 paragraphe
+            · reste 4 questions
+       b) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
+       c) laisser hors du livre
+            · le livre ne change pas
+            · reste 4 questions
+       Ou, dans tes fichiers : renomme ce fichier
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 4=b.
+
+## Aperçu de la question 5
+
+La structure du livre
+  5. [bloque] remerciments.txt  nom de fichier non reconnu : est-ce « remerciements » ?
+       a) prendre le nom proposé
+            · entre dans le livre : « Merci au facteur. »
+            · reste 4 questions
+       b) choisir la partie du livre qui convient : à écrire après deux points, comme a:chapitre 3
+       c) laisser hors du livre
+            · le livre ne change pas
+            · reste 4 questions
+       Ou, dans tes fichiers : renomme ce fichier
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 5=b.

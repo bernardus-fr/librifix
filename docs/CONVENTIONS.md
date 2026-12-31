@@ -39,6 +39,8 @@ html = false                   # true : comprendre aussi <br>, <sup>, <sub> et &
 
 [structure]
 title = "first-line"
+title-separator = [":", "—", "–", " - ", ". "]   # Chapitre 1 : Enfance
+untitled = ["copyright", "dedication", "epigraph", "colophon"]   # leur première ligne est du texte
 paragraph = "line"             # une ligne = un paragraphe
 chapter = ["# {text}"]         # un chapitre, dans un fichier comme partie1.txt
 subheading = ["## {text}"]     # niveau 2
@@ -182,6 +184,8 @@ Chapitre 2
 [1] Au nord de Londres.
 ```
 
+« Chapitre 1 » ne sert qu'à répartir les notes, et n'est pas dans le livre. « Chapitre 1 : Souvenirs de Londres » dit autre chose que le titre du chapitre : cette ligne devient le titre de ses notes.
+
 Sans ces titres, Librifix ne répartit les notes que si tout correspond, et te demande de vérifier. Au moindre doute, il s'arrête : un lien vers la mauvaise note ne se verrait pas.
 
 ### Les intertitres
@@ -245,6 +249,8 @@ Les mots-clés sont en anglais, comme les commandes, pour que chacun puisse écr
 | `table-of-contents` | la table des matières : `sommaire`, `index`... Ce n'est pas une partie du livre |
 | `chapter` | sous `[structure]` : le signe d'un titre de chapitre, dans une partie en un seul fichier |
 | `title`, `subheading`, `paragraph`, `separator` | titre, intertitre, paragraphe, coupure entre deux scènes |
+| `title-separator` | les signes entre « Chapitre 1 » et son titre |
+| `untitled` | les sortes de parties sans titre, comme `dedication` |
 | `guess-subheading` | reconnaître aussi les intertitres écrits sans signe |
 | `escape`, `html` | le signe qui annule un appel ou un style, les balises HTML |
 | `reference`, `start` | l'appel dans le texte, le début de la note |

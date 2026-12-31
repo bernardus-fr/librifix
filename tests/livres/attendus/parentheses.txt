@@ -1,0 +1,547 @@
+# parentheses
+
+## Le livre, morceau par morceau
+
+preface « Préface »
+    3  paragraphe    Un livre d'essai, pour vérifier la lecture.
+chapter-1 « Enfance »
+    3  paragraphe    Alan Turing[→chapter-1/note-1] naît à Londres en (1912). Ses _premiers_ mots[→chapter-1/note-2] surprennent. Il lit « R&D »[→chapter-1/note-1] à 3 ans.
+    5  intertitre 2  Les années d'école
+    6  paragraphe    À Sherborne, ses professeurs lui reprochent son goût des sciences, dans une maison où l'on préfère le latin et le grec[→chapter-1/note-150].
+    8  séparation
+   10  paragraphe    La machine **universelle** occupe 5 m² chez lui.
+  titre des notes : Notes du chapitre 1
+  note 1
+      3  paragraphe    Mathématicien
+      4  paragraphe    Et coureur de fond, voir la note 12) plus bas.
+  note 2
+      5  paragraphe    Selon sa _mère_.
+  note 3
+      6  paragraphe    Note de test numéro 3.
+  note 4
+      7  paragraphe    Note de test numéro 4.
+  note 5
+      8  paragraphe    Note de test numéro 5.
+  note 6
+      9  paragraphe    Note de test numéro 6.
+  note 7
+     10  paragraphe    Note de test numéro 7.
+  note 8
+     11  paragraphe    Note de test numéro 8.
+  note 9
+     12  paragraphe    Note de test numéro 9.
+  note 10
+     13  paragraphe    Note de test numéro 10.
+  note 11
+     14  paragraphe    Note de test numéro 11.
+  note 12
+     15  paragraphe    Note de test numéro 12.
+  note 13
+     16  paragraphe    Note de test numéro 13.
+  note 14
+     17  paragraphe    Note de test numéro 14.
+  note 15
+     18  paragraphe    Note de test numéro 15.
+  note 16
+     19  paragraphe    Note de test numéro 16.
+  note 17
+     20  paragraphe    Note de test numéro 17.
+  note 18
+     21  paragraphe    Note de test numéro 18.
+  note 19
+     22  paragraphe    Note de test numéro 19.
+  note 20
+     23  paragraphe    Note de test numéro 20.
+  note 21
+     24  paragraphe    Note de test numéro 21.
+  note 22
+     25  paragraphe    Note de test numéro 22.
+  note 23
+     26  paragraphe    Note de test numéro 23.
+  note 24
+     27  paragraphe    Note de test numéro 24.
+  note 25
+     28  paragraphe    Note de test numéro 25.
+  note 26
+     29  paragraphe    Note de test numéro 26.
+  note 27
+     30  paragraphe    Note de test numéro 27.
+  note 28
+     31  paragraphe    Note de test numéro 28.
+  note 29
+     32  paragraphe    Note de test numéro 29.
+  note 30
+     33  paragraphe    Note de test numéro 30.
+  note 31
+     34  paragraphe    Note de test numéro 31.
+  note 32
+     35  paragraphe    Note de test numéro 32.
+  note 33
+     36  paragraphe    Note de test numéro 33.
+  note 34
+     37  paragraphe    Note de test numéro 34.
+  note 35
+     38  paragraphe    Note de test numéro 35.
+  note 36
+     39  paragraphe    Note de test numéro 36.
+  note 37
+     40  paragraphe    Note de test numéro 37.
+  note 38
+     41  paragraphe    Note de test numéro 38.
+  note 39
+     42  paragraphe    Note de test numéro 39.
+  note 40
+     43  paragraphe    Note de test numéro 40.
+  note 41
+     44  paragraphe    Note de test numéro 41.
+  note 42
+     45  paragraphe    Note de test numéro 42.
+  note 43
+     46  paragraphe    Note de test numéro 43.
+  note 44
+     47  paragraphe    Note de test numéro 44.
+  note 45
+     48  paragraphe    Note de test numéro 45.
+  note 46
+     49  paragraphe    Note de test numéro 46.
+  note 47
+     50  paragraphe    Note de test numéro 47.
+  note 48
+     51  paragraphe    Note de test numéro 48.
+  note 49
+     52  paragraphe    Note de test numéro 49.
+  note 50
+     53  paragraphe    Note de test numéro 50.
+  note 51
+     54  paragraphe    Note de test numéro 51.
+  note 52
+     55  paragraphe    Note de test numéro 52.
+  note 53
+     56  paragraphe    Note de test numéro 53.
+  note 54
+     57  paragraphe    Note de test numéro 54.
+  note 55
+     58  paragraphe    Note de test numéro 55.
+  note 56
+     59  paragraphe    Note de test numéro 56.
+  note 57
+     60  paragraphe    Note de test numéro 57.
+  note 58
+     61  paragraphe    Note de test numéro 58.
+  note 59
+     62  paragraphe    Note de test numéro 59.
+  note 60
+     63  paragraphe    Note de test numéro 60.
+  note 61
+     64  paragraphe    Note de test numéro 61.
+  note 62
+     65  paragraphe    Note de test numéro 62.
+  note 63
+     66  paragraphe    Note de test numéro 63.
+  note 64
+     67  paragraphe    Note de test numéro 64.
+  note 65
+     68  paragraphe    Note de test numéro 65.
+  note 66
+     69  paragraphe    Note de test numéro 66.
+  note 67
+     70  paragraphe    Note de test numéro 67.
+  note 68
+     71  paragraphe    Note de test numéro 68.
+  note 69
+     72  paragraphe    Note de test numéro 69.
+  note 70
+     73  paragraphe    Note de test numéro 70.
+  note 71
+     74  paragraphe    Note de test numéro 71.
+  note 72
+     75  paragraphe    Note de test numéro 72.
+  note 73
+     76  paragraphe    Note de test numéro 73.
+  note 74
+     77  paragraphe    Note de test numéro 74.
+  note 75
+     78  paragraphe    Note de test numéro 75.
+  note 76
+     79  paragraphe    Note de test numéro 76.
+  note 77
+     80  paragraphe    Note de test numéro 77.
+  note 78
+     81  paragraphe    Note de test numéro 78.
+  note 79
+     82  paragraphe    Note de test numéro 79.
+  note 80
+     83  paragraphe    Note de test numéro 80.
+  note 81
+     84  paragraphe    Note de test numéro 81.
+  note 82
+     85  paragraphe    Note de test numéro 82.
+  note 83
+     86  paragraphe    Note de test numéro 83.
+  note 84
+     87  paragraphe    Note de test numéro 84.
+  note 85
+     88  paragraphe    Note de test numéro 85.
+  note 86
+     89  paragraphe    Note de test numéro 86.
+  note 87
+     90  paragraphe    Note de test numéro 87.
+  note 88
+     91  paragraphe    Note de test numéro 88.
+  note 89
+     92  paragraphe    Note de test numéro 89.
+  note 90
+     93  paragraphe    Note de test numéro 90.
+  note 91
+     94  paragraphe    Note de test numéro 91.
+  note 92
+     95  paragraphe    Note de test numéro 92.
+  note 93
+     96  paragraphe    Note de test numéro 93.
+  note 94
+     97  paragraphe    Note de test numéro 94.
+  note 95
+     98  paragraphe    Note de test numéro 95.
+  note 96
+     99  paragraphe    Note de test numéro 96.
+  note 97
+    100  paragraphe    Note de test numéro 97.
+  note 98
+    101  paragraphe    Note de test numéro 98.
+  note 99
+    102  paragraphe    Note de test numéro 99.
+  note 100
+    103  paragraphe    Note de test numéro 100.
+  note 101
+    104  paragraphe    Note de test numéro 101.
+  note 102
+    105  paragraphe    Note de test numéro 102.
+  note 103
+    106  paragraphe    Note de test numéro 103.
+  note 104
+    107  paragraphe    Note de test numéro 104.
+  note 105
+    108  paragraphe    Note de test numéro 105.
+  note 106
+    109  paragraphe    Note de test numéro 106.
+  note 107
+    110  paragraphe    Note de test numéro 107.
+  note 108
+    111  paragraphe    Note de test numéro 108.
+  note 109
+    112  paragraphe    Note de test numéro 109.
+  note 110
+    113  paragraphe    Note de test numéro 110.
+  note 111
+    114  paragraphe    Note de test numéro 111.
+  note 112
+    115  paragraphe    Note de test numéro 112.
+  note 113
+    116  paragraphe    Note de test numéro 113.
+  note 114
+    117  paragraphe    Note de test numéro 114.
+  note 115
+    118  paragraphe    Note de test numéro 115.
+  note 116
+    119  paragraphe    Note de test numéro 116.
+  note 117
+    120  paragraphe    Note de test numéro 117.
+  note 118
+    121  paragraphe    Note de test numéro 118.
+  note 119
+    122  paragraphe    Note de test numéro 119.
+  note 120
+    123  paragraphe    Note de test numéro 120.
+  note 121
+    124  paragraphe    Note de test numéro 121.
+  note 122
+    125  paragraphe    Note de test numéro 122.
+  note 123
+    126  paragraphe    Note de test numéro 123.
+  note 124
+    127  paragraphe    Note de test numéro 124.
+  note 125
+    128  paragraphe    Note de test numéro 125.
+  note 126
+    129  paragraphe    Note de test numéro 126.
+  note 127
+    130  paragraphe    Note de test numéro 127.
+  note 128
+    131  paragraphe    Note de test numéro 128.
+  note 129
+    132  paragraphe    Note de test numéro 129.
+  note 130
+    133  paragraphe    Note de test numéro 130.
+  note 131
+    134  paragraphe    Note de test numéro 131.
+  note 132
+    135  paragraphe    Note de test numéro 132.
+  note 133
+    136  paragraphe    Note de test numéro 133.
+  note 134
+    137  paragraphe    Note de test numéro 134.
+  note 135
+    138  paragraphe    Note de test numéro 135.
+  note 136
+    139  paragraphe    Note de test numéro 136.
+  note 137
+    140  paragraphe    Note de test numéro 137.
+  note 138
+    141  paragraphe    Note de test numéro 138.
+  note 139
+    142  paragraphe    Note de test numéro 139.
+  note 140
+    143  paragraphe    Note de test numéro 140.
+  note 141
+    144  paragraphe    Note de test numéro 141.
+  note 142
+    145  paragraphe    Note de test numéro 142.
+  note 143
+    146  paragraphe    Note de test numéro 143.
+  note 144
+    147  paragraphe    Note de test numéro 144.
+  note 145
+    148  paragraphe    Note de test numéro 145.
+  note 146
+    149  paragraphe    Note de test numéro 146.
+  note 147
+    150  paragraphe    Note de test numéro 147.
+  note 148
+    151  paragraphe    Note de test numéro 148.
+  note 149
+    152  paragraphe    Note de test numéro 149.
+  note 150
+    153  paragraphe    Note de test numéro 150.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 2 parties, 4 paragraphes, 1 intertitre, 150 notes
+  preface    Préface                                             1 paragraphe
+  chapter-1  Enfance                                             3 paragraphes, 1 intertitre, 150 notes
+
+À vérifier (149)
+  chapitre1.txt:5  intertitre deviné, niveau 2 : « Les années d'école »
+  notes_chapitre1.txt:6  note 3 jamais appelée
+  notes_chapitre1.txt:7  note 4 jamais appelée
+  notes_chapitre1.txt:8  note 5 jamais appelée
+  notes_chapitre1.txt:9  note 6 jamais appelée
+  notes_chapitre1.txt:10  note 7 jamais appelée
+  notes_chapitre1.txt:11  note 8 jamais appelée
+  notes_chapitre1.txt:12  note 9 jamais appelée
+  notes_chapitre1.txt:13  note 10 jamais appelée
+  notes_chapitre1.txt:14  note 11 jamais appelée
+  notes_chapitre1.txt:15  note 12 jamais appelée
+  notes_chapitre1.txt:16  note 13 jamais appelée
+  notes_chapitre1.txt:17  note 14 jamais appelée
+  notes_chapitre1.txt:18  note 15 jamais appelée
+  notes_chapitre1.txt:19  note 16 jamais appelée
+  notes_chapitre1.txt:20  note 17 jamais appelée
+  notes_chapitre1.txt:21  note 18 jamais appelée
+  notes_chapitre1.txt:22  note 19 jamais appelée
+  notes_chapitre1.txt:23  note 20 jamais appelée
+  notes_chapitre1.txt:24  note 21 jamais appelée
+  notes_chapitre1.txt:25  note 22 jamais appelée
+  notes_chapitre1.txt:26  note 23 jamais appelée
+  notes_chapitre1.txt:27  note 24 jamais appelée
+  notes_chapitre1.txt:28  note 25 jamais appelée
+  notes_chapitre1.txt:29  note 26 jamais appelée
+  notes_chapitre1.txt:30  note 27 jamais appelée
+  notes_chapitre1.txt:31  note 28 jamais appelée
+  notes_chapitre1.txt:32  note 29 jamais appelée
+  notes_chapitre1.txt:33  note 30 jamais appelée
+  notes_chapitre1.txt:34  note 31 jamais appelée
+  notes_chapitre1.txt:35  note 32 jamais appelée
+  notes_chapitre1.txt:36  note 33 jamais appelée
+  notes_chapitre1.txt:37  note 34 jamais appelée
+  notes_chapitre1.txt:38  note 35 jamais appelée
+  notes_chapitre1.txt:39  note 36 jamais appelée
+  notes_chapitre1.txt:40  note 37 jamais appelée
+  notes_chapitre1.txt:41  note 38 jamais appelée
+  notes_chapitre1.txt:42  note 39 jamais appelée
+  notes_chapitre1.txt:43  note 40 jamais appelée
+  notes_chapitre1.txt:44  note 41 jamais appelée
+  notes_chapitre1.txt:45  note 42 jamais appelée
+  notes_chapitre1.txt:46  note 43 jamais appelée
+  notes_chapitre1.txt:47  note 44 jamais appelée
+  notes_chapitre1.txt:48  note 45 jamais appelée
+  notes_chapitre1.txt:49  note 46 jamais appelée
+  notes_chapitre1.txt:50  note 47 jamais appelée
+  notes_chapitre1.txt:51  note 48 jamais appelée
+  notes_chapitre1.txt:52  note 49 jamais appelée
+  notes_chapitre1.txt:53  note 50 jamais appelée
+  notes_chapitre1.txt:54  note 51 jamais appelée
+  notes_chapitre1.txt:55  note 52 jamais appelée
+  notes_chapitre1.txt:56  note 53 jamais appelée
+  notes_chapitre1.txt:57  note 54 jamais appelée
+  notes_chapitre1.txt:58  note 55 jamais appelée
+  notes_chapitre1.txt:59  note 56 jamais appelée
+  notes_chapitre1.txt:60  note 57 jamais appelée
+  notes_chapitre1.txt:61  note 58 jamais appelée
+  notes_chapitre1.txt:62  note 59 jamais appelée
+  notes_chapitre1.txt:63  note 60 jamais appelée
+  notes_chapitre1.txt:64  note 61 jamais appelée
+  notes_chapitre1.txt:65  note 62 jamais appelée
+  notes_chapitre1.txt:66  note 63 jamais appelée
+  notes_chapitre1.txt:67  note 64 jamais appelée
+  notes_chapitre1.txt:68  note 65 jamais appelée
+  notes_chapitre1.txt:69  note 66 jamais appelée
+  notes_chapitre1.txt:70  note 67 jamais appelée
+  notes_chapitre1.txt:71  note 68 jamais appelée
+  notes_chapitre1.txt:72  note 69 jamais appelée
+  notes_chapitre1.txt:73  note 70 jamais appelée
+  notes_chapitre1.txt:74  note 71 jamais appelée
+  notes_chapitre1.txt:75  note 72 jamais appelée
+  notes_chapitre1.txt:76  note 73 jamais appelée
+  notes_chapitre1.txt:77  note 74 jamais appelée
+  notes_chapitre1.txt:78  note 75 jamais appelée
+  notes_chapitre1.txt:79  note 76 jamais appelée
+  notes_chapitre1.txt:80  note 77 jamais appelée
+  notes_chapitre1.txt:81  note 78 jamais appelée
+  notes_chapitre1.txt:82  note 79 jamais appelée
+  notes_chapitre1.txt:83  note 80 jamais appelée
+  notes_chapitre1.txt:84  note 81 jamais appelée
+  notes_chapitre1.txt:85  note 82 jamais appelée
+  notes_chapitre1.txt:86  note 83 jamais appelée
+  notes_chapitre1.txt:87  note 84 jamais appelée
+  notes_chapitre1.txt:88  note 85 jamais appelée
+  notes_chapitre1.txt:89  note 86 jamais appelée
+  notes_chapitre1.txt:90  note 87 jamais appelée
+  notes_chapitre1.txt:91  note 88 jamais appelée
+  notes_chapitre1.txt:92  note 89 jamais appelée
+  notes_chapitre1.txt:93  note 90 jamais appelée
+  notes_chapitre1.txt:94  note 91 jamais appelée
+  notes_chapitre1.txt:95  note 92 jamais appelée
+  notes_chapitre1.txt:96  note 93 jamais appelée
+  notes_chapitre1.txt:97  note 94 jamais appelée
+  notes_chapitre1.txt:98  note 95 jamais appelée
+  notes_chapitre1.txt:99  note 96 jamais appelée
+  notes_chapitre1.txt:100  note 97 jamais appelée
+  notes_chapitre1.txt:101  note 98 jamais appelée
+  notes_chapitre1.txt:102  note 99 jamais appelée
+  notes_chapitre1.txt:103  note 100 jamais appelée
+  notes_chapitre1.txt:104  note 101 jamais appelée
+  notes_chapitre1.txt:105  note 102 jamais appelée
+  notes_chapitre1.txt:106  note 103 jamais appelée
+  notes_chapitre1.txt:107  note 104 jamais appelée
+  notes_chapitre1.txt:108  note 105 jamais appelée
+  notes_chapitre1.txt:109  note 106 jamais appelée
+  notes_chapitre1.txt:110  note 107 jamais appelée
+  notes_chapitre1.txt:111  note 108 jamais appelée
+  notes_chapitre1.txt:112  note 109 jamais appelée
+  notes_chapitre1.txt:113  note 110 jamais appelée
+  notes_chapitre1.txt:114  note 111 jamais appelée
+  notes_chapitre1.txt:115  note 112 jamais appelée
+  notes_chapitre1.txt:116  note 113 jamais appelée
+  notes_chapitre1.txt:117  note 114 jamais appelée
+  notes_chapitre1.txt:118  note 115 jamais appelée
+  notes_chapitre1.txt:119  note 116 jamais appelée
+  notes_chapitre1.txt:120  note 117 jamais appelée
+  notes_chapitre1.txt:121  note 118 jamais appelée
+  notes_chapitre1.txt:122  note 119 jamais appelée
+  notes_chapitre1.txt:123  note 120 jamais appelée
+  notes_chapitre1.txt:124  note 121 jamais appelée
+  notes_chapitre1.txt:125  note 122 jamais appelée
+  notes_chapitre1.txt:126  note 123 jamais appelée
+  notes_chapitre1.txt:127  note 124 jamais appelée
+  notes_chapitre1.txt:128  note 125 jamais appelée
+  notes_chapitre1.txt:129  note 126 jamais appelée
+  notes_chapitre1.txt:130  note 127 jamais appelée
+  notes_chapitre1.txt:131  note 128 jamais appelée
+  notes_chapitre1.txt:132  note 129 jamais appelée
+  notes_chapitre1.txt:133  note 130 jamais appelée
+  notes_chapitre1.txt:134  note 131 jamais appelée
+  notes_chapitre1.txt:135  note 132 jamais appelée
+  notes_chapitre1.txt:136  note 133 jamais appelée
+  notes_chapitre1.txt:137  note 134 jamais appelée
+  notes_chapitre1.txt:138  note 135 jamais appelée
+  notes_chapitre1.txt:139  note 136 jamais appelée
+  notes_chapitre1.txt:140  note 137 jamais appelée
+  notes_chapitre1.txt:141  note 138 jamais appelée
+  notes_chapitre1.txt:142  note 139 jamais appelée
+  notes_chapitre1.txt:143  note 140 jamais appelée
+  notes_chapitre1.txt:144  note 141 jamais appelée
+  notes_chapitre1.txt:145  note 142 jamais appelée
+  notes_chapitre1.txt:146  note 143 jamais appelée
+  notes_chapitre1.txt:147  note 144 jamais appelée
+  notes_chapitre1.txt:148  note 145 jamais appelée
+  notes_chapitre1.txt:149  note 146 jamais appelée
+  notes_chapitre1.txt:150  note 147 jamais appelée
+  notes_chapitre1.txt:151  note 148 jamais appelée
+  notes_chapitre1.txt:152  note 149 jamais appelée
+  chapitre1.txt:3  la note 1 est appelée à nouveau : est-ce bien un appel ?
+
+Info (1)
+  chapitre1.txt  1 nombre(s) écrit(s) comme un appel, sans note correspondante : (1912)
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+3 questions sur ce livre
+
+Les notes
+  1. 147 cas semblables
+     1.1  notes_chapitre1.txt:6  note 3 jamais appelée
+     1.2  notes_chapitre1.txt:7  note 4 jamais appelée
+     1.3  notes_chapitre1.txt:8  note 5 jamais appelée
+     … et 144 de plus (--verbose pour les voir)
+       a) garder la note
+       b) retirer la note du livre (bientôt possible)
+       Ou, dans tes fichiers : ajoute son appel dans le texte, ou retire la note
+  2. chapitre1.txt:3  la note 1 est appelée à nouveau : est-ce bien un appel ?
+       a) c'est un appel de note
+       b) laisser dans le texte (bientôt possible)
+       Ou, dans tes fichiers : mets un « \ » devant si ce n'est pas un appel
+
+Le texte
+  3. chapitre1.txt:5  intertitre deviné, niveau 2 : « Les années d'école »
+       a) c'est un titre
+       b) c'est un paragraphe ordinaire
+       Ou, dans tes fichiers : mets « ## » devant un titre. Pour un paragraphe, sépare-le du suivant par une ligne vide
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Les notes
+  1. 147 cas semblables
+     1.1  notes_chapitre1.txt:6  note 3 jamais appelée
+     1.2  notes_chapitre1.txt:7  note 4 jamais appelée
+     1.3  notes_chapitre1.txt:8  note 5 jamais appelée
+     … et 144 de plus (--verbose pour les voir)
+       a) garder la note
+            · le livre ne change pas
+            · reste 2 questions
+       b) retirer la note du livre (bientôt possible)
+       Ou, dans tes fichiers : ajoute son appel dans le texte, ou retire la note
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.
+
+## Aperçu de la question 2
+
+Les notes
+  2. chapitre1.txt:3  la note 1 est appelée à nouveau : est-ce bien un appel ?
+       a) c'est un appel de note
+            · le livre ne change pas
+            · reste 2 questions
+       b) laisser dans le texte (bientôt possible)
+       Ou, dans tes fichiers : mets un « \ » devant si ce n'est pas un appel
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 2=b.
+
+## Aperçu de la question 3
+
+Le texte
+  3. chapitre1.txt:5  intertitre deviné, niveau 2 : « Les années d'école »
+       a) c'est un titre
+            · le livre ne change pas
+            · reste 2 questions
+       b) c'est un paragraphe ordinaire
+            · le texte ou les notes changent : « Enfance »
+            · +1 paragraphe, -1 intertitre
+            · reste 2 questions
+       Ou, dans tes fichiers : mets « ## » devant un titre. Pour un paragraphe, sépare-le du suivant par une ligne vide
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 3=b.

@@ -1,0 +1,21 @@
+# styles
+
+## Le livre, morceau par morceau
+
+chapter-1 « Des _signes_ dans le titre »
+    3  paragraphe    De l'_italique_, du **gras**, les **_deux_** et _du HTML_.
+    5  paragraphe    Un *signe jamais fermé, et 2 * 3 * 4.
+    7  paragraphe    Un appel annulé [3], une étoile annulée *ici*.
+    9  paragraphe    Une balise <u>inconnue</u> et un code &amp; laissés tels quels.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 1 partie, 4 paragraphes
+  chapter-1  Des signes dans le titre                            4 paragraphes
+
+Info (1)
+  chapitre 1.txt  3 balise(s) ou code(s) HTML laissé(s) dans le texte, comme <u>
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

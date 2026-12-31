@@ -15,7 +15,9 @@ your files  →  import  →  reader  →  the book understood
 
 Other modules will come after, including the one that makes the EPUB.
 
-Between the modules, the **core** makes everyone work. It does not know what a footnote is: it prepares the settings, runs each module, sorts the questions and checks that nothing is lost.
+Between the modules, the **core** makes everyone work. It does not know what a footnote is: it prepares the settings, runs each module, sorts the questions and shows the result.
+
+The last check of `reader` compares each line of your files with the book. If a line is missing, it puts it back after the line before it and asks you to check that place. If it cannot tell where to put it, the book is blocked.
 
 ## How reader understands a book
 

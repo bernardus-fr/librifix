@@ -8,6 +8,7 @@
 // Seule l'interface parle à l'utilisateur.
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
+pub mod fautes;
 pub mod noms;
 
 use std::error::Error;
@@ -15,6 +16,7 @@ use std::fmt;
 use std::ops::Range;
 use std::sync::OnceLock;
 
+use librifix_outils::espaces::ESPACES;
 use regex::Regex;
 
 /// Une case à remplir (MOT-1).
@@ -173,7 +175,7 @@ impl Motif {
                 }
                 Morceau::Lettres(lettres) => {
                     let mots: Vec<String> = lettres.split(' ').map(regex::escape).collect();
-                    expression.push_str(&mots.join(r"[ \t\u{a0}\u{202f}]+"));
+                    expression.push_str(&mots.join(ESPACES));
                 }
             }
         }

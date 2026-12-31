@@ -192,6 +192,7 @@ wrong-settings-name = "« {name} » ne peut pas être un nom : utilise des lettr
 error = "Erreur :"
 error-file = "{path} : {detail}"
 error-file-missing = "« {path} » n'existe pas"
+error-no-sources = "« {path} » n'existe pas : dans un projet, les textes sont dans le dossier « sources »"
 error-module = "le module {name} n'a pas pu travailler : {detail}"
 error-descriptor = "la fiche d'un module est inutilisable : {detail}"
 

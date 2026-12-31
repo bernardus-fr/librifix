@@ -35,6 +35,10 @@ Book understood: 1 part, 3 paragraphs, 2 subheadings, 1 image
 
 It is the first line written in the file. If it only gives the name of the chapter, such as "Chapter 1", a short line just below is part of it.
 
+- An image above the title stays an image.
+- If this line looks like a paragraph, Librifix asks you whether it is a title. A `#` in front removes the doubt.
+- A dedication, an epigraph, a copyright page and a colophon have no title: everything is text, except a line such as "Dedication" or `# To my mother`.
+
 ## Paragraphs
 
 One line is one paragraph. Empty lines change nothing.

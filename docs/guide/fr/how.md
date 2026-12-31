@@ -15,7 +15,9 @@ tes fichiers  →  import  →  reader  →  le livre compris
 
 D'autres modules viendront après, dont celui qui fabrique l'epub.
 
-Entre les modules, le **core** fait travailler tout le monde. Il ne sait pas ce qu'est une note : il prépare les réglages, lance chaque module, range les questions et vérifie que rien n'est perdu.
+Entre les modules, le **core** fait travailler tout le monde. Il ne sait pas ce qu'est une note : il prépare les réglages, lance chaque module, range les questions et montre le résultat.
+
+Le dernier contrôle de `reader` compare chaque ligne de tes fichiers au livre. Si une ligne manque, il la remet après celle d'avant et te demande de relire l'endroit. S'il ne sait pas où la remettre, le livre est bloqué.
 
 ## Comment reader comprend un livre
 

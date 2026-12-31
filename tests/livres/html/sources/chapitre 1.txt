@@ -1,0 +1,3 @@
+Le HTML
+
+Un retour<br>à la ligne, x<sup>2</sup>, H<sub>2</sub>O, R&amp;D et caf&#233;.

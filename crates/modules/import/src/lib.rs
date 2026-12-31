@@ -18,6 +18,8 @@ use librifix_contrat::matiere::{self, ACCOMPAGNEMENT, ErreurMatiere};
 use librifix_contrat::module::{Demande, ErreurModule, Module};
 use librifix_contrat::signalement::{Signalement, Sujet};
 use librifix_contrat::texte_brut::{Fichier, Ligne, TexteBrut};
+use librifix_outils::chemins::dernier;
+use librifix_outils::disque::{self, Echec};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -52,17 +54,18 @@ impl Module for Import {
         let mut a_ignorer: Vec<(String, bool)> =
             options.ignore.into_iter().map(|n| (n, false)).collect();
 
-        for trouve in fichiers::lister(demande.entree)? {
+        for trouve in disque::lister(demande.entree).map_err(en_erreur)? {
+            let sorte = Sorte::de(&trouve);
             let chemin = trouve.chemin.as_str();
             if ignorer(chemin, &mut a_ignorer) {
                 tracing::debug!(fichier = chemin, "fichier ignoré, comme demandé");
                 signalements.push(Signalement::info("ignored-file").dans_fichier(chemin));
                 continue;
             }
-            if trouve.sorte != Sorte::Texte {
-                tracing::debug!(fichier = chemin, sorte = ?trouve.sorte, "fichier transmis ou laissé");
+            if sorte != Sorte::Texte {
+                tracing::debug!(fichier = chemin, ?sorte, "fichier transmis ou laissé");
             }
-            match trouve.sorte {
+            match sorte {
                 Sorte::Texte => {
                     let octets = fs::read(&trouve.reel)
                         .map_err(|cause| ErreurMatiere::fichier(&trouve.reel, cause))?;
@@ -74,6 +77,11 @@ impl Module for Import {
                                 let signalement = Signalement::a_verifier("guessed-encoding")
                                     .sur_le_sujet(Sujet::Texte, &["reading-is-right"])
                                     .avec("encoding", nom);
+                                signalements.push(signalement.dans_fichier(chemin));
+                            }
+                            if lu.repares > 0 {
+                                let signalement = Signalement::info("repaired-characters")
+                                    .avec("count", lu.repares);
                                 signalements.push(signalement.dans_fichier(chemin));
                             }
                             textes.push(Fichier::new(chemin, decouper(&lu.texte)));
@@ -92,18 +100,16 @@ impl Module for Import {
                 }
                 Sorte::Accompagnement => {
                     let copie = demande.sortie.join(ACCOMPAGNEMENT).join(chemin);
-                    if let Some(dossier) = copie.parent() {
-                        fs::create_dir_all(dossier)
-                            .map_err(|cause| ErreurMatiere::fichier(dossier, cause))?;
-                    }
-                    fs::copy(&trouve.reel, &copie)
-                        .map_err(|cause| ErreurMatiere::fichier(&trouve.reel, cause))?;
+                    disque::copier(&trouve.reel, &copie).map_err(en_erreur)?;
                 }
                 Sorte::DossierLie => signalements.push(
                     Signalement::a_verifier("linked-folder")
                         .sur_le_sujet(Sujet::Manque, &["continue-without"])
                         .dans_fichier(chemin),
                 ),
+                Sorte::DossierCache => {
+                    signalements.push(Signalement::info("hidden-folder").dans_fichier(chemin))
+                }
                 Sorte::Autre => {
                     signalements.push(Signalement::info("unknown-file").dans_fichier(chemin))
                 }
@@ -123,6 +129,10 @@ impl Module for Import {
     }
 }
 
+fn en_erreur(echec: Echec) -> ErreurMatiere {
+    ErreurMatiere::fichier(&echec.chemin, echec.cause)
+}
+
 fn lire_options(options: &Objet) -> Result<Options, ErreurModule> {
     serde_json::from_value(Value::Object(options.clone()))
         .map_err(|cause| ErreurModule::Autre(format!("réglages : {cause}")))
@@ -130,10 +140,10 @@ fn lire_options(options: &Objet) -> Result<Options, ErreurModule> {
 
 /// Dit si un fichier est à ignorer, et retient que ce nom a servi.
 fn ignorer(chemin: &str, a_ignorer: &mut [(String, bool)]) -> bool {
-    let nom = chemin.rsplit('/').next();
+    let nom = dernier(chemin);
     let mut trouve = false;
     for (demande, servi) in a_ignorer {
-        if demande == chemin || Some(demande.as_str()) == nom {
+        if demande == chemin || demande == nom {
             *servi = true;
             trouve = true;
         }

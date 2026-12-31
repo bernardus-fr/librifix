@@ -1,0 +1,101 @@
+# notes-mal-ecrites
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  paragraphe    Le vent[→chapter-1/note-1], la pluie[2 et la boue3], en [1978 déjà[4].
+    5  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[5]
+  note 1
+      1  paragraphe    Du nord.
+  note 2
+      2  paragraphe    Froide.
+  note 3
+      3  paragraphe    Épaisse.
+      4  paragraphe    4] L'hiver.
+      5  paragraphe    [5 Un matin.
+chapter-2 « La route »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.[→chapter-2/note-1] Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[2]
+  titre des notes : Notes
+  note 1
+      6  paragraphe    Une note.
+      7  paragraphe    [2 Une note mal ouverte.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 2 parties, 3 paragraphes, 4 notes
+  chapter-1  Le départ                                           2 paragraphes, 3 notes
+  chapter-2  La route                                            1 paragraphe, 1 note
+
+À vérifier (5)
+  notes chapitre 1.txt:4  « 4] L'hiver. » ressemble à la note 4, mal écrite : laissée telle quelle
+  notes chapitre 1.txt:5  « [5 Un matin. » ressemble à la note 5, mal écrite : laissée telle quelle
+  chapitre 2.txt:7  « [2 Une note mal ouverte. » ressemble à la note 2, mal écrite : laissée telle quelle
+  chapitre 1.txt:3  « [2 » ressemble à un appel de la note 2, que rien n'appelle : laissé tel quel
+  chapitre 1.txt:3  « 3] » ressemble à un appel de la note 3, que rien n'appelle : laissé tel quel
+
+Info (3)
+  chapitre 2.txt:6  1 note(s) lue(s) à la fin de ce texte
+  chapitre 1.txt  2 nombre(s) écrit(s) comme un appel, sans note correspondante : [4], [5]
+  chapitre 2.txt  1 nombre(s) écrit(s) comme un appel, sans note correspondante : [2]
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+2 questions sur ce livre
+
+Les notes
+  1. 3 cas semblables
+     1.1  notes chapitre 1.txt:4  « 4] L'hiver. » ressemble à la note 4, mal écrite : laissée telle quelle
+     1.2  notes chapitre 1.txt:5  « [5 Un matin. » ressemble à la note 5, mal écrite : laissée telle quelle
+     1.3  chapitre 2.txt:7  « [2 Une note mal ouverte. » ressemble à la note 2, mal écrite : laissée telle quelle
+       a) laisser dans le texte
+       b) c'est bien une note
+       Ou, dans tes fichiers : écris ce numéro comme les autres
+  2. 2 cas semblables
+     2.1  chapitre 1.txt:3  « [2 » ressemble à un appel de la note 2, que rien n'appelle : laissé tel quel
+     2.2  chapitre 1.txt:3  « 3] » ressemble à un appel de la note 3, que rien n'appelle : laissé tel quel
+       a) laisser dans le texte
+       b) c'est un appel de note
+       Ou, dans tes fichiers : écris cet appel comme les autres
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Les notes
+  1. 3 cas semblables
+     1.1  notes chapitre 1.txt:4  « 4] L'hiver. » ressemble à la note 4, mal écrite : laissée telle quelle
+     1.2  notes chapitre 1.txt:5  « [5 Un matin. » ressemble à la note 5, mal écrite : laissée telle quelle
+     1.3  chapitre 2.txt:7  « [2 Une note mal ouverte. » ressemble à la note 2, mal écrite : laissée telle quelle
+       a) laisser dans le texte
+            · le livre ne change pas
+            · reste 1 question
+       b) c'est bien une note
+            · le texte ou les notes changent : « Le départ », « La route »
+            · +3 notes
+            · reste 1 question
+       Ou, dans tes fichiers : écris ce numéro comme les autres
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.
+
+## Aperçu de la question 2
+
+Les notes
+  2. 2 cas semblables
+     2.1  chapitre 1.txt:3  « [2 » ressemble à un appel de la note 2, que rien n'appelle : laissé tel quel
+     2.2  chapitre 1.txt:3  « 3] » ressemble à un appel de la note 3, que rien n'appelle : laissé tel quel
+       a) laisser dans le texte
+            · le livre ne change pas
+            · 2 doutes apparaissent :
+                notes chapitre 1.txt:2  note 2 jamais appelée
+                notes chapitre 1.txt:3  note 3 jamais appelée
+            · reste 2 questions
+       b) c'est un appel de note
+            · le texte ou les notes changent : « Le départ »
+            · reste 1 question
+       Ou, dans tes fichiers : écris cet appel comme les autres
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 2=b.

@@ -1,0 +1,22 @@
+# paragraphes-coupes
+
+## Le livre, morceau par morceau
+
+chapter-1 « Le départ »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin[→chapter-1/note-1].
+    7  paragraphe    Personne n'osait sortir.
+  titre des notes : Notes
+  note 1
+     11  paragraphe    Une note sur deux lignes.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 1 partie, 2 paragraphes, 1 note
+  chapter-1  Le départ                                           2 paragraphes, 1 note
+
+Info (1)
+  chapitre 1.txt:11  1 note(s) lue(s) à la fin de ce texte
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

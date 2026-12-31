@@ -1,0 +1,6 @@
+[book]
+title = "Livre de test"
+language = "fr"
+
+[options.reader.text]
+html = true

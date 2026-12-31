@@ -12,6 +12,8 @@ html = false                   # true : comprendre aussi <br>, <sup>, <sub> et &
 
 [structure]
 title = "first-line"
+title-separator = [":", "—", "–", " - ", ". "]   # Chapitre 1 : Enfance
+untitled = ["copyright", "dedication", "epigraph", "colophon"]   # leur première ligne est du texte
 paragraph = "line"             # une ligne = un paragraphe
 chapter = ["# {text}"]         # un chapitre, dans un fichier comme partie1.txt
 subheading = ["## {text}"]     # niveau 2

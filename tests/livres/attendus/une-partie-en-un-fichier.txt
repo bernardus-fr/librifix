@@ -1,0 +1,31 @@
+# une-partie-en-un-fichier
+
+## Le livre, morceau par morceau
+
+part-1 « La maison »
+    3  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.
+  part-1/chapter-1 « Chapitre 1 : Le départ »
+      7  paragraphe    Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin.[→part-1/chapter-1/note-1]
+    titre des notes : Notes
+    note 1
+       17  paragraphe    La note du départ.
+  part-1/chapter-2 « Chapitre II⏎La route »
+     12  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.[→part-1/chapter-2/note-1]
+    titre des notes : Notes
+    note 1
+       20  paragraphe    La note de la route.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 3 parties, 3 paragraphes, 2 notes
+  part-1              La maison                                           1 paragraphe
+    part-1/chapter-1  Chapitre 1 : Le départ                              1 paragraphe, 1 note
+    part-1/chapter-2  Chapitre II La route                                1 paragraphe, 1 note
+
+Info (2)
+  partie 1.txt  2 note(s) réparties entre 2 partie(s)
+  partie 1.txt:16  2 ligne(s) comme « Chapitre 1 » au-dessus des notes n'ont servi qu'à les répartir
+
+## Les questions, avec `--issues` (code 0)
+
+Aucune question sur ce livre.

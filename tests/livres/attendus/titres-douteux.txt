@@ -1,0 +1,55 @@
+# titres-douteux
+
+## Le livre, morceau par morceau
+
+dedication (sans titre)
+    1  paragraphe    À ma mère
+epigraph « Épigraphe »
+    3  paragraphe    Rien ne se perd.
+chapter-1 « Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin. Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue. »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+chapter-2 « Le vent soufflait depuis le matin, et les volets de la grande maison claquaient sans fin. Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue. »
+    3  paragraphe    Personne n'osait sortir, sauf le facteur, qui passait chaque jour malgré la pluie et la boue.
+
+## Ce que dit `inspect -v` (code 0)
+
+Livre compris : 4 parties, 4 paragraphes
+  dedication                                                      1 paragraphe
+  epigraph    Épigraphe                                           1 paragraphe
+  chapter-1   Le vent soufflait depuis le matin, et les volets…   1 paragraphe
+  chapter-2   Le vent soufflait depuis le matin, et les volets…   1 paragraphe
+
+À vérifier (1)
+  chapitre 1.txt:1  ce titre ressemble à un paragraphe : « Le vent soufflait depuis le matin, et le… »
+
+Ajoute --issues pour voir comment régler ces points.
+
+## Les questions, avec `--issues` (code 0)
+
+1 question sur ce livre
+
+Le texte
+  1. chapitre 1.txt:1  ce titre ressemble à un paragraphe : « Le vent soufflait depuis le matin, et le… »
+       a) c'est un titre
+       b) c'est un paragraphe ordinaire
+       Ou, dans tes fichiers : écris un titre au-dessus, ou mets un « # » devant si c'en est un
+
+Pour répondre : ajoute --answer 1=b, une fois par réponse. 1.2=b ne répond qu'au deuxième cas.
+Chaque réponse porte sur la liste obtenue avec les précédentes. Rien n'est enregistré : il faut
+garder la commande.
+
+## Aperçu de la question 1
+
+Le texte
+  1. chapitre 1.txt:1  ce titre ressemble à un paragraphe : « Le vent soufflait depuis le matin, et le… »
+       a) c'est un titre
+            · le livre ne change pas
+            · plus aucune question
+       b) c'est un paragraphe ordinaire
+            · le texte ou les notes changent : « chapter-1 »
+            · « Le vent soufflait depuis le matin, et les volets… » devient « chapter-1 »
+            · +1 paragraphe
+            · plus aucune question
+       Ou, dans tes fichiers : écris un titre au-dessus, ou mets un « # » devant si c'en est un
+
+Rien n'est encore choisi. Pour répondre, remplace --preview par --answer, comme --answer 1=b.

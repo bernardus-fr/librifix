@@ -5,4 +5,3 @@
 pub mod fichiers;
 pub mod fusion;
 pub mod nommes;
-mod proche;

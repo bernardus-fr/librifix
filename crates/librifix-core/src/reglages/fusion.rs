@@ -12,10 +12,10 @@ use std::path::PathBuf;
 use librifix_contrat::fiche::{Fiche, Reglage, TypeReglage};
 use librifix_contrat::livre::{Objet, Origine};
 use librifix_contrat::signalement::Signalement;
+use librifix_outils::proche::nom_proche;
 use toml::{Table, Value};
 
 use super::fichiers::FichierReglages;
-use super::proche::nom_proche;
 
 /// Les noms réservés dans un fichier de réglages nommé, comme une convention.
 const RESERVES: [&str; 3] = ["name", "version", "base"];

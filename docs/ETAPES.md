@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : finir l'étape 1.** Ses lots, 1.1 à 1.30, sont écrits. Restent les contrôles sur les trois systèmes et un essai sur de vrais livres. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : finir l'étape 1.** Ses lots, 1.1 à 1.42, sont écrits. Restent les contrôles sur les trois systèmes et un essai sur de vrais livres. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -91,6 +91,23 @@ Dix-huit lots s'y ajoutent, pour que les titres et les conventions se reconnaiss
 | **1.28** | `librifix convention` : lister, montrer, créer et vérifier une convention |
 | **1.29** | Le manuel, lu aussi avec `librifix help` : commencer, préparer son livre, régler les doutes, toutes les commandes, en cas de problème (CMD-18) |
 | **1.30** | Le manuel, page par sujet : fichiers, texte, notes, table des matières, conventions avec tous les réglages, et comment ça marche |
+
+Douze derniers lots rendent cette étape fiable avant de passer à l'epub :
+
+| Lot | Contenu |
+|---|---|
+| **1.31** | Détecter tout texte perdu : chaque ligne des sources est cherchée dans le livre (SIG-12). Des livres au hasard le vérifient dans les tests |
+| **1.32** | Corriger les pertes à leur source : les titres écrits au-dessus de notes partagées (NOT-12) |
+| **1.33** | Remettre une ligne perdue après sa voisine et la signaler, ou bloquer le livre |
+| **1.34** | Réunir les fonctions répétées de `reader` |
+| **1.35** | `librifix-outils`, la bibliothèque commune au core et aux modules |
+| **1.36** | Les titres : une image en première ligne reste une image, un paragraphe en première ligne est un doute, une dédicace n'a pas de titre |
+| **1.37** | Les signes entre « Chapitre 1 » et son titre se règlent dans la convention |
+| **1.38** | Des défauts isolés : HTML dans les notes, projet sans `sources/`, dossiers cachés, apostrophes de Windows, numéros démesurés |
+| **1.39** | Des livres de test, un par cas, chacun avec son résultat attendu |
+| **1.40** | Découper `reader` en sous-dossiers, sans changer ce qu'il fait |
+| **1.41** | Les appels et les notes mal écrits, comme `[2` ou `2]` |
+| **1.42** | Les noms de fichiers et d'images presque justes |
 
 La relecture du livre se fait en deux temps. Ici, les bases : les réponses possibles, leur application et leurs conséquences. À l'étape 3, avec les projets : le dialogue `librifix review` (CMD-16), les réponses enregistrées (PRJ-17), et celles des notes et du texte.
 
