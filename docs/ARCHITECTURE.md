@@ -87,7 +87,7 @@ Un module reçoit une matière et en rend une. Seul un module de contrôle ne re
 | `pages` | des images de pages |
 | `text` | du texte brut, ligne par ligne, avec sa page, sa position et sa fiabilité si on les connaît, et les fichiers qui l'accompagnent (images, `.xhtml`) |
 | `book` | le livre structuré : parties, titres, paragraphes, notes, images |
-| `publication` | le résultat : l'epub |
+| `publication` | le résultat : un seul fichier, l'epub |
 
 Chaque matière est un dossier. Pour un livre : `book.json` et ses images. Pour du texte brut : `text.json` et les fichiers qui l'accompagnent.
 

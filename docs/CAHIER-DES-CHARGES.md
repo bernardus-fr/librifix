@@ -27,7 +27,7 @@ Hors de la 2.0 : interfaces graphiques, OCR, IA, GPU, autres formats que l'epub,
 |---|---|---|
 | PRJ-1 | Un projet = un livre. Une série, c'est plusieurs projets, créés à partir du même modèle | coûteux |
 | PRJ-2 | Les textes d'origine de l'utilisateur ne sont jamais modifiés, renommés ni déplacés. Leur copie dans le projet non plus, une fois faite (PRJ-16) | jamais |
-| PRJ-3 | On peut fabriquer un livre sans créer de projet : `librifix build dossier --title "…" --lang fr` | facile |
+| PRJ-3 | On peut fabriquer un livre sans créer de projet : `librifix build dossier --title "…" --lang fr` (MET-3) | facile |
 | PRJ-4 | `librifix new mon_livre --source dossier --title "…" --lang fr` crée le projet là où tu le demandes, avec un `librifix.toml` déjà rempli et commenté. Il refuse un dossier qui existe déjà et n'est pas vide | facile |
 | PRJ-5 | Un projet déplacé ou copié ailleurs continue de marcher : tout ce qu'il lui faut est dans son dossier, et les chemins relatifs partent de `librifix.toml` | coûteux |
 | PRJ-6 | Un fichier de sortie est d'abord écrit sous un nom provisoire, puis renommé. Une coupure ne laisse jamais un livre à moitié écrit | facile |
@@ -331,7 +331,20 @@ Pourquoi le contenu et pas un simple numéro : plus tard, tu corrigeras un parag
 
 Pourquoi LIV-8 regarde les voisins : un roman contient dix fois « — Oui. ». Si tu corriges le troisième et qu'un nouveau « — Oui. » apparaît au début, le troisième n'est plus le même. Le texte seul ne le montre pas, puisqu'il est identique. Les voisins, si. S'ils ont changé aussi, Librifix ne devine pas : il te le dit.
 
-**Métadonnées.** Titre et langue sont obligatoires, et contrôlés avant de commencer : la langue sert dès `import`, pour les vieux encodages. Elles ne sont pas demandées par `inspect` ni `detect`. Sans auteur : à vérifier. Facultatifs : sous-titre, plusieurs auteurs, contributeurs avec leur rôle (traducteur, illustrateur), éditeur, date, identifiant ou ISBN, sujets, description, droits, source, série et numéro du tome. La date est contrôlée (`2026`, `2026-12` ou `2026-12-27`), l'ISBN aussi.
+**D'où viennent les métadonnées, et où elles sont gardées**
+
+| N° | Exigence | Changer |
+|---|---|---|
+| MET-1 | Pour fabriquer un livre, le titre et la langue sont obligatoires, et contrôlés avant de commencer : la langue sert dès `import`, pour les vieux encodages. S'il en manque, rien n'est lancé, et le message donne la commande ou la ligne à écrire. `inspect` et `detect` ne les demandent pas. Sans auteur : à vérifier. Tout le reste est facultatif | facile |
+| MET-2 | Elles sont toujours reçues, contrôlées et gardées, avec ou sans projet, et quelle que soit l'interface. Dans un projet, elles sont dans la rubrique `[book]` de `librifix.toml`. Sans projet, elles sont dans la fiche de ce dossier de textes, un fichier de même forme rangé avec les données de Librifix, jamais dans le dossier de l'utilisateur (PRJ-2). Relancer le même dossier la retrouve, et le dit | coûteux |
+| MET-3 | Au terminal, elles se donnent avec `--title`, `--author` (qui se répète) et `--lang`, puis `--meta champ=valeur` pour les autres : `--meta publisher="Mon éditeur"`, `--meta series.name="Vies de savants"`. Une valeur vide retire le champ. `build` les enregistre et dit où : elles décrivent le livre, contrairement à `--set` qui vaut pour cette fois. `inspect` s'en sert sans rien enregistrer (CMD-10) | facile |
+| MET-4 | Priorité croissante, champ par champ : celles que les sources contiennent déjà (LIV-12), les préférences, le projet ou la fiche du dossier, la commande | coûteux |
+| MET-5 | Les préférences peuvent avoir une rubrique `[book]`, pour ce qui revient à chaque livre : `authors`, `language`, `publisher`, `rights`. Un autre champ y est refusé, car il est propre à un livre. La langue des messages reste `language`, hors de cette rubrique | facile |
+| MET-6 | Une valeur mal écrite est une erreur qui donne sa place, comme pour un réglage (CFG-3). La langue est un code comme `fr` ou `pt-BR`, la date s'écrit `2026`, `2026-12` ou `2026-12-27`, et le dernier chiffre d'un ISBN est contrôlé | facile |
+| MET-7 | Juste avant le module qui fabrique la `publication`, le core écrit les métadonnées dans le livre. Ce module les lit là, et seulement là | coûteux |
+| MET-8 | Librifix n'invente rien : sans éditeur, il n'y a pas d'éditeur. La v1 écrivait « Librifix » | facile |
+| MET-9 | Lire, contrôler et enregistrer les métadonnées sont des opérations du core. La commande les reçoit par ses options, la gui et la webui par un formulaire, et toutes appellent les mêmes. Une interface n'écrit jamais elle-même dans `librifix.toml` ou dans une fiche. Un livre commencé dans l'une peut donc être repris dans une autre, sur la même machine | coûteux |
+| MET-10 | La fiche d'un dossier est retrouvée par le chemin de ce dossier. S'il est déplacé ou renommé, ses métadonnées sont à redonner : pour un livre qui voyage, il faut un projet (PRJ-5) | facile |
 
 ### Le texte brut
 
@@ -391,6 +404,7 @@ Exemple avec `dehyphenate` : « une histoire exem- » puis « plaire et courte �
 | MOD-22 | L'ordre écrit dans le projet l'emporte toujours, tant que les matières s'enchaînent (MOD-3). Rien n'indique si une place vient de l'utilisateur ou de Librifix : le résultat est le même | coûteux |
 | MOD-23 | `import`, `ocr`, `reader` et `output` n'acceptent qu'un module à la fois. Celui déjà en place reste, sauf si l'utilisateur choisit l'autre | facile |
 | MOD-24 | Installer un module ne l'active dans aucun projet, ancien ou nouveau. On l'active par projet, dans ses préférences ou dans un modèle | coûteux |
+| MOD-25 | Une `publication` est un dossier qui contient un seul fichier, le livre fini, avec son extension. Le core le prend sans savoir ce que c'est, lui donne son nom définitif et le pose à sa place (PRJ-6, PRJ-7) | coûteux |
 
 **La chaîne** est une ligne droite, des textes jusqu'à l'epub vérifié :
 
@@ -468,6 +482,7 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | CMD-20 | Le core peut essayer une réponse sans la retenir, et comparer les deux livres : parties ajoutées, retirées, déplacées avec leurs notes, renommées ou changées d'ordre, textes modifiés, doutes qui disparaissent ou apparaissent. Une partie est reconnue à son texte d'abord, car son identifiant change avec sa place. `inspect --preview 4` le montre sous chaque réponse, et `--preview 2=a:chapitre 3` pour une réponse qui demande un texte. Seules les réponses de cette question sont essayées, et rien n'est gardé des essais. « Le livre ne change pas » n'est écrit que si ni les parties, ni leur texte, ni leurs notes ne changent | facile |
 | CMD-21 | `inspect --answer 4=b` répond à une question de `--issues` et relit le livre. L'option se répète, et chaque réponse porte sur la liste obtenue avec les précédentes. `4.2=b` ne répond qu'au deuxième doute de la question, et `2=a:chapitre 3` donne le texte qu'une réponse demande. Un identifiant (SIG-11) peut remplacer le numéro, pour un programme. Rien n'est enregistré, et les sources ne changent pas | facile |
 | CMD-22 | `librifix convention list` liste les conventions fournies et celles de l'utilisateur. `show nom` montre tous ses réglages : ce qu'elle définit, puis ce qu'elle reprend de chaque base. `check nom` dit si elle est bien écrite, sans livre et sans tenir compte des préférences. `new nom --base autre` crée un fichier court et commenté, avec seulement des exemples à activer : l'utilisateur profite ainsi des améliorations de sa base. Il est écrit dans son dossier de conventions, nulle part ailleurs, et n'écrase jamais rien. Un nom déjà pris, par lui ou par une convention fournie, est refusé, sans distinguer les majuscules. Une convention qu'il a écrite lui-même sous le nom d'une convention fournie la remplace, et `list` comme `check` le disent | facile |
+| CMD-23 | `build` accepte les mêmes `--answer` que `inspect` (CMD-21) : tant que les réponses ne sont pas enregistrées, c'est le seul moyen de fabriquer un livre qui en a besoin. Un doute « à vérifier » n'empêche pas de fabriquer le livre, un signalement bloquant si | facile |
 
 | Code | Sens |
 |---|---|
@@ -492,17 +507,17 @@ Info (18)            --verbose pour les voir
 
 | N° | Exigence | Changer |
 |---|---|---|
-| EPB-1 | EPUB 3.3, avec `toc.ncx` et `guide` pour les anciennes liseuses | facile |
+| EPB-1 | Un seul fichier pour toutes les liseuses : EPUB 3.3, avec `toc.ncx` et `guide` pour celles qui ne connaissent que l'EPUB 2. Pas de version EPUB 2 à part : elle demanderait un autre HTML | facile |
 | EPB-2 | Zéro erreur et zéro avertissement epubcheck pour tous les livres de test | jamais |
 | EPB-3 | Les notes d'un chapitre sont dans un fichier séparé du sien, avec des liens aller et retour, et `epub:type` pour l'affichage en bulle | facile |
 | EPB-4 | Une note appelée plusieurs fois est écrite une fois, avec un lien de retour par appel : `12. Texte ↩a ↩b`. Avec `repeated-notes = "copies"`, elle est recopiée pour chaque appel, et chaque copie revient à son appel. À comparer sur de vraies liseuses à l'étape 2 | facile |
 | EPB-5 | Une page de garde et un sommaire sont créés s'ils manquent | facile |
-| EPB-6 | La quatrième de couverture est à la fin du livre | facile |
+| EPB-6 | La quatrième de couverture est la toute dernière page, après les notes | facile |
 | EPB-7 | L'identifiant du livre reste le même à chaque fabrication : écrit par `new` dans le projet, sinon calculé à partir du titre, de l'auteur et de la langue | coûteux |
 | EPB-8 | Deux fabrications identiques donnent le même fichier, à la date de modification près | facile |
 | EPB-9 | Aucune trace du travail dans l'epub : ni identifiant provisoire, ni attribut `data-…`, ni commentaire ou fichier propre à Librifix | jamais |
 | EPB-10 | Un `id` n'existe que si un lien s'en sert, avec un nom lisible : `note-12`, `ref-12`, `ref-12-2` pour le deuxième appel, `note-12-2` pour une deuxième copie | facile |
-| EPB-11 | Les fichiers ont des noms clairs, `chapter-01.xhtml`, et les images gardent le leur autant que possible | facile |
+| EPB-11 | Les fichiers ont des noms clairs, `chapter-01.xhtml`, ou `part-01-chapter-01.xhtml` si la numérotation repart à chaque partie. Les images gardent le leur autant que possible : espaces et signes spéciaux deviennent `_`, et deux noms qui ne diffèrent que par les majuscules sont distingués par un numéro. Les dossiers sont ceux de la v1 et de Sigil : `OEBPS/Text`, `Images`, `Styles`, `Fonts` | facile |
 | EPB-12 | Le HTML est indenté, un élément de bloc par ligne, avec des balises qui disent le sens (`section`, `h1`, `figure`, `aside`). Pas de `div` inutile ni d'attribut `style` | facile |
 | EPB-13 | L'indentation n'ajoute et ne retire aucun espace visible : le texte d'un paragraphe et ses balises en ligne restent sur une seule ligne, jamais recoupée | jamais |
 | EPB-14 | Le CSS est rangé par rubriques, commenté, avec des noms de classes lisibles. Chaque classe du HTML y figure | facile |
@@ -511,6 +526,15 @@ Info (18)            --verbose pour les voir
 | EPB-17 | `default-alt` décide de la description des images qui n'en ont pas : `"caption"` (le sous-titre, par défaut), `"none"`, ou un texte fixe. Ce n'est pas une vraie description : l'epub ne déclare donc pas que ses images sont décrites, et un seul signalement groupé donne leur liste | facile |
 | EPB-18 | Toutes les sortes de blocs et de textes de la section 5 ont leur mise en forme | facile |
 | EPB-19 | `note-numbering` choisit le numéro affiché des notes : `"chapter"`, elles repartent à 1 à chaque chapitre (par défaut), ou `"source"`, le numéro écrit par l'auteur, sans modification | facile |
+| EPB-20 | Les feuilles de style et les polices de l'utilisateur sont acceptées (`.css`, `.ttf`, `.otf`, `.woff`, `.woff2`). Sa feuille s'ajoute à celle de Librifix et passe après elle, donc l'emporte. Une police qu'aucune feuille ne cite est signalée | facile |
+| EPB-21 | Les mots que le module ajoute (« Table des matières », « Couverture », « Notes »…) sont dans la langue du livre, pas dans celle des messages. Ils sont dans un fichier par langue, au moins pour les 20 langues de la v1. S'il manque une langue, l'anglais est utilisé et c'est à vérifier | facile |
+| EPB-22 | Ordre de lecture : couverture, page de garde, table des matières, parties dans l'ordre du livre, pages de notes dans le même ordre, quatrième de couverture. Les pages de notes ne sont pas dans la table des matières | facile |
+| EPB-23 | `image-layout` place les images. `"alternate"`, par défaut, fait comme la v1 : elles flottent sur 45 % de la largeur, la première à droite, la suivante à gauche, en recommençant à chaque chapitre. La légende est dessous. `"center"` les met au centre, sur toute la largeur utile. Le choix par défaut est à revoir après comparaison avec la v1 | facile |
+| EPB-24 | Dans la table des matières, une partie sans titre porte le nom de sa sorte, dans la langue du livre : « Dédicace ». Un titre y perd ses appels de note et ses styles | facile |
+| EPB-25 | `nav.xhtml` et `toc.ncx` donnent les mêmes entrées, au même niveau : divisions, chapitres, puis intertitres jusqu'à `toc-depth`. Par défaut, les intertitres n'y sont pas, comme en v1 | facile |
+| EPB-26 | Le livre reste lisible sur une liseuse EPUB 2 : la feuille de style donne leur forme aux balises qu'elle ne connaît pas (`section`, `figure`, `aside`), et rien d'important ne dépend d'une nouveauté d'EPUB 3 | facile |
+| EPB-27 | Le module décide tout avant d'écrire : fichiers, noms, ordre, numéros des notes, cible de chaque lien. Avant de rendre l'epub, il vérifie que chaque lien mène quelque part, que chaque fichier est déclaré et que tout le texte du livre y est. Un défaut est bloquant | coûteux |
+| EPB-28 | Les images sont copiées telles quelles : les réduire et les convertir est le travail du module `images`. Un format que l'EPUB 2 ne connaît pas (autre que JPEG, PNG et GIF) est signalé | coûteux |
 
 L'epub doit pouvoir être ouvert dans un éditeur comme Sigil et repris à la main, comme s'il avait été écrit par quelqu'un de soigneux.
 
@@ -559,14 +583,18 @@ Le code de sortie 3 (CMD-4) ne sert qu'à partir de l'étape 3, avec les verdict
 
 ### Étape 2, un premier epub
 
-Trois lots : les pages et les notes en XHTML, l'archive avec son sommaire et ses métadonnées, commande `build` sur un dossier. Tout est interne : un projet peut être lu, mais pas encore créé, et il n'y a ni atelier gardé ni module externe. Ce sont les tests qui lancent epubcheck, et `build` annonce donc « non vérifié ».
+Les lots sont dans `ETAPES.md`. Tout est interne : un projet peut être lu, mais pas encore créé, et il n'y a ni atelier gardé ni module externe. `epubcheck` peut manquer dans la chaîne (l'exception de MOD-3 est écrite ici), donc `build` annonce « non vérifié ». Ce sont les tests qui le lancent, avec la version officielle téléchargée par GitHub Actions. En local, une variable donne son chemin ; sans elle, le test dit qu'il n'a rien vérifié.
 
+- Tous les livres de `tests/livres/` qui ne sont pas bloqués passent epubcheck sans erreur ni avertissement.
 - Une note appelée deux fois a deux liens de retour, chacun vers le bon appel, et passe epubcheck avec les deux valeurs de `repeated-notes`.
-- Un livre de deux chapitres avec notes passe epubcheck sans erreur ni avertissement.
 - Le texte extrait de l'epub est identique, espaces compris, à celui de `book.json`, une fois mis de côté ce que le module ajoute (page de garde, sommaire, numéros de note, liens de retour, copies de notes). Aucun identifiant de travail ne s'y trouve.
 - Un fichier déjà présent n'est pas remplacé sans `--force`, et une coupure ne laisse pas de livre à moitié écrit.
+- Sans titre ou sans langue, rien n'est lancé, et le message dit quoi écrire.
+- Les métadonnées d'un projet, des préférences et de la commande se complètent dans l'ordre de MET-4.
+- Un dossier sans projet, fabriqué une première fois avec son titre et sa langue, se refabrique sans les redonner, et rien n'a été écrit dedans.
+- Le livre d'exemple de la v1.3 est comparé à l'œil avec l'epub qu'en faisait la v1.3.
 
-Exigences : PRJ-3, PRJ-6, PRJ-7, EPB-1 à 5, EPB-7 à 14, EPB-19, CMD-13, QUA-1, QUA-3.
+Exigences : PRJ-3, PRJ-6, PRJ-7, LIV-12, MET-1 à 10, MOD-25, EPB-1 à 14, EPB-16, EPB-17, EPB-19, EPB-21 à 28, CMD-13, CMD-23, QUA-1, QUA-3.
 
 ### Étape 3, projets et modules externes
 
@@ -582,13 +610,13 @@ Cinq lots : projets et modèles, atelier, `review` et ses réponses enregistrée
 - Changer sa convention ne change pas un projet déjà fabriqué.
 - Un livre abîmé exprès est annoncé non conforme, avec le code 3. Sans Java, il est annoncé non vérifié.
 
-Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 17, CFG-5, CFG-7, CNV-4, LIV-12, MOD-1 à 14, MOD-16 à 24, SIG-4, CMD-8, CMD-11, CMD-12, CMD-14 à 16.
+Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 17, CFG-5, CFG-7, CNV-4, MOD-1 à 14, MOD-16 à 24, SIG-4, CMD-8, CMD-11, CMD-12, CMD-14 à 16.
 
 ### Étape 4, un vrai livre
 
-Métadonnées complètes, images redimensionnées et converties, couvertures, polices, styles au choix, chapitres `.xhtml` fournis, sommaire à plusieurs niveaux, accessibilité, toutes les langues de livre de la v1. À préciser avant de commencer.
+Le module `images`, qui réduit et convertit : la v1 le faisait au-dessus de 1300 × 2000 pixels, et gardait telles quelles les images animées. Les feuilles de style et les polices de l'utilisateur, que `import` et `reader` doivent transmettre jusqu'au livre. Des styles au choix, les chapitres `.xhtml` fournis, l'accessibilité complète. À préciser avant de commencer.
 
-Exigences : PRJ-9, FIC-4, IMG-4, EPB-6, EPB-15 à 18.
+Exigences : PRJ-9, FIC-4, IMG-4, EPB-15, EPB-18, EPB-20.
 
 ### Étape 5, vieux txt
 
@@ -613,4 +641,6 @@ Ces points ne bloquent pas les premières étapes, et rien de ce qui précède n
 - **Comment une convention décrit les listes, les vers, les tableaux, les liens et les exposants**, avec le moins de signes possible. Le format les prévoit déjà. À décider avec de vrais textes.
 - **Se servir de la langue du livre pour les noms de fichiers ambigus**, comme « prologo » : un prologue en italien, une préface en espagnol. Les noms seraient rangés par langue, celle du livre d'abord, les autres ensuite. À décider avec l'étape « un vrai livre ».
 - **Lire du markdown, du HTML et d'autres formats**, traduits vers le langage commun. Secondaire : quand le programme sera stable.
+- **Le chemin des feuilles de style et des polices** (EPB-20) : `import` les laisse aujourd'hui de côté, et le dossier d'un livre n'a pas de place pour elles. À décider avant l'étape 4.
+- **Les images SVG.** La v1 les acceptait, mais nos images sont en JPEG, PNG ou GIF, à cause des anciennes liseuses. À décider avec le module `images`.
 - **Théâtre, formules.** Ils s'ajouteront au format du livre quand un vrai livre en aura besoin.

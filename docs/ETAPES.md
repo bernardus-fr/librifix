@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : finir l'étape 1.** Ses lots, 1.1 à 1.42, sont écrits. Restent les contrôles sur les trois systèmes et un essai sur de vrais livres. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : finir l'étape 1.** Ses lots, 1.1 à 1.42, sont écrits. Restent les contrôles sur les trois systèmes et un essai sur de vrais livres. L'étape 2 est prête à commencer, son plan est plus bas. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -10,9 +10,9 @@ Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, s
 |---|---|---|
 | **0. Installer** | `cargo run` affiche la version. Les contrôles automatiques tournent sur GitHub | cargo, crates, modules, tests |
 | **1. Langage commun et lecture** | `librifix inspect` lit le même chapitre écrit avec `[1]`, `{1}` ou `(1)` | `String` et `&str`, possession et emprunt, `enum`, `match`, `Result` |
-| **2. Un premier epub** | `librifix build mon_dossier` fabrique un epub simple, que les tests vérifient avec epubcheck | traits, bibliothèques XML et zip, gestion d'erreurs |
+| **2. Un premier epub** | `librifix build mon_dossier` fabrique un epub complet : texte, notes, images, couvertures, tables, métadonnées. Les tests le vérifient avec epubcheck | traits, bibliothèques XML et zip, gestion d'erreurs |
 | **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `librifix review` pose les questions, montre la conséquence de chaque réponse et retient les choix. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
-| **4. Un vrai livre** | Images, couvertures, langues, métadonnées complètes, accessibilité, styles au choix | threads avec rayon, traitement d'images |
+| **4. Un vrai livre** | Images réduites et converties, feuilles de style et polices de l'utilisateur, styles au choix, pages `.xhtml`, accessibilité | threads avec rayon, traitement d'images |
 | **5. Vieux txt** | `librifix detect` reconnaît la convention. Lignes recollées, mots coupés réparés, numéros de page retirés, notes de bas de page retrouvées | expressions régulières, algorithmes sur le texte |
 
 **La 2.0 sort ici** : un core au terminal, complet pour les textes. La v1.3 reste disponible pour qui veut des fenêtres en attendant.
@@ -112,3 +112,23 @@ Douze derniers lots rendent cette étape fiable avant de passer à l'epub :
 La relecture du livre se fait en deux temps. Ici, les bases : les réponses possibles, leur application et leurs conséquences. À l'étape 3, avec les projets : le dialogue `librifix review` (CMD-16), les réponses enregistrées (PRJ-17), et celles des notes et du texte.
 
 L'étape est finie quand le même chapitre, écrit dans trois conventions, donne le même `Livre`, hors indication d'origine.
+
+## Étape 2 en détail
+
+Le core d'abord, puis `epub`. Un vrai epub sort dès le lot 2.3. Ensuite, chaque lot l'enrichit, et chacun doit laisser un epub valide.
+
+| Lot | Où | Contenu |
+|---|---|---|
+| **2.1** | core, contrat | Fabriquer jusqu'au bout : l'opération `construire`, le dossier d'une `publication` (MOD-25), `epubcheck` qui peut manquer (MOD-3), et `ecriture.rs`, qui pose le livre fini sans jamais en laisser un à moitié écrit (PRJ-6, PRJ-7). Essayé avec un petit module de test |
+| **2.2** | core, commande | Les métadonnées : les recevoir de la commande, des préférences, du projet ou de la fiche du dossier, les contrôler, les garder dans les deux cas, et les écrire dans le livre avant `epub`. La gui et la webui appelleront les mêmes opérations (MET-1 à 10, LIV-12) |
+| **2.3** | `epub`, commande | `librifix build`, et un premier epub : des chapitres, leurs paragraphes, les fichiers techniques et l'archive. Le module décide tout avant d'écrire (EPB-27). Les tests lancent epubcheck |
+| **2.4** | `epub` | Tout le texte : styles, intertitres, séparations, divisions, et une page par partie |
+| **2.5** | `epub` | Les notes : une page par chapitre, à la fin du livre, avec les liens aller et retour (EPB-3, EPB-4, EPB-19) |
+| **2.6** | `epub` | Les images avec leur légende, placées comme en v1 (EPB-23), les couvertures et la page de garde |
+| **2.7** | `epub` | Les deux tables, toutes les métadonnées, l'identifiant stable et les mots ajoutés dans la langue du livre (EPB-21, EPB-24, EPB-25) |
+| **2.8** | `epub` | La feuille de style par défaut, proche de celle de la v1 et lisible sur une liseuse EPUB 2 (EPB-14, EPB-26) |
+| **2.9** | tout | Le contrôle final : tous les livres de test passent epubcheck, leur texte est comparé, la vitesse est mesurée (QUA-1), et le livre d'exemple est comparé à celui de la v1.3. Le manuel est complété |
+
+Trois bibliothèques seront nécessaires : une pour écrire le XML, une pour l'archive zip, et une pour l'identifiant du livre si ce que nous avons ne suffit pas. Chacune est proposée avant d'être ajoutée.
+
+Le module `images` attend l'étape 4. `epub` n'en a pas besoin : il copie les images et écrit le HTML qui les montre. Quand `images` existera, il passera avant, et `epub` ne verra pas la différence.

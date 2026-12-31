@@ -289,7 +289,7 @@ La configuration est en **TOML** : lisible, avec des commentaires, et standard e
 | Niveau | Où | Contient |
 |---|---|---|
 | 1. Défaut | dans le programme | convention `librifix`, chaîne et réglages de base. Elle reste à ce niveau même quand ta convention la reprend avec `base`, donc tes préférences passent devant |
-| 2. Tes préférences | `~/.config/librifix/config.toml` | langue, modules par défaut, nombre de threads |
+| 2. Tes préférences | `~/.config/librifix/config.toml` | langue des messages, modules par défaut, nombre de threads, et sous `[book]` ce qui revient à chaque livre : auteur, langue, éditeur, droits |
 | 3. Tes conventions | `~/.config/librifix/conventions/` | un fichier par convention, facile à partager |
 | 4. Le livre | `librifix.toml` du projet | métadonnées, convention choisie, chaîne, exceptions |
 | 5. La commande | `librifix build --set epub.style=classic` | un choix pour cette fois |
