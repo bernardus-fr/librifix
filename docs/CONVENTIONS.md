@@ -321,7 +321,7 @@ convention = "old-txt"
 placement = "end"
 
 [pipeline]
-steps = ["import", "dehyphenate", "reader", "epub", "epubcheck"]
+steps = ["import", "dehyphenate", "reader", "images", "epub", "epubcheck"]
 
 [options.epub]
 style = "classic"

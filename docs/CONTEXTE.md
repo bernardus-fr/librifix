@@ -80,8 +80,9 @@ Validées par Tom le 27 décembre 2026, sauf date indiquée. Une décision peut 
 | Place des pages de notes | À la fin du livre, comme en v1.3, pour ne pas couper la lecture entre deux chapitres | Décidé le 31 décembre |
 | Epub 2 et 3 | Un seul fichier : un epub 3 que les anciennes liseuses savent lire. Pas de version epub 2 à part | Décidé le 31 décembre |
 | Images dans l'epub | Placées comme en v1.3 pour l'instant, à droite puis à gauche, afin de comparer les résultats. À revoir ensuite | Provisoire, 31 décembre |
+| Taille des images | Celle d'une liseuse de 8 pouces, 1440 × 1920, en réglage. Pas de liste d'appareils dans le code : elle vieillirait | Décidé le 31 décembre |
 | Métadonnées | Reçues et gardées avec ou sans projet, par les mêmes opérations du core pour le terminal, la gui et la webui | Décidé le 31 décembre |
-| Découpage de l'epub | Un seul module `epub`, du livre compris au fichier fini. `images`, plus tard, passera avant lui, et `epubcheck` après | Décidé le 31 décembre |
+| Découpage de l'epub | Un seul module `epub`, du livre compris au fichier fini. `images` passe avant lui, et `epubcheck` après | Décidé le 31 décembre |
 | Partie en un seul fichier | `partie1.txt` peut contenir ses chapitres. Librifix le coupe | Décidé le 29 décembre |
 | Logs | Prioritaires : ils doivent permettre de contrôler finement le programme. Chaque décision y figure avec sa raison, et c'est testé. Relecture complète avant la 2.0 | Décidé le 29 décembre |
 | Aide | Une aide par commande, et un guide court qui sert aussi d'aide au terminal | Décidé le 29 décembre |

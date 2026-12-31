@@ -1,0 +1,7 @@
+damaged-image = "image abîmée, ou trop grande pour être lue : elle est dans le livre telle quelle"
+fix-damaged-image = "ouvre-la dans un logiciel de dessin et enregistre-la à nouveau"
+image-not-reduced = "{count} image(s) plus grande(s) que la limite, mais laissée(s) telle(s) quelle(s) pour ne pas les abîmer : {names}"
+images-lightened = "{count} image(s) allégée(s) : {before} Ko avant, {after} Ko après"
+small-cover = "la couverture fait {width} × {height} pixels : elle sera peut-être floue en plein écran"
+wrong-image-limit = "une limite d'image va de 0 à 65535 pixels, et 0 veut dire sans limite"
+wrong-jpeg-quality = "« jpeg-quality » va de 1 à 100"

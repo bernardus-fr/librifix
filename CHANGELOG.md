@@ -13,6 +13,7 @@ Version 2 is a complete rewrite in Rust.
 - `[book]` in your preferences gives the author, language, publisher and rights of all your books
 - An existing book is only replaced with `--force`, and is never left half written
 - The words added to the book, such as "Table of contents", are in its language, for 26 languages
+- Images are made lighter when the book is made: reduced to 1440 × 1920 pixels at most, and converted when it is worth it. Animated GIFs are left alone. Settings: `resize`, `max-width`, `max-height`, `convert`, `jpeg-quality` and `auto-rotate`
 - HTML codes such as `&amp;` or `&#233;` in your texts become their character. `html-codes = false` keeps them as they are
 - Settings of the EPUB: `repeated-notes`, `note-numbering`, `image-layout`, `default-alt` and `toc-depth`
 - `librifix inspect`, which shows what is understood of a folder of texts: parts, footnotes, images, subheadings, and anything doubtful

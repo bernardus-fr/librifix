@@ -2,7 +2,7 @@
 
 Librifix turns raw text into a clean EPUB, with as little markup and manual work as possible.
 
-> **Version 2 is under development.** It can already make an EPUB, but does not check it or reduce large images yet.
+> **Version 2 is under development.** It can already make an EPUB, but does not check it yet.
 > The stable version is [version 1.3](https://github.com/bernardus-fr/librifix/tree/v1.3).
 
 Version 2 is a complete rewrite in Rust. Version 1 was written in Python and Bash.

@@ -190,6 +190,12 @@ Pourquoi CFG-4 : si tu écris `reference = ["{{n}}"]`, tu veux des accolades **�
 | IMG-3 | Les images peuvent être dans des sous-dossiers, citées par leur chemin, ou par leur nom s'il est unique. La plus proche du texte l'emporte : d'abord son dossier, puis ceux qui le contiennent. Une image jamais citée est signalée en info | facile |
 | IMG-4 | La description d'une image ne s'écrit pas dans le texte. On peut la donner dans le projet, sous `[options.reader.alt]`, avec le nom de l'image. Un nom d'image introuvable y est signalé | facile |
 | IMG-5 | Une image introuvable dont le nom est proche de celui d'une seule image, ou n'en diffère que par l'extension, est à vérifier avec cette image proposée. Les nombres doivent être les mêmes : `photo 2.jpg` n'est pas une faute pour `photo 1.jpg` | facile |
+| IMG-6 | Le module `images` ramène une image plus grande que `max-width` × `max-height` à cette limite, sans la déformer ni jamais l'agrandir. 1440 × 1920 par défaut : l'écran d'une liseuse de 8 pouces. `0` enlève une limite, `resize = false` les deux | facile |
+| IMG-7 | Un PNG ou un GIF fixe devient ce qui pèse le moins. Un JPEG ne remplace une image sans perte que s'il pèse moins de la moitié : une photo l'est, un dessin garde ses traits nets. Un JPEG déjà à la bonne taille n'est pas récrit. `convert = false` garde les formats, `jpeg-quality` règle les JPEG (85 par défaut) | facile |
+| IMG-8 | Un PNG garde chaque pixel, et une transparence perdue en JPEG devient blanche. Le profil de couleurs est conservé | facile |
+| IMG-9 | Une image animée n'est jamais touchée, ni une image aux couleurs d'imprimerie (CMJN). Si elle dépasse la limite, c'est signalé. Une image abîmée reste telle quelle, à vérifier | jamais |
+| IMG-10 | Une photo dont le fichier dit qu'elle est couchée est redressée : la réduire effacerait cette note. `auto-rotate = false` l'ignore | facile |
+| IMG-11 | Une image traitée garde son nom, même si son format change : le livre et les messages parlent du fichier que l'utilisateur connaît. Le type d'une image se lit donc dans son contenu, jamais dans son extension | coûteux |
 
 ## 5. Le langage commun : le livre et le texte brut
 
@@ -410,7 +416,7 @@ Exemple avec `dehyphenate` : « une histoire exem- » puis « plaire et courte �
 
 ```toml
 [pipeline]
-steps = ["import", "dehyphenate", "reader", "epub", "epubcheck"]
+steps = ["import", "dehyphenate", "reader", "images", "epub", "epubcheck"]
 ```
 
 Une étape peut aussi s'écrire `{ module = "dehyphenate", options = { … } }` pour régler deux passages du même module différemment.
@@ -472,7 +478,7 @@ Un livre n'utilise que celles dont il a besoin. `page-cleanup` passe avant `line
 | CMD-10 | `inspect` déroule la chaîne jusqu'au premier `book` et montre ce qui est compris : parties, notes, images et signalements. Il n'écrit rien dans le projet | facile |
 | CMD-11 | `run module projet` lance un seul module. S'il est dans la chaîne, les étapes d'avant sont reprises ou faites, et la sienne est refaite. Sinon, il part du dernier résultat qui convient à son entrée, et son propre résultat va dans `work/run-module/`, sans servir au prochain `build` | facile |
 | CMD-12 | `modules` liste les modules internes, fournis et installés, avec leur version, leur catégorie, leur entrée, leur sortie et leurs réglages. `modules mon_livre` montre en plus les places possibles dans la chaîne du projet, et ce qui sort de l'ordre des catégories | facile |
-| CMD-13 | `build` sans chaîne écrite utilise celle par défaut : `["import", "reader", "epub", "epubcheck"]`. Elle est dans un fichier de configuration intégré à la commande, pas dans le code du core. `inspect` et `detect` utilisent la même | facile |
+| CMD-13 | `build` sans chaîne écrite utilise celle par défaut : `["import", "reader", "images", "epub", "epubcheck"]`. Elle est dans un fichier de configuration intégré à la commande, pas dans le code du core. `inspect` et `detect` utilisent la même | facile |
 | CMD-14 | Quand un livre n'est pas vérifié parce qu'epubcheck manque, la fin de `build` donne la commande à taper : `librifix install epubcheck`. Elle installe le module s'il est absent, et télécharge la version officielle d'epubcheck prévue par Librifix, dont elle contrôle l'empreinte. Rien n'est téléchargé sans cette commande. Si c'est Java qui manque, Librifix dit comment l'installer et ne le fait pas lui-même | facile |
 | CMD-15 | `add module mon_livre` active un module dans un projet : il le place (MOD-21) et l'écrit dans `librifix.toml`, sans toucher au reste du fichier | facile |
 | CMD-16 | `review mon_livre` montre la structure comprise, comme un sommaire, puis pose les questions une par une, dans l'ordre des sujets (SIG-8). Des doutes semblables font une seule question, qu'on peut ouvrir pour répondre au cas par cas. Avant le choix, l'utilisateur voit la conséquence de chaque réponse, une question à l'avance (CMD-20). Après chaque réponse, le livre est relu et seules les questions encore utiles sont posées. L'utilisateur relit et corrige aussi le reste : titre, ordre, nature d'une partie, division qui la contient. Un projet n'est pas nécessaire pour répondre, mais il l'est pour retenir les réponses (PRJ-17) : `review` propose de l'enregistrer. C'est la seule commande qui pose des questions (CMD-1). La gui fera la même chose avec les mêmes choix | facile |
@@ -534,7 +540,7 @@ Info (18)            --verbose pour les voir
 | EPB-25 | `nav.xhtml` et `toc.ncx` donnent les mêmes entrées, dans l'ordre des pages : couverture, quatrième de couverture, divisions, chapitres, intertitres jusqu'à `toc-depth`, puis une seule ligne « Notes » vers la première page de notes. La page de garde et la table n'y sont pas : elles restent dans les repères de la liseuse. Par défaut, les intertitres n'y sont pas, comme en v1 | facile |
 | EPB-26 | Le livre reste lisible sur une liseuse EPUB 2 : la feuille de style donne leur forme aux balises qu'elle ne connaît pas (`section`, `figure`, `aside`), et rien d'important ne dépend d'une nouveauté d'EPUB 3 | facile |
 | EPB-27 | Le module décide tout avant d'écrire : fichiers, noms, ordre, numéros des notes, cible de chaque lien. Avant de rendre l'epub, il vérifie que chaque lien mène quelque part, que chaque fichier est déclaré et que tout le texte du livre y est. Un défaut est bloquant | coûteux |
-| EPB-28 | Les images sont copiées telles quelles : les réduire et les convertir est le travail du module `images`. Un format que l'EPUB 2 ne connaît pas (autre que JPEG, PNG et GIF) est signalé | coûteux |
+| EPB-28 | `epub` copie les images telles qu'il les reçoit : les réduire et les convertir est le travail du module `images`, qui passe avant. Un format que l'EPUB 2 ne connaît pas (autre que JPEG, PNG et GIF) est signalé | coûteux |
 | EPB-29 | L'espace qui précède un appel de note devient insécable : un appel ne se retrouve jamais seul au début d'une ligne. Seul l'epub change, pas le texte lu | facile |
 
 L'epub doit pouvoir être ouvert dans un éditeur comme Sigil et repris à la main, comme s'il avait été écrit par quelqu'un de soigneux.
@@ -595,7 +601,7 @@ Les lots sont dans `ETAPES.md`. Tout est interne : un projet peut être lu, mais
 - Un dossier sans projet, fabriqué une première fois avec son titre et sa langue, se refabrique sans les redonner, et rien n'a été écrit dedans.
 - Le livre d'exemple de la v1.3 est comparé à l'œil avec l'epub qu'en faisait la v1.3.
 
-Exigences : PRJ-3, PRJ-6, PRJ-7, LIV-12, MET-1 à 10, MOD-25, EPB-1 à 14, EPB-16, EPB-17, EPB-19, EPB-21 à 28, CMD-13, CMD-23, QUA-1, QUA-3.
+Exigences : PRJ-3, PRJ-6, PRJ-7, LIV-12, MET-1 à 10, MOD-25, EPB-1 à 14, EPB-16, EPB-17, EPB-19, EPB-21 à 28, CMD-13, CMD-23, QUA-1, QUA-3, IMG-6 à 11.
 
 ### Étape 3, projets et modules externes
 
@@ -615,7 +621,7 @@ Exigences : PRJ-1, PRJ-4, PRJ-5, PRJ-8, PRJ-10 à 17, CFG-5, CFG-7, CNV-4, MOD-1
 
 ### Étape 4, un vrai livre
 
-Le module `images`, qui réduit et convertit : la v1 le faisait au-dessus de 1300 × 2000 pixels, et gardait telles quelles les images animées. Les feuilles de style et les polices de l'utilisateur, que `import` et `reader` doivent transmettre jusqu'au livre. Des styles au choix, les chapitres `.xhtml` fournis, l'accessibilité complète. À préciser avant de commencer.
+Les feuilles de style et les polices de l'utilisateur, que `import` et `reader` doivent transmettre jusqu'au livre. Des styles au choix, les chapitres `.xhtml` fournis, l'accessibilité complète. À préciser avant de commencer.
 
 Exigences : PRJ-9, FIC-4, IMG-4, EPB-15, EPB-18, EPB-20.
 

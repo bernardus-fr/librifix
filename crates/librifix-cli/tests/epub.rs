@@ -234,12 +234,18 @@ fn epb_2_chaque_livre_de_test_donne_un_epub_juste() {
             "epub.toc-depth=3",
             "--set",
             "epub.image-layout=center",
+            "--set",
+            "images.max-width=40",
+            "--set",
+            "images.jpeg-quality=60",
         ],
         &[
             "--set",
             "epub.note-numbering=source",
             "--set",
             "epub.default-alt=none",
+            "--set",
+            "images.convert=false",
             "--meta",
             "series=Vies & œuvres",
             "--meta",
@@ -389,6 +395,34 @@ fn epb_29_un_appel_reste_avec_son_mot() {
         assert!(texte.contains(attendu), "{attendu} : {texte}");
     }
     assert!(texte.contains("alt=\"Le plan\""), "{texte}");
+}
+
+#[test]
+fn img_6_les_images_sont_reduites_sans_toucher_a_celles_de_l_utilisateur() {
+    let lieu = Lieu::new("images");
+    let images = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/livres/images");
+    copier(&images, &lieu.ici("livre"));
+    let largeur = |reglages: &[&str]| {
+        let dire = ["build", "livre", "--title", "T", "--lang", "fr", "--force"];
+        let reponse = lieu.lancer(&[&dire, reglages].concat());
+        assert_eq!(reponse.code, 0, "{}{}", reponse.sortie, reponse.erreurs);
+        let carte = &ouvrir(&lieu.ici("T.epub"))["OEBPS/Images/carte.png"];
+        // La largeur d'un PNG est toujours au même endroit.
+        u32::from_be_bytes(carte[16..20].try_into().unwrap())
+    };
+    let entiere = largeur(&[]);
+    assert_eq!(largeur(&["--set", "images.max-width=5"]), 5);
+    let sans = [
+        "--set",
+        "images.max-width=5",
+        "--set",
+        "images.resize=false",
+    ];
+    assert_eq!(largeur(&sans), entiere);
+    let avant = fs::read(images.join("carte.png")).unwrap();
+    assert_eq!(fs::read(lieu.ici("livre/carte.png")).unwrap(), avant);
+    let faux = lieu.lancer(&["build", "livre", "--set", "images.jpeg-quality=0"]);
+    assert_eq!(faux.code, 2, "{}", faux.erreurs);
 }
 
 #[test]

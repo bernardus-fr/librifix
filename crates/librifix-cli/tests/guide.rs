@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const PAGES: [&str; 12] = [
+const PAGES: [&str; 13] = [
     "start",
     "prepare",
     "doubts",
@@ -22,6 +22,7 @@ const PAGES: [&str; 12] = [
     "notes",
     "contents",
     "epub",
+    "images",
     "conventions",
     "commands",
     "problems",

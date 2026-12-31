@@ -2,7 +2,7 @@
 
 Librifix est un programme qu'on utilise dans un terminal. Tu lui donnes un dossier de textes, il comprend comment ton livre est fait, avec ses chapitres, ses titres, ses notes et ses images, puis il en fabrique un epub.
 
-**Cette version est encore en construction.** L'epub qu'elle fabrique n'est pas vérifié automatiquement, et elle ne réduit pas les images trop grandes. [La version 1.3](https://github.com/bernardus-fr/librifix/tree/v1.3) reste la version stable.
+**Cette version est encore en construction.** L'epub qu'elle fabrique n'est pas vérifié automatiquement. [La version 1.3](https://github.com/bernardus-fr/librifix/tree/v1.3) reste la version stable.
 
 Tes fichiers ne sont jamais modifiés : Librifix les lit, c'est tout.
 
@@ -86,6 +86,7 @@ Sous Linux et macOS, `librifix help prepare | less` permet de lire page par page
 - [Régler les doutes](doubts.md) : répondre à Librifix quand il hésite.
 - [Les fichiers](files.md), [Le texte](text.md), [Les notes](notes.md), [La table des matières](contents.md) : tout ce qu'on peut écrire, sujet par sujet.
 - [L'epub](epub.md) : ce que contient le livre fini, et ce qu'on peut y changer.
+- [Les images](images.md) : leur taille, leur format et leur poids.
 - [Les conventions](conventions.md) : décrire ta propre façon d'écrire.
 - [Toutes les commandes](commands.md) : chaque commande et chaque option.
 - [En cas de problème](problems.md) : comprendre un message, trouver ce qui ne va pas.

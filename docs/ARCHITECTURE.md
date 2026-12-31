@@ -92,7 +92,7 @@ Un module reçoit une matière et en rend une. Seul un module de contrôle ne re
 Chaque matière est un dossier. Pour un livre : `book.json` et ses images. Pour du texte brut : `text.json` et les fichiers qui l'accompagnent.
 
 ```
-textes :   source ─ import ─► text ─ corrections ─► text ─ reader ─► book ─ epub ─► publication ─ epubcheck
+textes :   source ─ import ─► text ─ corrections ─► text ─ reader ─► book ─ images ─► book ─ epub ─► publication ─ epubcheck
 pages :    source ─ import des pages ─► pages ─ nettoyage ─► pages ─ ocr ─► text ─ corrections ─► ...
 ```
 
@@ -239,7 +239,7 @@ Sécurité : un module externe a les mêmes droits que toi sur la machine. Libri
 
 ## Donner un ordre, ou appeler
 
-- **Un ordre** : la chaîne du projet, `steps = ["import", "dehyphenate", "reader", "epub", "epubcheck"]`. Avant de commencer, le core vérifie que chaque sortie correspond à l'entrée suivante, et que chaque module est installé. Seul un contrôle final comme `epubcheck` peut manquer : le livre est alors annoncé « non vérifié ».
+- **Un ordre** : la chaîne du projet, `steps = ["import", "dehyphenate", "reader", "images", "epub", "epubcheck"]`. Avant de commencer, le core vérifie que chaque sortie correspond à l'entrée suivante, et que chaque module est installé. Seul un contrôle final comme `epubcheck` peut manquer : le livre est alors annoncé « non vérifié ».
 - **Une place automatique** : chaque module déclare sa catégorie (`stage`), et le core connaît l'ordre des catégories (cahier des charges, section 6). `librifix add dehyphenate mon_livre` l'insère donc au bon endroit et l'écrit dans le projet. Tu peux ensuite changer l'ordre à la main : le tien l'emporte. Installer un module ne l'active nulle part.
 - **Un appel** : `librifix run dehyphenate mon_livre` lance un seul module, à partir de ce que l'atelier contient déjà (CMD-11).
 

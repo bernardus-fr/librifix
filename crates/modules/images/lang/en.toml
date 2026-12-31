@@ -1,0 +1,7 @@
+damaged-image = "image damaged, or too large to be read: it is in the book as it is"
+fix-damaged-image = "open it in a drawing program and save it again"
+image-not-reduced = "{count} image(s) larger than the limit, but left as they are to avoid spoiling them: {names}"
+images-lightened = "{count} image(s) made lighter: {before} KB before, {after} KB after"
+small-cover = "the cover is {width} × {height} pixels: it may look blurred in full screen"
+wrong-image-limit = "an image limit goes from 0 to 65535 pixels, and 0 means no limit"
+wrong-jpeg-quality = "\"jpeg-quality\" goes from 1 to 100"

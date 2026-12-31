@@ -557,12 +557,11 @@ mod tests {
                     assert!(lus.iter().any(|connu| connu == code), "{langue} : {code}");
                 }
             }
-            for reglage in connus("epub") {
-                let page = page("epub");
-                assert!(
-                    page.contains(&format!("`{reglage}`")),
-                    "{langue} : {reglage}"
-                );
+            for module in ["epub", "images"] {
+                for reglage in connus(module) {
+                    let explique = page(module).contains(&format!("`{reglage}`"));
+                    assert!(explique, "{langue} : {module}.{reglage}");
+                }
             }
             for reglage in connus("import") {
                 assert!(

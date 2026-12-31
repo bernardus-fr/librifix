@@ -8,6 +8,7 @@ members = [
     "crates/librifix-motifs",
     "crates/librifix-outils",
     "crates/modules/epub",
+    "crates/modules/images",
     "crates/modules/import",
     "crates/modules/reader",
 ]
@@ -24,3 +25,11 @@ license = "GPL-3.0-or-later"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"          # devient une erreur avec `cargo clippy -- -D warnings`
+
+# Sans optimisation, traiter une photo prend vingt fois plus de temps. Ces crates changent peu :
+# ils ne sont compilés qu'une fois.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.librifix-images]
+opt-level = 3

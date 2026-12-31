@@ -16,6 +16,7 @@ clap = { version = "4", default-features = false, features = ["std", "help", "us
 librifix-contrat = { path = "../librifix-contrat" }
 librifix-core = { path = "../librifix-core" }
 librifix-epub = { path = "../modules/epub" }
+librifix-images = { path = "../modules/images" }
 librifix-import = { path = "../modules/import" }
 librifix-reader = { path = "../modules/reader" }
 serde_json = "1"

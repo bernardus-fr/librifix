@@ -2,10 +2,16 @@
 
 use librifix_contrat::module::Module;
 use librifix_epub::Epub;
+use librifix_images::Images;
 use librifix_import::Import;
 use librifix_reader::Reader;
 
 /// Rend tous les modules internes.
 pub fn internes() -> Vec<Box<dyn Module>> {
-    vec![Box::new(Import), Box::new(Reader), Box::new(Epub)]
+    vec![
+        Box::new(Import),
+        Box::new(Reader),
+        Box::new(Images),
+        Box::new(Epub),
+    ]
 }

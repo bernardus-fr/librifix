@@ -133,7 +133,7 @@ Il donne à chaque module ce qui est sous son nom, comme `[options.reader]`. Il 
 
 **`placement.rs`** connaît l'ordre des catégories. Il insère un module à sa place sans déplacer les autres, et liste les places possibles quand il ne peut pas choisir (MOD-21).
 
-**`plan.rs`** transforme `steps = ["import", "dehyphenate", "reader", "epub", "epubcheck"]` en plan vérifié, avant tout travail :
+**`plan.rs`** transforme `steps = ["import", "dehyphenate", "reader", "images", "epub", "epubcheck"]` en plan vérifié, avant tout travail :
 1. chaque module existe, et son contrat est compatible (seul un contrôle final peut manquer) ;
 2. la sortie de chacun convient à l'entrée du suivant ;
 3. les réglages ont le bon nom et le bon type, et chaque module les accepte (`check`) ;
@@ -161,7 +161,7 @@ Elle est mince exprès. `arguments.rs` comprend ce que tu tapes, `main.rs` chois
 
 ## Un livre, du lancement au résultat
 
-Un projet `turing/`, avec deux chapitres. Dans `librifix.toml` : le titre, la langue, la convention `braces`, les étapes `["import", "reader", "epub", "epubcheck"]`. Au chapitre 1, ligne 3 : « Turing {1} naît à Londres. » Tu tapes :
+Un projet `turing/`, avec deux chapitres. Dans `librifix.toml` : le titre, la langue, la convention `braces`, les étapes `["import", "reader", "images", "epub", "epubcheck"]`. Au chapitre 1, ligne 3 : « Turing {1} naît à Londres. » Tu tapes :
 
 ```
 librifix build turing
@@ -170,10 +170,10 @@ librifix build turing
 1. **La commande démarre.** `arguments.rs` comprend « construire, dossier `turing` ». `journal.rs` ouvre les logs. `main.rs` donne au core la liste des modules internes.
 2. **Le projet s'ouvre.** `projet.rs` trouve `librifix.toml`, `verrou.rs` réserve le projet.
 3. **Les réglages s'assemblent.** Cinq calques. Le module `reader` a par défaut `reference = ["[{n}]"]`, la convention `braces` le remplace par `["{{n}}"]`, étiquette « braces.toml, ligne 5 ».
-4. **Le plan se vérifie.** `import` rend un `text`, `reader` prend un `text` et rend un `book`, `epub` prend un `book` : ça s'emboîte. Le core compare les réglages aux fiches : avec `refrence` au lieu de `reference`, tout s'arrête ici, en une fraction de seconde, avec la ligne fautive. Puis `reader` vérifie que ses motifs ont un sens.
+4. **Le plan se vérifie.** `import` rend un `text`, `reader` prend un `text` et rend un `book`, `images` rend le même `book`, `epub` prend un `book` : ça s'emboîte. Le core compare les réglages aux fiches : avec `refrence` au lieu de `reference`, tout s'arrête ici, en une fraction de seconde, avec la ligne fautive. Puis `reader` vérifie que ses motifs ont un sens.
 5. **`import` puis `reader` travaillent.** L'atelier n'a rien, donc ils sont lancés. `import` lit les fichiers et rend leurs lignes, sans les comprendre. `reader` reçoit ces lignes, trouve `{1}`, voit que la note 1 existe, et écrit un paragraphe avec un `note_ref`. La note 2 n'est appelée nulle part : il la garde et envoie un signalement `warning`.
 6. **Le core range.** `identifiants.rs` complète, `atelier.rs` a écrit `work/1-import/`, puis `work/2-reader/`. Les métadonnées du projet rejoignent le livre.
-7. **`epub` travaille.** Il reçoit le livre. Il n'a jamais vu d'accolades. Il écrit les pages, le sommaire, l'archive.
+7. **`images` puis `epub` travaillent.** `images` copie le livre et allège ses images. `epub` reçoit ce livre. Il n'a jamais vu d'accolades. Il écrit les pages, le sommaire, l'archive.
 8. **`epubcheck` contrôle.** C'est un module externe : `externe.rs` le lance et lit ses réponses. Aucun défaut : il termine par le verdict `passed`.
 9. **Le résultat sort.** `ecriture.rs` pose `output/Alan Turing.epub`, d'abord sous un nom provisoire.
 10. **Le compte rendu.** `compte_rendu.rs` conclut « réussi, un point à vérifier ». `affichage.rs` l'écrit en français. Code de sortie : 0.
@@ -187,12 +187,14 @@ Et si tu corriges une faute dans le chapitre 2 ? L'empreinte des sources change,
 Le même lancement, avec `--verbose` :
 
 ```
-INFO  projet ouvert dossier=turing etapes=4
+INFO  projet ouvert dossier=turing etapes=5
 INFO  étape commencée module=import
 INFO  module{nom=import}: textes lus fichiers=4 lignes=58
 INFO  étape terminée module=import duree=3ms signalements=0
 INFO  étape commencée module=reader
 INFO  étape terminée module=reader duree=12ms parties=2 notes=2 signalements=1
+INFO  étape commencée module=images
+INFO  étape terminée module=images duree=2ms parties=2 notes=2 signalements=0
 INFO  étape commencée module=epub
 INFO  étape terminée module=epub duree=31ms fichiers=9
 INFO  étape commencée module=epubcheck

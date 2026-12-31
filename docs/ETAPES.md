@@ -2,7 +2,7 @@
 
 Chaque étape donne quelque chose qui marche et que tu peux essayer. On ne commence pas la suivante tant que la précédente n'est pas relue, testée et commitée.
 
-**En cours : finir les étapes 1 et 2.** Leurs lots, 1.1 à 1.42 et 2.1 à 2.9, sont écrits. Restent les contrôles sur les trois systèmes, un essai sur de vrais livres et sur de vraies liseuses. L'étape 0 est finie depuis le 28 décembre 2026.
+**En cours : finir les étapes 1 et 2.** Leurs lots, 1.1 à 1.42 et 2.1 à 2.13, sont écrits. Restent les contrôles sur les trois systèmes, un essai sur de vrais livres et sur de vraies liseuses. L'étape 0 est finie depuis le 28 décembre 2026.
 
 Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, section 11.
 
@@ -12,7 +12,7 @@ Ce que chaque étape doit prouver est détaillé dans `CAHIER-DES-CHARGES.md`, s
 | **1. Langage commun et lecture** | `librifix inspect` lit le même chapitre écrit avec `[1]`, `{1}` ou `(1)` | `String` et `&str`, possession et emprunt, `enum`, `match`, `Result` |
 | **2. Un premier epub** | `librifix build mon_dossier` fabrique un epub complet : texte, notes, images, couvertures, tables, métadonnées. Les tests le vérifient avec epubcheck | traits, bibliothèques XML et zip, gestion d'erreurs |
 | **3. Projets et modules externes** | Les projets, leurs modèles et la reprise du travail existent. `librifix review` pose les questions, montre la conséquence de chaque réponse et retient les choix. `build` vérifie le livre avec epubcheck. Un petit module en Python s'ajoute sans recompiler | JSON ligne par ligne, lancer un programme, verrous |
-| **4. Un vrai livre** | Images réduites et converties, feuilles de style et polices de l'utilisateur, styles au choix, pages `.xhtml`, accessibilité | threads avec rayon, traitement d'images |
+| **4. Un vrai livre** | Feuilles de style et polices de l'utilisateur, styles au choix, pages `.xhtml`, accessibilité | à préciser |
 | **5. Vieux txt** | `librifix detect` reconnaît la convention. Lignes recollées, mots coupés réparés, numéros de page retirés, notes de bas de page retrouvées | expressions régulières, algorithmes sur le texte |
 
 **La 2.0 sort ici** : un core au terminal, complet pour les textes. La v1.3 reste disponible pour qui veut des fenêtres en attendant.
@@ -128,7 +128,11 @@ Le core d'abord, puis `epub`. Un vrai epub sort dès le lot 2.3. Ensuite, chaque
 | **2.7** | `epub` | Les deux tables, toutes les métadonnées, l'identifiant stable et les mots ajoutés dans la langue du livre (EPB-21, EPB-24, EPB-25) |
 | **2.8** | `epub` | La feuille de style par défaut, proche de celle de la v1 et lisible sur une liseuse EPUB 2 (EPB-14, EPB-26) |
 | **2.9** | tout | Le contrôle final : tous les livres de test passent epubcheck, leur texte est comparé, la vitesse est mesurée (QUA-1), et le livre d'exemple est comparé à celui de la v1.3. Le manuel est complété |
+| **2.10** | `images`, core | Le module `images`, avant `epub`. Il était prévu à l'étape 4 : sans lui, un epub pèse dix fois trop lourd |
+| **2.11** | `images` | Réduire les images trop grandes, et redresser celles dont le fichier dit qu'elles sont couchées (IMG-6, IMG-10) |
+| **2.12** | `images` | Choisir le format le plus léger, sans toucher aux animations (IMG-7 à IMG-9) |
+| **2.13** | tout | Tous les réglages dans le manuel, epubcheck, et le poids comparé à celui de la v1.3 |
 
 Trois bibliothèques ont été ajoutées : `quick-xml` écrit et relit le XML, `zip` ferme l'archive, et `toml_edit` change un champ de `librifix.toml` sans perdre les commentaires.
 
-Le module `images` attend l'étape 4. `epub` n'en a pas besoin : il copie les images et écrit le HTML qui les montre. Quand `images` existera, il passera avant, et `epub` ne verra pas la différence.
+Le module `images` en a ajouté trois : `image` lit et réduit, `jpeg-encoder` écrit des JPEG environ 20 % plus légers qu'elle, et `png` écrit des PNG à palette, qu'elle ne sait pas faire.

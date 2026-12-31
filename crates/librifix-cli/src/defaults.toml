@@ -1,3 +1,3 @@
 # La chaîne utilisée quand ni le projet ni les préférences n'en donnent une (CMD-13).
 [pipeline]
-steps = ["import", "reader", "epub", "epubcheck"]
+steps = ["import", "reader", "images", "epub", "epubcheck"]

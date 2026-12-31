@@ -1,0 +1,22 @@
+[package]
+name = "librifix-images"
+description = "Librifix module that resizes and converts the images of a book"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Lire les images, les tourner et les réduire. Seulement les formats qu'un epub accepte.
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png"] }
+# Écrire les JPEG : environ 20 % plus légers que ceux de `image`, à qualité égale.
+jpeg-encoder = "0.7"
+librifix-contrat = { path = "../../librifix-contrat" }
+librifix-outils = { path = "../../librifix-outils" }
+# Écrire les PNG avec une palette ou en gris, ce que `image` ne sait pas faire.
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = { version = "0.1", default-features = false, features = ["std"] }

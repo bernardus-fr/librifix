@@ -80,7 +80,7 @@ librifix build mon_livre --force --set epub.toc-depth=2 --set epub.image-layout=
 
 ## Les images
 
-Elles sont copiées telles quelles : Librifix ne les réduit pas encore. Des photos de plusieurs mégaoctets feront donc un epub très lourd. Seuls les formats JPEG, PNG et GIF sont acceptés.
+Seuls les formats JPEG, PNG et GIF sont acceptés. Celles qui sont trop grandes ou trop lourdes sont allégées : la page [Les images](images.md) dit comment, et ce que tu peux régler.
 
 ## Les langues
 

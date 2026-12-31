@@ -1,0 +1,37 @@
+[module]
+name = "images"
+version = "0.1.0"
+contract = 1
+stage = "media"
+input = "book"
+output = "book"
+actions = ["check", "run"]
+
+# Réduire les images plus grandes que la limite.
+[options.resize]
+type = "boolean"
+default = true
+
+# La limite, en pixels : l'écran d'une liseuse de 8 pouces. 0 : pas de limite.
+[options.max-width]
+type = "integer"
+default = 1440
+
+[options.max-height]
+type = "integer"
+default = 1920
+
+# Changer de format si l'image devient plus légère.
+[options.convert]
+type = "boolean"
+default = true
+
+# De 1 à 100.
+[options.jpeg-quality]
+type = "integer"
+default = 85
+
+# Redresser une photo d'après l'orientation notée dans son fichier.
+[options.auto-rotate]
+type = "boolean"
+default = true
